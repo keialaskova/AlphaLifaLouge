@@ -1,2 +1,2 @@
-AlphaLifaLouge V1.8.0
-Upload contents of AlphaLifaLouge to existing GitHub Pages publishing folder. Back up data in Settings first. Existing alpha-garden localStorage key retained. Three lighting modes; non-home scenes use overlays. Calendar shows current month. Existing basic tools retained; advanced features and device testing remain pending.
+AlphaLifaLouge V1.9.0
+Upload the contents of this folder to the existing GitHub Pages root, replacing index.html, app.js, style.css and sw.js. Existing assets and localStorage key are unchanged. Export a backup in Settings before updating. Responsive layout uses desktop sidebar at 1100px and bottom navigation below. Existing evening artwork is sunset, not a new night illustration.
