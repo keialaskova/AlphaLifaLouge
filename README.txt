@@ -1,1 +1,1 @@
-V2.3 update: replace index.html, style.css, app.js, sw.js in repository root. Keep existing assets and manifest. Existing localStorage key unchanged.
+V2.4 update: replace index.html, style.css, app.js, and sw.js in the repository root. Keep the existing assets folder and manifest.json. Dashboard zero-state now offers direct task and habit actions; existing localStorage key and saved data are unchanged. Cache version and asset query strings updated.
