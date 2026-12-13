@@ -1,0 +1,2 @@
+AlphaLifaLouge V1.0.0 - starter prototype
+Open index.html for a local preview. For offline PWA installation, host the entire folder on HTTPS (e.g. GitHub Pages) or localhost. Data stays in browser localStorage; export backups in Settings. No server or account required. This is a starter: calendar and finance are basic entry lists, garden rewards are completion counts, memories are text only. No notifications, encryption, sync or full page-specific lighting artwork yet. Character animations have opaque white backgrounds. Device testing still required.
