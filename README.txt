@@ -1,1 +1,2 @@
-V1.4.0: Upload all contents of this folder to the GitHub Pages publishing root. Existing localStorage key retained. Back up data first. Device testing still required.
+AlphaLifaLouge V1.5.0 - Living Garden Edition
+Upload the contents of this folder to the existing GitHub Pages publishing folder, replacing matching files. Keep the assets folder. Back up your data in Settings first. Existing localStorage key is unchanged. Reload after deployment; an old service worker may require closing and reopening the page. Responsive CSS and three garden modes included. Non-home scenes use lighting overlays rather than separate time-specific artwork. Browser/device visual testing still required.
