@@ -1,1 +1,1 @@
-V2.2: Replace index.html, style.css, app.js and sw.js in repository root. Keep assets and manifest. Existing localStorage key unchanged. Evening uses a blue-purple tint on existing sunset artwork.
+V2.3 update: replace index.html, style.css, app.js, sw.js in repository root. Keep existing assets and manifest. Existing localStorage key unchanged.
