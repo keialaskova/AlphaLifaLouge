@@ -1,2 +1,1 @@
-AlphaLifaLouge V1.2.0 - Immersive Pastel Garden
-Upload folder contents to GitHub Pages. Existing localStorage key retained. Three modes with automatic local hour selection. Existing starter functionality retained; page backgrounds shared by related sections. Browser/device visual testing required.
+V1.4.0: Upload all contents of this folder to the GitHub Pages publishing root. Existing localStorage key retained. Back up data first. Device testing still required.
