@@ -1,1 +1,1 @@
-V2.0 dashboard update. Replace index.html, app.js, style.css and sw.js in repository root. Existing assets and local data key unchanged. Dashboard uses actual stored totals, not sample numbers.
+V2.1: upload contents to existing GitHub Pages root. Keep assets and existing local storage. Update zip contains changed files only. Search navigates pages; bell opens calendar. Evening uses existing sunset artwork with a dusk overlay. Device testing required.
