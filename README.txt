@@ -1,1 +1,1 @@
-V2.1: upload contents to existing GitHub Pages root. Keep assets and existing local storage. Update zip contains changed files only. Search navigates pages; bell opens calendar. Evening uses existing sunset artwork with a dusk overlay. Device testing required.
+V2.2: Replace index.html, style.css, app.js and sw.js in repository root. Keep assets and manifest. Existing localStorage key unchanged. Evening uses a blue-purple tint on existing sunset artwork.
