@@ -1,19 +1,15 @@
-AlphaLifaLouge V2.5.3 - Character asset loading fix
+AlphaLifaLouge V2.5.4 - Character asset path correction
 
-This build fixes the broken Bubu and Dudu character images shown on Home, My Day, My Garden, and Journal.
+This build fixes missing Bubu and Dudu images in the supplied V2.5.3 project.
+
+Root cause:
+- The project contains assets/characters/*.webp files.
+- app.js and the service worker were requesting *.gif files that do not exist.
 
 Changes:
-- Uses the actual individual GIF filenames included in assets/characters/.
-- Adds a visible fallback illustration if a GIF cannot be loaded.
-- Updates the service-worker cache version and precaches the actual GIF files.
-- Adds the missing web app manifest referenced by index.html.
-- Keeps the three main destinations: My Day, My Garden, Journal.
-- Keeps Time In and Time Out inside My Day.
+- Character loading now requests the actual .webp files.
+- Service worker precaches the actual .webp character assets.
+- Cache version and static asset query strings are updated to v254.
+- Existing page layout, data keys, feature navigation and garden assets are preserved.
 
-Deployment:
-1. Extract the entire ZIP.
-2. Upload/commit the complete contents to the GitHub Pages repository, preserving the assets/ folder structure.
-3. Wait for Pages to finish deploying.
-4. On the device, refresh the site. If an old version remains, clear the site's cached data/service worker or open it in a private tab once.
-
-Do not upload only index.html/app.js/style.css. The assets/characters/*.gif files must also be published at the same relative paths.
+Deploy the complete extracted project, including assets/characters/.
