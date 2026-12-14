@@ -67,3 +67,11 @@ body.home .home-companions p{font-size:15px!important;color:#80536c!important;ma
 body.home .home-features{display:grid!important;width:100%!important;max-width:1000px!important;margin:0 auto!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:16px!important}
 body.home .feature-card{min-height:175px!important;padding:20px!important}
 @media(max-width:700px){body.home .home-welcome{padding:12px 4px 4px!important}body.home .home-companions{min-height:0!important;flex-direction:column!important;gap:2px!important;padding:8px 12px!important;margin:0 auto 8px!important}body.home .home-companions img{width:210px!important;height:155px!important;max-width:90%!important}body.home .home-companions p{font-size:13px!important}body.home .home-features{grid-template-columns:1fr!important;gap:10px!important}body.home .feature-card{min-height:105px!important;padding:14px 16px!important}}
+
+/* V2.5.8: one synced, page-aware Bubu & Dudu scene. */
+.character-stage{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:min(100%,560px);margin:4px auto 14px;padding:12px 16px 10px;background:linear-gradient(135deg,#fffaf4e8,#fbe7f0e8);border:1px solid #fff;border-radius:26px;box-shadow:0 7px 22px #59384a20;text-align:center;overflow:hidden}
+.character-stage #mascot{position:static!important;display:block;width:min(100%,430px)!important;height:auto!important;max-height:270px;aspect-ratio:4/3;object-fit:contain!important;object-position:center!important;margin:0 auto;filter:drop-shadow(0 5px 7px #50354a22);animation:none!important;cursor:default}
+.character-stage p{margin:0;color:#80536c;font-size:14px;line-height:1.4}
+.home-companions{display:flex;flex-direction:column;align-items:center;gap:0;margin:0 auto 8px;padding:0;background:none;border:0;box-shadow:none;max-width:100%}
+.home-companions .character-stage{margin:0 auto 8px}
+@media(max-width:700px){.character-stage{width:100%;padding:8px 10px;border-radius:20px;margin:2px auto 10px}.character-stage #mascot{width:min(100%,360px)!important;max-height:220px}.character-stage p{font-size:12px}.home-companions{margin:0 auto 8px}}
