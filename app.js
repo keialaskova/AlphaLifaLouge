@@ -39,7 +39,7 @@ setCharacter($('mascot'),character);$('content').replaceChildren();
 const characterStage=el('section',null,'character-stage');
 const stageCopy={Home:m==='Morning'?'Bubu and Dudu are ready to start the day.':m==='Afternoon'?'A little adventure together!':'Time to slow down and rest together.', 'My Garden':'Bubu and Dudu are tending the garden together.','My Day':'Little steps deserve a little celebration.','Journal':'A quiet moment to read and reflect.','Bible':'A peaceful moment for reading and reflection.',Achievements:'You did it! Bubu and Dudu are celebrating.',Reports:'Look how much your little garden has grown.'};
 $('mascot').alt='Bubu and Dudu: '+(stageCopy[page]||'spending time together');
-characterStage.append($('mascot'),el('p',stageCopy[page]||'Bubu and Dudu are here with you.'));
+characterStage.append($('mascot'));if(page!=='Home')characterStage.append(el('p',stageCopy[page]||'Bubu and Dudu are here with you.'));
 if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.keys(groups).find(k=>groups[k].includes(page))||'Home'),'back');back.style.gridColumn='1/-1';$('content').append(back)}if(page!=='Home')$('content').append(characterStage);$('hero').querySelector('.landmarks')?.remove();document.body.dataset.page=page;document.body.dataset.mode=m;document.body.style.setProperty('--scene-tint',page==='Home'?'transparent':m==='Evening'?'#80508030':m==='Afternoon'?'#ffd88b18':'transparent');if(page==='Home'){
 let welcome=el('section',null,'home-welcome');
 let today=new Date();

@@ -75,3 +75,40 @@ body.home .feature-card{min-height:175px!important;padding:20px!important}
 .home-companions{display:flex;flex-direction:column;align-items:center;gap:0;margin:0 auto 8px;padding:0;background:none;border:0;box-shadow:none;max-width:100%}
 .home-companions .character-stage{margin:0 auto 8px}
 @media(max-width:700px){.character-stage{width:100%;padding:8px 10px;border-radius:20px;margin:2px auto 10px}.character-stage #mascot{width:min(100%,360px)!important;max-height:220px}.character-stage p{font-size:12px}.home-companions{margin:0 auto 8px}}
+
+
+/* V2.5.9 HOME ONLY: let the original Bubu & Dudu GIF be the scene, not a thumbnail inside a card. */
+body.home .home-companions{
+  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
+  width:min(100%,760px)!important;max-width:760px!important;min-height:0!important;margin:2px auto 8px!important;
+  padding:0!important;gap:0!important;background:transparent!important;border:0!important;box-shadow:none!important;
+}
+body.home .home-companions .character-stage{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  width:100%!important;max-width:560px!important;min-height:0!important;margin:0 auto!important;padding:0!important;
+  background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;
+}
+body.home .home-companions .character-stage #mascot{
+  display:block!important;width:clamp(250px,38vw,390px)!important;height:auto!important;max-width:100%!important;
+  max-height:none!important;aspect-ratio:478/357!important;object-fit:contain!important;object-position:center!important;
+  margin:0 auto!important;filter:drop-shadow(0 8px 12px #56364a24)!important;animation:home-breathe 4.5s ease-in-out infinite!important;
+}
+body.home .home-companions>p{
+  max-width:420px!important;margin:2px auto 0!important;padding:0 12px!important;text-align:center!important;
+  color:#80536c!important;font-size:14px!important;line-height:1.45!important;background:transparent!important;
+}
+body.home .home-welcome{padding:16px 16px 0!important}
+body.home .home-welcome .welcome-copy h2{margin:4px 0 6px!important;font-size:clamp(25px,3vw,36px)!important}
+body.home .home-welcome .welcome-copy p{margin:0!important}
+body.home .home-features{margin-top:10px!important}
+@keyframes home-breathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@media(max-width:700px){
+  body.home .home-companions{width:100%!important;margin:0 auto 6px!important}
+  body.home .home-companions .character-stage{width:100%!important}
+  body.home .home-companions .character-stage #mascot{width:min(82vw,310px)!important;max-height:none!important}
+  body.home .home-companions>p{font-size:13px!important;margin-top:0!important}
+  body.home .home-welcome{padding:10px 4px 0!important}
+  body.home .home-features{grid-template-columns:1fr!important;gap:10px!important;margin-top:6px!important}
+  body.home .feature-card{min-height:88px!important}
+}
+@media(prefers-reduced-motion:reduce){body.home .home-companions .character-stage #mascot{animation:none!important}}
