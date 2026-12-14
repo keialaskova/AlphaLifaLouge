@@ -112,3 +112,27 @@ body.home .home-features{margin-top:10px!important}
   body.home .feature-card{min-height:88px!important}
 }
 @media(prefers-reduced-motion:reduce){body.home .home-companions .character-stage #mascot{animation:none!important}}
+
+/* V2.6.0 HOME: dedicated garden background with separately layered transparent Bubu & Dudu. */
+body.home:before{background:linear-gradient(180deg,rgba(255,248,246,.10),rgba(255,246,241,.06)),url("assets/home-garden-background.png") center center/cover no-repeat!important}
+body.home.evening:before{background:linear-gradient(180deg,rgba(43,31,65,.12),rgba(43,31,65,.10)),url("assets/home-garden-background.png") center center/cover no-repeat!important}
+body.home main{max-width:1500px;padding:14px clamp(12px,3vw,38px) 36px!important}
+body.home header{background:rgba(255,250,247,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.home #hero{display:none!important}
+body.home #content{display:flex!important;flex-direction:column!important;align-items:center!important;gap:8px!important;max-width:1120px!important;margin:0 auto!important}
+body.home .home-welcome{width:100%;padding:14px 12px 0!important;text-align:center!important}
+body.home .welcome-copy small{color:#895b70;font-size:13px}
+body.home .welcome-copy h2{color:#693b55;font-size:clamp(25px,3vw,38px);margin:5px 0}
+body.home .welcome-copy p{color:#75586a;font-size:15px;margin:0}
+body.home .home-companions{width:100%;max-width:600px;min-height:0!important;margin:0 auto!important;padding:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:0!important;background:transparent!important;border:0!important;box-shadow:none!important}
+body.home .home-companions .character-stage{width:100%;max-width:600px;min-height:0;margin:0 auto!important;padding:0!important;display:flex!important;align-items:center!important;justify-content:center!important;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important}
+body.home .home-companions .character-stage #mascot{position:static!important;width:clamp(230px,27vw,340px)!important;height:auto!important;max-height:none!important;aspect-ratio:1/1!important;object-fit:contain!important;object-position:center!important;margin:0 auto!important;filter:drop-shadow(0 7px 9px rgba(75,48,52,.16))!important;animation:home-pair-float 4.8s ease-in-out infinite!important}
+body.home .home-companions>p{margin:0 auto 6px!important;padding:0 12px!important;text-align:center!important;color:#75556a!important;font-size:14px!important}
+body.home .home-features{width:100%!important;max-width:1000px!important;margin:8px auto 0!important;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:14px!important}
+body.home .feature-card{min-height:150px!important;padding:18px!important;border-radius:23px!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(74,45,56,.14)!important}
+body.home .feature-day{background:rgba(255,235,243,.94)!important}
+body.home .feature-garden{background:rgba(239,248,229,.94)!important}
+body.home .feature-journal{background:rgba(244,239,255,.95)!important}
+@keyframes home-pair-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(max-width:700px){body.home main{padding:9px 10px 24px!important}body.home header{padding:9px 11px!important;border-radius:18px}body.home .brand b{font-size:18px}body.home .header-tools{flex-wrap:nowrap}body.home .home-welcome{padding:12px 5px 0!important}body.home .welcome-copy h2{font-size:25px!important}body.home .welcome-copy p{font-size:13px!important}body.home .home-companions .character-stage #mascot{width:min(66vw,270px)!important}body.home .home-companions>p{font-size:12px!important}body.home .home-features{grid-template-columns:1fr!important;gap:9px!important;margin-top:4px!important}body.home .feature-card{min-height:88px!important;padding:12px 14px!important;display:grid!important;grid-template-columns:52px 1fr!important;grid-template-rows:auto auto auto!important;column-gap:11px!important;align-items:center!important}body.home .feature-card img{grid-column:1;grid-row:1/4;width:48px!important;height:48px!important}body.home .feature-card strong{grid-column:2;grid-row:1;font-size:17px!important}body.home .feature-card span{grid-column:2;grid-row:2;font-size:12px!important}body.home .feature-card em{grid-column:2;grid-row:3;font-size:11px!important}}
+@media(prefers-reduced-motion:reduce){body.home .home-companions .character-stage #mascot{animation:none!important}}
