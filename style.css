@@ -38,3 +38,16 @@ body.home #hero{display:none}
 .attendance-row button{min-width:130px;border-radius:999px}
 #side button{display:flex;align-items:center}
 @media(max-width:700px){main{padding:12px 12px 105px}.home-welcome{padding:12px 4px 6px}.checkin-strip{align-items:flex-start;flex-direction:column;padding:13px 14px;margin:8px auto 14px}.checkin-actions{width:100%}.check-action{flex:1;min-width:0}.home-features{grid-template-columns:1fr;gap:10px}.feature-card{min-height:112px;padding:14px 16px;display:grid;grid-template-columns:58px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center}.feature-card img{grid-row:1/3;width:54px;height:54px}.feature-card strong{font-size:18px;align-self:end}.feature-card span{font-size:12px;align-self:start}.feature-card em{grid-column:2;font-size:12px}.home-companions{margin-top:10px}.home-companions img{width:90px;height:76px}.home-companions p{font-size:12px}#bottom button{font-size:11px}#bottom img{width:28px;height:28px}}
+
+
+/* V2.5.1 navigation correction: no duplicate sidebar or bottom navigation */
+aside,#side,#bottom{display:none!important}
+main{width:min(100%,1500px)!important;max-width:1500px!important;margin:0 auto!important;padding:18px 24px 48px!important}
+body.home #content{display:flex;flex-direction:column;align-items:stretch;gap:12px;max-width:1100px;margin:0 auto}
+.home-welcome{padding:18px 20px 8px;text-align:center}
+.home-companions{max-width:560px;margin:4px auto 8px;gap:18px}
+.home-companions img{width:190px;height:150px;object-fit:contain}
+.home-companions p{font-size:15px}
+.home-features{width:100%;max-width:1000px;margin:0 auto;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.feature-card{min-height:190px}
+@media(max-width:700px){main{padding:10px 12px 30px!important}.home-welcome{padding:12px 4px 6px}.home-companions{flex-direction:column;gap:4px;margin:4px auto}.home-companions img{width:160px;height:120px}.home-features{grid-template-columns:1fr;gap:10px}.feature-card{min-height:104px}header{border-radius:18px}.header-tools input{min-width:0}}
