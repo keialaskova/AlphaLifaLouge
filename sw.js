@@ -1,6 +1,6 @@
 const CACHE = 'alpha-garden-clean-263';
 const FILES = [
-  './', 'index.html', 'style.css?v=265', 'app.js?v=265', 'manifest.json',
+  './', 'index.html', 'style.css?v=266', 'app.js?v=265', 'manifest.json',
   'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
   'assets/finance.webp', 'assets/wellness.webp', 'assets/morning.webp',
   'assets/afternoon.webp', 'assets/evening.webp',
