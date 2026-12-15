@@ -1,4 +1,34 @@
-const C="garden-v262";const F=["./","index.html","style.css?v=262","app.js?v=262","manifest.json","assets/characters/costumes.gif","assets/characters/excited_panda.gif","assets/characters/heart_bear.gif","assets/characters/holding_hands.gif","assets/characters/peeking_panda.gif","assets/characters/sleeping_together.gif","assets/characters/sparkling_panda.gif","assets/characters/tea_together.gif","assets/characters/waving_bear.gif","assets/icons/hugging.png","assets/icons/happy_bear.png","assets/icons/flower_patch.png","assets/icons/book.png","assets/icons/calendar.png","assets/icons/checklist.png","assets/icons/sprout.png","assets/icons/gallery.png","assets/icons/trophy.png","assets/icons/heart_button.png","assets/icons/panda_memo.png","assets/icons/star_button.png","assets/characters/greeting_wave.gif","assets/characters/standing_smile.gif","assets/characters/strawberry_picking.gif","assets/characters/sleeping_together_original.gif","assets/characters/reading_garden.gif","assets/characters/reading_cozy.gif","assets/characters/goal_celebration.gif","assets/characters/holding_books.gif","assets/characters/goal_encouragement.gif","assets/characters/gardening_together.gif","assets/icons/settings.png","assets/home-garden-background.png","assets/characters/home-pair-wave.gif","assets/storybook-home-background.jpg","assets/characters/bubu-dudu-walk-cycle.gif","assets/characters/holding_hands.gif"];
-self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith("garden-")&&k!==C).map(k=>caches.delete(k))).then(()=>self.clients.claim()))));
-self.addEventListener("fetch",e=>{if(e.request.method!=="GET"||new URL(e.request.url).origin!==self.location.origin)return;e.respondWith((async()=>{const c=await caches.open(C);if(e.request.mode==="navigate"||/\.(js|css)$/.test(new URL(e.request.url).pathname)){try{const r=await fetch(e.request);if(r.ok)await c.put(e.request,r.clone());return r}catch{return(await c.match(e.request))||(await c.match("index.html"))||Response.error()}}return(await c.match(e.request))||fetch(e.request)})())});
+const CACHE = 'alpha-garden-clean-263';
+const FILES = [
+  './', 'index.html', 'style.css?v=263', 'app.js?v=263', 'manifest.json',
+  'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
+  'assets/finance.webp', 'assets/wellness.webp', 'assets/morning.webp',
+  'assets/afternoon.webp', 'assets/evening.webp',
+  'assets/home-garden-background.png', 'assets/storybook-home-background.jpg',
+  'assets/characters/bubu-dudu-walk-cycle.gif',
+  'assets/characters/greeting_wave.gif', 'assets/characters/standing_smile.gif',
+  'assets/characters/sleeping_together_original.gif', 'assets/characters/reading_garden.gif',
+  'assets/characters/goal_celebration.gif', 'assets/characters/holding_books.gif',
+  'assets/characters/goal_encouragement.gif', 'assets/characters/strawberry_picking.gif',
+  'assets/characters/gardening_together.gif', 'assets/characters/reading_cozy.gif',
+  'assets/characters/holding_hands.gif',
+  'assets/icons/checklist.png', 'assets/icons/sprout.png', 'assets/icons/gallery.png',
+  'assets/icons/book.png', 'assets/icons/calendar.png', 'assets/icons/trophy.png',
+  'assets/icons/settings.png', 'assets/icons/star_button.png', 'assets/icons/heart_button.png',
+  'assets/icons/panda_memo.png', 'assets/icons/star.png', 'assets/icons/flower_patch.png',
+  'assets/icons/happy_bear.png', 'assets/icons/flower_icon.png'
+];
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('alpha-garden-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+    const copy = response.clone();
+    if (response.ok && new URL(event.request.url).origin === self.location.origin) caches.open(CACHE).then(cache => cache.put(event.request, copy));
+    return response;
+  })));
+});

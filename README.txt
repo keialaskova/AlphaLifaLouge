@@ -1,1 +1,18 @@
-V2.4 update: replace index.html, style.css, app.js, and sw.js in the repository root. Keep the existing assets folder and manifest.json. Dashboard zero-state now offers direct task and habit actions; existing localStorage key and saved data are unchanged. Cache version and asset query strings updated.
+AlphaLifaLouge - Clean Rebuild
+
+This package contains the runtime files only:
+- index.html, style.css, app.js, manifest.json, sw.js
+- page backgrounds used by the app
+- character GIFs referenced by the current activity mapping and homepage story
+- icon PNGs referenced by the current interface and manifest
+
+Removed:
+- historical version README files
+- duplicate copies of app.js/style.css/sw.js/index.html under assets/
+- unused character previews and unused GIF/WebP duplicates
+- unused decorative icon files and unused background images
+
+Deployment:
+Upload the contents of this folder to the root of the GitHub Pages repository.
+Keep the folder structure exactly as packaged. Do not upload the outer ZIP folder itself.
+The app continues using the existing localStorage key: alpha-garden.
