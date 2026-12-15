@@ -60,7 +60,7 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   const speech=el('div',null,'character-greeting');
   speech.append(el('strong',m==='Morning'?'Good morning! ♡':m==='Afternoon'?'Good afternoon! ♡':'Good evening! ♡'));
   speech.append(el('span',m==='Morning'?'Let’s make today lovely!':m==='Afternoon'?'Ready for a little adventure?':'You did well today. Let’s rest together!'));
-  const walkerImg=el('img'); walkerImg.id='story-walk-cycle'; walkerImg.src='./assets/characters/home-pair-wave.gif'; walkerImg.alt='Bubu and Dudu travelling together from their cottage';
+  const walkerImg=el('img'); walkerImg.id='story-walk-cycle'; walkerImg.src='./assets/characters/bubu-dudu-walk-cycle.gif'; walkerImg.alt='Bubu and Dudu travelling together from their cottage';
   walkers.append(speech,walkerImg); story.append(walkers);
 
   const sign=el('nav',null,'garden-signpost');
@@ -74,7 +74,7 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   }
   story.append(sign);
   $('content').append(story);
-  const finishWalk=()=>{const img=$('story-walk-cycle');if(img){img.src='./assets/characters/home-pair-wave.gif';img.alt='Bubu and Dudu smiling together beside the garden signboard';walkers.classList.add('arrived')}};
+  const finishWalk=()=>{const img=$('story-walk-cycle');if(img){img.src='./assets/characters/bubu-dudu-walk-cycle.gif';img.alt='Bubu and Dudu smiling together beside the garden signboard';walkers.classList.add('arrived')}};
   window.clearTimeout(window.homeWalkTimer);
   walkers.classList.remove('arrived');
   window.homeWalkTimer=window.setTimeout(finishWalk,8200);
