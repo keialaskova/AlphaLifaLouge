@@ -45,15 +45,6 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   const story=el('section',null,'home-story');
   story.setAttribute('aria-label','Bubu and Dudu walk from their cottage to the garden signboard');
   const storyTop=el('div',null,'story-top');
-  const dateTime=el('div',null,'story-datetime');
-  const dateNode=el('span',new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}));
-  const timeNode=el('span',new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}));
-  dateTime.append(dateNode,el('span','·'),timeNode);
-  storyTop.append(dateTime);
-  const welcome=el('div',null,'story-welcome');
-  welcome.append(el('h1','A little space for your everyday life ♡'));
-  welcome.append(el('p','One little step at a time. Your garden is waiting.'));
-  storyTop.append(welcome);
   story.append(storyTop);
 
   const walkers=el('div',null,'story-walkers');
@@ -64,7 +55,15 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   walkers.append(speech,walkerImg); story.append(walkers);
 
   const sign=el('nav',null,'garden-signpost');
-  sign.setAttribute('aria-label','Choose your garden destination');
+  sign.setAttribute('aria-label','AlphaLifaLouge destinations');
+  const signHeader=el('div',null,'signboard-header');
+  signHeader.append(el('strong','🌸 AlphaLifaLouge'));
+  const signDate=el('div',null,'signboard-datetime');
+  const dateLabel=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const timeLabel=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  signDate.textContent=dateLabel+' · '+timeLabel;
+  signHeader.append(signDate);
+  sign.append(signHeader);
   const signItems=[['My Day','calendar-heart','My Day'],['My Garden','flower-2','My Garden'],['My Journal','book-open','Journal']];
   for(const [label,ico,target] of signItems){
     const b=btn('',()=>go(target),'signboard-link');
