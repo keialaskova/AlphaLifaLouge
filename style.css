@@ -170,3 +170,13 @@ body.home.evening .signboard-link{background:linear-gradient(180deg,#f5dfbd,#d5a
 @media(prefers-reduced-motion:reduce){.story-walkers{animation:none!important;left:57%;bottom:15%}.story-walkers img{animation:none!important}}
 
 body.home.evening .home-story{filter:saturate(.88)}
+
+
+/* V2.6.4: true edge-to-edge Home scene on tablets, phones and desktops. */
+html, body { min-height:100%; }
+body.home { min-height:100dvh !important; overflow-x:hidden; background:#f8e6ed !important; }
+body.home main { width:100% !important; max-width:none !important; min-height:100dvh !important; margin:0 !important; padding:8px 12px 0 !important; }
+body.home header { width:100% !important; max-width:none !important; margin:0 auto 8px !important; border-radius:20px !important; }
+body.home #content { display:block !important; width:100% !important; max-width:none !important; margin:0 !important; }
+body.home .home-story { display:block !important; position:relative !important; width:100vw !important; max-width:none !important; height:calc(100dvh - 94px) !important; min-height:560px !important; max-height:none !important; aspect-ratio:auto !important; margin-left:calc(50% - 50vw) !important; border-radius:0 !important; background-position:center center !important; background-size:cover !important; box-shadow:none !important; }
+@media (max-width:760px) { body.home main { padding:6px 7px 0 !important; } body.home header { margin-bottom:6px !important; border-radius:16px !important; } body.home .home-story { width:100vw !important; height:calc(100dvh - 78px) !important; min-height:540px !important; margin-left:calc(50% - 50vw) !important; border-radius:0 !important; aspect-ratio:auto !important; background-size:cover !important; background-position:center center !important; } }
