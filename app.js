@@ -72,17 +72,18 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
     sign.append(b);
   }
   story.append(sign);
+  const liveSpeech=speech.cloneNode(true);liveSpeech.className="phone-live-greeting";story.append(liveSpeech);
   $('content').append(story);
   // Let the CSS walking path finish naturally. Do not switch to an .arrived
   // position on a timer: that caused the visible teleport at the end of the walk.
   window.clearTimeout(window.homeWalkTimer);
   walkers.classList.remove('arrived');
   const desktopPath=[[23,50,.38],[26,60,.48],[34,70,.62],[39,78,.78],[43,87,.96],[46,92,1.16]];
-  const phonePath=[[205,470,.29],[260,530,.34],[390,584,.40],[420,645,.48],[440,690,.58],[535,735,.68]];
+  const phonePath=[[23,31,.13],[27,37,.17],[32,42,.22],[39,46,.28],[49,50,.35]];
   const phone=matchMedia('(max-width:600px) and (orientation:portrait)');
   let start=null;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const path=phone.matches?phonePath:desktopPath;const t=reduced.matches?1:Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;let [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);const src=phone.matches?'./assets/characters/phone-walk.webp':'./assets/characters/bubu-dudu-walk-cycle.gif';if(walkerImg.getAttribute('src')!==src)walkerImg.src=src;if(phone.matches){const w=story.clientWidth,h=story.clientHeight,k=Math.max(w/900,h/1400);x=(x*k+(w-900*k)/2)/w*100;y=(y*k+(h-1400*k)/2)/h*100;}walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%)`,'important');walkerImg.style.setProperty('width',(z*100)+'%','important');if(t<1)requestAnimationFrame(step);}
+  function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const path=phone.matches?phonePath:desktopPath;const t=reduced.matches?1:Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;let [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);const src=phone.matches?'./assets/characters/phone-walk.webp':'./assets/characters/bubu-dudu-walk-cycle.gif';if(walkerImg.getAttribute('src')!==src)walkerImg.src=src;if(phone.matches){story.classList.toggle('phone-intro',t<1);walkers.style.visibility=t<1?'visible':'hidden';}else{story.classList.remove('phone-intro');walkers.style.visibility='visible';}walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%)`,'important');walkerImg.style.setProperty('width',(z*100)+'%','important');if(t<1)requestAnimationFrame(step);}
   requestAnimationFrame(step);
   phone.addEventListener?.('change',()=>{if(walkers.isConnected){start=null;requestAnimationFrame(step);}}, {once:true});
   const clockTick=()=>{signDate.textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});const t=$('story-live-time');if(t)t.textContent=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
