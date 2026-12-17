@@ -84,14 +84,76 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(page==='S
   const desktopPath=[[23,50,.38],[26,60,.48],[34,70,.62],[39,78,.78],[43,87,.96],[46,92,1.16]];
   const phonePath=[[20,31,.15],[28,37,.21],[36,41,.28],[45,45,.36],[55,49,.44],[50,51,.49]];
   const phone=matchMedia('(max-width:600px) and (orientation:portrait)');
-  let start=null;
+  let start=null, idleTimer=null, reactionTimer=null, idleIndex=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-  function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const path=phone.matches?phonePath:desktopPath;const t=reduced.matches?1:Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;let [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);const src=t===1?(phone.matches?'./assets/characters/phone-idle.webp':'./assets/characters/desktop-idle.webp'):(phone.matches?'./assets/characters/phone-walk.webp':'./assets/characters/bubu-dudu-walk-cycle.gif');walkers.classList.toggle('idle-active',t===1);walkers.dataset.idleMode=m.toLowerCase();if(walkerImg.getAttribute('src')!==src)walkerImg.src=src;if(phone.matches){story.classList.add('phone-intro');story.classList.toggle('phone-arrived',t===1);walkers.style.visibility='visible';}else{story.classList.remove('phone-intro');walkers.style.visibility='visible';}walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%)`,'important');walkerImg.style.setProperty('width',(z*100)+'%','important');if(t<1)requestAnimationFrame(step);}
+  const idleAnimations={
+    morning:['greeting_wave','standing_smile','holding_hands'],
+    afternoon:['holding_hands','strawberry_picking','gardening_together','standing_smile'],
+    evening:['reading_cozy','reading_garden','sleeping_together_original']
+  };
+  function playNextIdle(){
+    if(!walkers.isConnected||!walkers.classList.contains('idle-active'))return;
+    const choices=idleAnimations[m.toLowerCase()]||idleAnimations.afternoon;
+    const name=choices[idleIndex%choices.length];idleIndex++;
+    walkerImg.src='./assets/characters/'+name+'.gif';
+    idleTimer=window.setTimeout(playNextIdle,6500+Math.floor(Math.random()*3500));
+  }
+  function beginIdle(){
+    if(idleTimer)clearTimeout(idleTimer);
+    walkers.classList.add('idle-active');
+    walkers.dataset.idleMode=m.toLowerCase();
+    idleIndex=0;
+    playNextIdle();
+  }
+  function step(now){
+    if(!walkers.isConnected)return;
+    if(start===null)start=now;
+    const path=phone.matches?phonePath:desktopPath;
+    const t=reduced.matches?1:Math.min(1,(now-start)/12000);
+    const q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;
+    const [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);
+    const walkingSrc=phone.matches?'./assets/characters/phone-walk.webp':'./assets/characters/bubu-dudu-walk-cycle.gif';
+    walkers.dataset.idleMode=m.toLowerCase();
+    if(t<1){
+      if(walkerImg.getAttribute('src')!==walkingSrc)walkerImg.src=walkingSrc;
+      walkers.classList.remove('idle-active');
+    }else if(!walkers.classList.contains('idle-active')){
+      beginIdle();
+    }
+    if(phone.matches){
+      story.classList.add('phone-intro');
+      story.classList.toggle('phone-arrived',t===1);
+      walkers.style.visibility='visible';
+    }else{
+      story.classList.remove('phone-intro');
+      walkers.style.visibility='visible';
+    }
+    walkers.style.setProperty('left',x+'%','important');
+    walkers.style.setProperty('top',y+'%','important');
+    walkers.style.setProperty('transform','translate(-50%,-100%)','important');
+    walkerImg.style.setProperty('width',(z*100)+'%','important');
+    if(t<1)requestAnimationFrame(step);
+  }
   walkerImg.tabIndex=0;walkerImg.setAttribute('role','button');walkerImg.setAttribute('aria-label','Say hello to Bubu and Dudu');
-  function react(){if(!walkers.classList.contains('idle-active'))return;walkers.classList.remove('idle-react');void walkerImg.offsetWidth;walkers.classList.add('idle-react');const heart=el('span','♡','idle-heart');walkers.append(heart);setTimeout(()=>{heart.remove();walkers.classList.remove('idle-react');},1000);}
-  walkerImg.addEventListener('click',react);walkerImg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();react();}});
+  function react(){
+    if(!walkers.classList.contains('idle-active'))return;
+    if(idleTimer)clearTimeout(idleTimer);
+    if(reactionTimer)clearTimeout(reactionTimer);
+    walkers.classList.remove('idle-react');void walkerImg.offsetWidth;walkers.classList.add('idle-react');
+    walkerImg.src='./assets/characters/goal_celebration.gif';
+    const heart=el('span','♡','idle-heart');walkers.append(heart);
+    reactionTimer=window.setTimeout(()=>{heart.remove();walkers.classList.remove('idle-react');playNextIdle();},2600);
+  }
+  walkerImg.addEventListener('click',react);
+  walkerImg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();react();}});
   requestAnimationFrame(step);
-  phone.addEventListener?.('change',()=>{if(walkers.isConnected){start=null;requestAnimationFrame(step);}}, {once:true});
+  phone.addEventListener?.('change',()=>{
+    if(walkers.isConnected){
+      if(idleTimer)clearTimeout(idleTimer);
+      walkers.classList.remove('idle-active');
+      start=null;requestAnimationFrame(step);
+    }
+  });
   const clockTick=()=>{signDate.textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});};
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(clockTick,30000);
 }else if(groups[page]){if(page==='My Day'){let c=card('Daily check-in',true),d=new Date(),key=d.toISOString().slice(0,10);db.attendance=db.attendance||{};let rec=db.attendance[key]||{};let row=el('div',null,'attendance-row');row.append(btn(rec.in?'Time In · '+rec.in:'Time In',()=>{db.attendance[key]=db.attendance[key]||{};db.attendance[key].in=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()},'primary'),btn(rec.out?'Time Out · '+rec.out:'Time Out',()=>{if(!rec.in){alert('Please record Time In first.');return}db.attendance[key].out=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()}));c.append(row,el('p',rec.in?(rec.out?'Today: '+rec.in+' – '+rec.out:'Started at '+rec.in+'. Remember to check out later.'):'You have not checked in yet.'));const alerts=btn('🔔 Upcoming events',()=>go('Calendar'),'day-alerts');alerts.setAttribute('aria-label','Upcoming events');c.append(alerts);}if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Focus'){let c=card('Focus timer',true),clock=el('h1',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));clock.id='focus-clock';c.append(clock,btn('Start',()=>{if(!timer)timer=setInterval(()=>{if(seconds>0)seconds--;if($('focus-clock'))$('focus-clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');if(!seconds){clearInterval(timer);timer=null;db.focus=(db.focus||0)+1;save()}},1000)}),btn('Pause',()=>{clearInterval(timer);timer=null}),btn('Reset',()=>{clearInterval(timer);timer=null;seconds=1500;render()}))}else if(page==='Settings'){

@@ -509,3 +509,16 @@ body.home .signboard-settings:focus-visible{outline:3px solid #a34d77;outline-of
 @media(max-width:600px) and (orientation:portrait){
  body.home .signboard-settings{left:auto;right:15%;top:54%;width:44px;height:44px;transform:translate(50%,-50%);}
 }
+
+/* V2.7.9: visible animated GIF idle states after the walking sequence. */
+body.home .story-walkers.idle-active img{
+  transform-origin:50% 98% !important;
+  will-change:transform;
+}
+body.home .story-walkers.idle-active[data-idle-mode="evening"] img{
+  animation:idle-evening-breathe 4.8s ease-in-out infinite !important;
+}
+@keyframes idle-evening-breathe{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-2px) scale(1.012,1.018)}
+}
