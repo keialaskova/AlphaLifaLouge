@@ -486,3 +486,26 @@ body.home .story-walkers.idle-active.idle-react img{animation:idle-happy .85s ea
 @keyframes idle-happy{0%,100%{transform:scale(1)}25%,65%{transform:scale(1.025,.97)}45%,85%{transform:scale(.99,1.045)}}
 @keyframes idle-heart-rise{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-65px);opacity:0}}
 @media(prefers-reduced-motion:reduce){body.home .story-walkers.idle-active img{animation:none!important}.idle-heart{animation:none!important}}
+
+/* V2.7.8: full-screen unobstructed garden, settings on the signboard. */
+body.home header{display:none!important;}
+body.home main{padding:0!important;margin:0!important;max-width:none!important;width:100%!important;}
+body.home #content{padding:0!important;margin:0!important;width:100%!important;}
+body.home .home-story{height:100dvh!important;min-height:0!important;width:100%!important;margin:0!important;}
+body.home .character-greeting strong{overflow-wrap:anywhere;}
+body.home .signboard-settings{
+ position:absolute;z-index:10;right:-10px;top:-16px;display:grid;place-items:center;
+ border:2px solid #87532f;border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;
+ color:#684126;background:linear-gradient(#ffebbe,#d99c56);
+ box-shadow:0 3px 0 #87532f,0 5px 8px #4a291b44;font-size:23px;line-height:1;pointer-events:auto;
+}
+body.home .signboard-settings:hover{background:#ffedc8;}
+body.home .signboard-settings:focus-visible{outline:3px solid #a34d77;outline-offset:2px;}
+.profile-form{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;max-width:520px;}
+.profile-form label{font-weight:bold;margin-top:6px;}
+.profile-form input,.profile-form select{width:100%;min-width:0;}
+.profile-form .hint,.profile-status{margin:0;}
+.profile-form .primary{justify-self:start;}
+@media(max-width:600px) and (orientation:portrait){
+ body.home .signboard-settings{left:auto;right:15%;top:54%;width:44px;height:44px;transform:translate(50%,-50%);}
+}
