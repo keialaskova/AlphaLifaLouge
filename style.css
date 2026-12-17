@@ -634,3 +634,36 @@ body[data-page="My Day"] #content{display:block!important}
  .day-goals,.day-progress{padding:13px 15px}
  .day-picnic-scene img{height:clamp(160px,30svh,290px)}
 }
+
+/* V2.8.7: dedicated garden tools destination. */
+.day-tools-link{width:min(100%,900px);min-height:var(--day-control);padding:5px 12px;text-align:center;font-size:14px;cursor:pointer}
+body[data-page="Everyday Tools"]{--day-ink:#57331f;--day-border:#b98450;--day-light:transparent;--day-control:clamp(36px,5.7svh,44px);background:#c9df9c;color:var(--day-ink)}
+body[data-page="Everyday Tools"][data-day-phase="Evening"]{--day-light:#65528142}
+body[data-page="Everyday Tools"]::before{background:url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
+body[data-page="Everyday Tools"] main,body[data-page="Everyday Tools"] #content{padding:0!important;margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}
+body[data-page="Everyday Tools"] header,body[data-page="Everyday Tools"] #hero{display:none!important}
+body[data-page="Everyday Tools"] #content{display:block!important}
+.tools-garden{gap:12px;padding:12px clamp(10px,3vw,28px) max(8px,env(safe-area-inset-bottom))}
+.tools-header{display:grid;grid-template-columns:auto minmax(0,260px) auto;justify-content:space-between;align-items:center;width:min(100%,900px);gap:8px}
+.tools-header button{padding:7px 12px;min-height:var(--day-control);font-size:13px}
+.tools-title{font-size:clamp(21px,3vw,29px);padding:7px 20px}
+.tools-page-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;width:min(100%,700px)}
+.tools-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;min-width:0;padding:9px 4px;cursor:pointer;line-height:1.15;color:var(--day-ink)}
+.tools-tile-icon{display:grid;place-items:center;font-size:30px;line-height:1;min-height:34px}
+.tools-tile-label{font-size:14px;font-weight:800;text-align:center;overflow-wrap:anywhere}
+.tools-tile:hover,.tools-tile:focus-visible{background:#ffe8bd}
+.tools-garden-art{display:flex;flex:1 0 auto;justify-content:center;align-items:flex-end;width:100%;max-width:700px}
+.tools-garden-art picture{width:min(68%,300px);display:block}
+.tools-garden-art img{display:block;width:100%;height:clamp(120px,25svh,220px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 2px #60552b45)}
+@media(max-width:760px){
+ .tools-garden{gap:9px;padding:8px 9px max(4px,env(safe-area-inset-bottom))}
+ .tools-header{gap:4px}
+ .tools-header button{font-size:11px;padding:5px 7px}
+ .tools-title{font-size:21px}
+ .tools-page-grid{gap:7px}
+ .tools-tile{min-height:clamp(72px,12svh,90px);gap:4px;padding:7px 3px}
+ .tools-tile-icon{font-size:26px;min-height:29px}
+ .tools-tile-label{font-size:12px}
+ .tools-garden-art img{height:clamp(110px,23svh,180px)}
+}
+@media(min-width:761px){.tools-page-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
