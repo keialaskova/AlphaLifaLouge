@@ -383,3 +383,8 @@ body.home .garden-signpost{width:36%!important;right:3%!important;bottom:15%!imp
 body.home .signboard-link{min-height:9vh!important;font-size:clamp(16px,2vw,30px)!important}
 body.home .signboard-header strong{font-size:clamp(18px,2.5vw,36px)!important}
 body.home.evening .home-story{background-image:linear-gradient(#17234e88,#35284a55),url("assets/storybook-home-background.jpg")!important}
+
+/* V2.7.0: larger companions, preserve walking and signboard. */
+body.home .story-walkers{width:clamp(220px,32vw,510px)!important;}
+body.home .story-walkers img{max-height:60vh!important;}
+@media(max-width:760px){body.home .story-walkers{width:clamp(160px,39vw,300px)!important;}body.home .story-walkers img{max-height:42vh!important;}}

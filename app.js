@@ -77,7 +77,7 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   // position on a timer: that caused the visible teleport at the end of the walk.
   window.clearTimeout(window.homeWalkTimer);
   walkers.classList.remove('arrived');
-  const path=[[23,50,.65],[26,60,.72],[34,70,.80],[39,78,.87],[45,87,.94],[52,90,1]];
+  const path=[[23,50,.65],[26,60,.72],[34,70,.80],[39,78,.87],[43,87,.94],[46,92,1]];
   let start=null;
   function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const t=Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;const [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%) scale(${z})`,'important');if(t<1)requestAnimationFrame(step);}
   requestAnimationFrame(step);
