@@ -584,3 +584,83 @@ body[data-page="My Day"] #content{display:block;max-width:none;margin:0;padding:
  .day-checklist .day-check{min-height:37px}
  .day-add{width:min(100%,550px);justify-self:center}
 }
+
+/* V2.8.5 My Day: an illustrated scene, not a fixed wallpaper behind the cards. */
+body[data-page="My Day"]{background:#d2df9e}
+body[data-page="My Day"]:before{background:var(--day-sky,#b6d6f1)}
+body[data-page="My Day"] main{padding:0 0 24px;max-width:none}
+.day-dashboard{max-width:none;font-size:15px}
+.day-scene{
+ position:relative;isolation:isolate;max-width:1160px;margin:0 auto;
+ padding:12px 22px 0;
+ background:linear-gradient(var(--day-light,transparent),var(--day-light,transparent)),url('assets/my-day-meadow.webp') center bottom/100% 100% no-repeat;
+ border-radius:0 0 20px 20px;
+}
+body[data-page="My Day"][data-day-phase="Morning"]{--day-light:#fff1b916;--day-sky:#c8e0f5}
+body[data-page="My Day"][data-day-phase="Evening"]{--day-light:#65528142;--day-sky:#8278a5}
+body[data-page="My Day"][data-day-phase="Afternoon"]{--day-light:transparent}
+.day-layout{grid-template-areas:"date date date" "phases phases phases" "routine routine routine" "goals goals progress";grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.day-date{flex-direction:row;min-height:48px;justify-content:space-around;max-width:92%;width:100%;justify-self:center}
+.day-routine{grid-template-columns:minmax(0,0.82fr) minmax(0,1.18fr);min-height:0;padding:15px 22px;gap:10px}
+.day-art{position:relative;left:auto;top:auto;width:100%;height:auto;isolation:isolate;display:grid;align-items:end;justify-items:center;min-height:0;overflow:visible}
+.day-art::before{content:"";position:absolute;z-index:-1;width:100%;height:54%;bottom:3%;left:0;background:url('assets/my-day-meadow.webp') center bottom/100% auto no-repeat;mask-image:radial-gradient(ellipse 50% 50%,black 70%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 50% 50%,black 70%,transparent 100%)}
+.day-art picture{width:85%;max-width:280px;display:block;margin:0}
+.day-art img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 2px 1px #785e2e25)}
+.day-phases{gap:5px;margin-bottom:-11px;position:relative;z-index:0}
+.day-phase{min-height:51px;border-radius:26px 26px 10px 10px;box-shadow:inset 0 0 0 2px #fff0ce}
+.day-routine{position:relative;z-index:1}
+.day-picnic-scene{position:relative;display:flex;justify-content:center;align-items:flex-end;min-height:200px;padding:0 12px;isolation:isolate}
+.day-picnic-scene picture{display:block;width:clamp(200px,43%,340px);margin:0 auto;line-height:0}
+.day-picnic-scene img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 4px 2px #60552b55)}
+.day-picnic-scene .day-encourage{position:absolute;right:8%;top:12%;max-width:145px;padding:10px 12px;line-height:1.2;border-radius:28px;font-weight:800;color:#59341e;font-size:14px;background:#fff5df}
+.day-picnic-scene .day-encourage::after{content:"";position:absolute;background:#fff5df;width:12px;height:12px;border-left:2px solid #ca9a70;border-bottom:2px solid #ca9a70;transform:rotate(25deg) skew(-20deg);bottom:4px;left:-7px}
+.day-extras{max-width:1116px;margin:10px auto 0;padding:0 18px}
+.day-wood{border-radius:14px;background:repeating-linear-gradient(0deg,#ffe0a5 0 8px,#f5ce93 8px 9px,#ffdda5 9px 21px);text-shadow:0 1px #fff4d6}
+.day-brand{max-width:210px;justify-self:center;padding:8px 13px;line-height:1.05;text-wrap:balance}
+.day-title{position:relative;border:3px double #986437;padding:7px 30px}
+.day-title::before,.day-title::after{position:absolute;content:"🌸";font-size:25px;line-height:1;filter:drop-shadow(0 1px #966c3c)}
+.day-title::before{left:-11px;bottom:-7px}.day-title::after{right:-12px;top:-9px}
+.day-paper{background:#fff4df;box-shadow:inset 0 0 0 3px #ffe4c1,0 3px 0 #95643a70,0 5px 10px #6d412c22}
+.day-ribbon{background:#ffdd9a}
+@media(max-width:760px){
+ body[data-page="My Day"] main{padding:0 0 18px}
+ .day-scene{padding:9px 10px 0;border-radius:0}
+ .day-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"date date" "phases phases" "routine routine" "goals progress";gap:8px}
+ .day-top{gap:6px;margin-bottom:8px}
+ .day-brand{max-width:160px;padding:7px 8px;font-size:clamp(13px,4vw,17px)}
+ .day-title{font-size:27px;margin-bottom:9px}
+ .day-date{max-width:88%;padding:6px 8px;min-height:40px;gap:4px}
+ .day-date-label{font-size:11px}.day-clock{font-size:12px}
+ .day-phases{margin-top:0;margin-bottom:-11px}
+ .day-phase{min-height:43px;padding:6px 2px}
+ .day-routine{display:grid;grid-template-columns:1fr;gap:2px;padding:8px 14px 12px}
+ .day-art{width:min(78%,300px);margin:0 auto}
+ .day-art picture{width:83%;max-width:205px}
+ .day-art::before{height:48%;bottom:4%;width:100%;background-size:100% auto}
+ .day-checklist{width:min(100%,340px);margin:auto}
+ .day-checklist .day-check{min-height:29px;font-size:14px}
+ .day-checklist .day-ribbon{font-size:16px;margin:0 auto 4px}
+ .day-add{margin-top:5px}
+ .day-goals,.day-progress{padding:9px 8px;min-height:100px}
+ .day-goal-check{min-height:25px}
+ .day-progress{gap:7px}
+ .day-progress-top .day-ribbon{font-size:13px}
+ .day-progress p{margin:0}
+ .day-picnic-scene{min-height:0;padding:0 6px}
+ .day-picnic-scene picture{width:59%;max-width:275px;margin:0 13% 0 0}
+ .day-picnic-scene .day-encourage{right:1%;top:15%;max-width:28%;padding:8px 7px;font-size:clamp(10px,3.05vw,13px)}
+ .day-extras{margin:10px 0 0;padding:0 10px}
+}
+@media(min-width:761px){
+ .day-scene{background-size:cover;background-position:center 62%;padding:14px 36px 0}
+ .day-layout{max-width:880px;margin:auto}
+ .day-top{max-width:1000px;margin:0 auto 12px}
+ .day-picnic-scene{max-width:880px;margin:0 auto;background:url('assets/my-day-meadow.webp') center bottom/100% auto no-repeat;mask-image:linear-gradient(transparent,black 18%);-webkit-mask-image:linear-gradient(transparent,black 18%);border-radius:25px}
+}
+@media(min-width:761px){
+ .day-scene{background-size:100% 100%;background-position:center bottom}
+ .day-picnic-scene{background:none;mask-image:none;-webkit-mask-image:none}
+}
+body[data-page="My Day"][data-day-phase="Morning"]:before,
+body[data-page="My Day"][data-day-phase="Afternoon"]:before,
+body[data-page="My Day"][data-day-phase="Evening"]:before{background:var(--day-sky,#b6d6f1)}
