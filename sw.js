@@ -1,6 +1,6 @@
-const CACHE = 'alpha-garden-clean-263';
+const CACHE = 'alpha-garden-clean-269';
 const FILES = [
-  './', 'index.html', 'style.css?v=267', 'app.js?v=265', 'manifest.json',
+  './', 'index.html', 'style.css?v=269', 'app.js?v=269', 'manifest.json',
   'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
   'assets/finance.webp', 'assets/wellness.webp', 'assets/morning.webp',
   'assets/afternoon.webp', 'assets/evening.webp',
@@ -26,6 +26,7 @@ self.addEventListener('activate', event => {
 });
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  if(event.request.mode==='navigate'){event.respondWith(fetch(event.request).catch(()=>caches.match('index.html')));return;}
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
     const copy = response.clone();
     if (response.ok && new URL(event.request.url).origin === self.location.origin) caches.open(CACHE).then(cache => cache.put(event.request, copy));
