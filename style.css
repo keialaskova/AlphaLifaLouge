@@ -474,3 +474,15 @@ body.home .garden-signpost{width:27%!important;}
  body.home.evening .home-story:after,body.home[data-mode="Evening"] .home-story:after{display:block!important;content:'';position:absolute;inset:0;pointer-events:none;z-index:2;background:radial-gradient(circle at 12% 45%,#fff9ac 0 2px,transparent 5px),radial-gradient(circle at 87% 42%,#fff9ac 0 2px,transparent 5px),radial-gradient(circle at 78% 51%,#fff9ac 0 2px,transparent 5px);animation:phone-glimmer 3s ease-in-out infinite alternate;}
  @keyframes phone-glimmer{from{opacity:.25}to{opacity:1}}
 }
+/* V2.7.7: grounded idle motion, independent of the walking position. */
+body.home .story-walkers.idle-active img{pointer-events:auto!important;cursor:pointer;transform-origin:50% 98%;animation:idle-breathe 3.6s ease-in-out infinite!important;}
+body.home .story-walkers.idle-active[data-idle-mode="morning"] img{animation:idle-stretch 5s ease-in-out infinite!important;}
+body.home .story-walkers.idle-active[data-idle-mode="afternoon"] img{animation:idle-sway 4s ease-in-out infinite!important;}
+body.home .story-walkers.idle-active.idle-react img{animation:idle-happy .85s ease-in-out!important;}
+.idle-heart{position:absolute;left:50%;top:30%;color:#e86b98;font-size:36px;pointer-events:none;animation:idle-heart-rise 1s ease-out forwards;z-index:12;}
+@keyframes idle-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.012,1.025)}}
+@keyframes idle-stretch{0%,100%{transform:scale(1)}35%{transform:scale(.99,1.035)}65%{transform:scale(1.015,.99)}}
+@keyframes idle-sway{0%,100%{transform:rotate(0)}25%{transform:rotate(-1.5deg)}75%{transform:rotate(1.5deg)}}
+@keyframes idle-happy{0%,100%{transform:scale(1)}25%,65%{transform:scale(1.025,.97)}45%,85%{transform:scale(.99,1.045)}}
+@keyframes idle-heart-rise{from{transform:translate(-50%,0);opacity:1}to{transform:translate(-50%,-65px);opacity:0}}
+@media(prefers-reduced-motion:reduce){body.home .story-walkers.idle-active img{animation:none!important}.idle-heart{animation:none!important}}

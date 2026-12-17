@@ -1,7 +1,7 @@
-const CACHE = 'alpha-garden-clean-276';
+const CACHE = 'alpha-garden-clean-277';
 const FILES = [
-  './', 'index.html', 'style.css?v=276', 'app.js?v=276', 'manifest.json',
-  'assets/characters/phone-idle.webp', 'assets/phone-garden.jpg', 'assets/phone-illustrated.webp', 'assets/phone-intro.webp', 'assets/characters/phone-walk.webp', 'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
+  './', 'index.html', 'style.css?v=277', 'app.js?v=277', 'manifest.json',
+  'assets/characters/desktop-idle.webp', 'assets/characters/phone-idle.webp', 'assets/phone-garden.jpg', 'assets/phone-illustrated.webp', 'assets/phone-intro.webp', 'assets/characters/phone-walk.webp', 'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
   'assets/finance.webp', 'assets/wellness.webp', 'assets/morning.webp',
   'assets/afternoon.webp', 'assets/evening.webp',
   'assets/home-garden-background.png', 'assets/storybook-home-background.jpg',
