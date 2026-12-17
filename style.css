@@ -667,3 +667,45 @@ body[data-page="Everyday Tools"] #content{display:block!important}
  .tools-garden-art img{height:clamp(110px,23svh,180px)}
 }
 @media(min-width:761px){.tools-page-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* V2.8.8 — all eleven everyday feature pages use their own character vignette. */
+body[data-tool="yes"]{--day-ink:#57331f;--day-border:#b98450;--day-light:transparent;--day-control:clamp(36px,5.7svh,44px);background:#c9df9c;color:var(--day-ink)}
+body[data-tool="yes"][data-day-phase="Evening"]{--day-light:#65528142}
+body[data-tool="yes"]::before{background:url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
+body[data-tool="yes"] main,body[data-tool="yes"] #content{padding:0!important;margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}
+body[data-tool="yes"] header,body[data-tool="yes"] #hero{display:none!important}
+body[data-tool="yes"] #content{display:block!important}
+.feature-garden{padding:10px clamp(10px,3vw,28px) max(24px,env(safe-area-inset-bottom));gap:10px;background-size:cover;background-position:center top}
+.feature-banner{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:center;width:min(100%,900px);padding:10px 16px;overflow:hidden}
+.feature-art{width:100%;max-width:265px;aspect-ratio:1.0;justify-self:center;background-image:url('assets/tool-activity-illustrations.webp');background-size:400% 300%;background-position:var(--sprite-x) var(--sprite-y);background-repeat:no-repeat;border-radius:12px}
+.feature-stats{min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:4px}
+.feature-stat-label{font-size:clamp(14px,2vw,20px);font-weight:800;background:#ffdd9a;padding:5px 9px;border-radius:9px;line-height:1.2;margin:0}
+.feature-stat-value{font-size:clamp(24px,4.5vw,37px);line-height:1.1;overflow-wrap:anywhere;color:#694021}
+.feature-stats p{font-size:13px;line-height:1.2;margin:0}
+.feature-stats progress{width:100%;height:15px;appearance:none;border:2px solid #c5a180;border-radius:12px;background:#fff7e7;overflow:hidden}.feature-stats progress::-webkit-progress-bar{background:#fff7e7}.feature-stats progress::-webkit-progress-value{background:#83ae72}.feature-stats progress::-moz-progress-bar{background:#83ae72}
+.feature-panels{display:grid;width:min(100%,900px);gap:10px;grid-template-columns:1fr;align-items:start}
+body[data-tool="yes"] .feature-panels .card{width:100%;min-width:0;box-sizing:border-box;background:#fff4df!important;color:var(--day-ink);border:2px solid var(--day-border)!important;border-radius:18px!important;padding:14px!important;box-shadow:inset 0 0 0 3px #ffe4c1,0 3px 0 #95643a70,0 5px 10px #6d412c22!important;text-align:left}
+body[data-tool="yes"] .feature-panels .card h2{font-size:17px;font-weight:800;color:#57331f;margin:0 0 10px}
+body[data-tool="yes"] .feature-panels .card-icon{width:34px;height:34px}
+body[data-tool="yes"] .feature-panels form{display:flex;flex-wrap:wrap;gap:7px}
+body[data-tool="yes"] .feature-panels input:not([type="checkbox"]),body[data-tool="yes"] .feature-panels select,body[data-tool="yes"] .feature-panels textarea{min-width:0;border:1.5px solid #c5a180;border-radius:12px;background:#fffaf0;color:#57331f;padding:9px 10px;font-size:16px;max-width:100%;flex:1 1 150px}
+body[data-tool="yes"] .feature-panels input[type="checkbox"]{accent-color:#9d723e}
+body[data-tool="yes"] .feature-panels button{background:#ffe5b2;color:#57331f;border:1.5px solid #bd955c;border-radius:12px;min-height:40px;font-weight:700}
+body[data-tool="yes"] .feature-panels button.primary{background:#a65944;color:white;border-color:#874633}
+body[data-tool="yes"] .feature-panels .line{margin:5px 0;padding:8px 0;min-width:0;gap:8px;border-bottom:1px dashed #deb98b}
+body[data-tool="yes"] .feature-panels .line span{min-width:0;overflow-wrap:anywhere}
+body[data-tool="yes"] .feature-panels #focus-clock{text-align:center;color:#694021;font-size:clamp(42px,9vw,68px);font-variant-numeric:tabular-nums;margin:12px 0}
+body[data-tool="yes"] .feature-panels .calendar-grid .today{background:#ffdd9a;color:#57331f}
+body[data-tool="yes"] .feature-panels .calendar-grid .event{background:#dfe9b6;color:#57331f}
+@media(max-width:760px){
+ .feature-garden{padding:8px 9px 20px;gap:8px}
+ .feature-banner{padding:8px;gap:7px}
+ .feature-art{max-width:200px}
+ .feature-stats{gap:4px;padding:2px}
+ .feature-stat-label{font-size:12px;padding:4px 6px}
+ .feature-stat-value{font-size:24px}
+ .feature-stats p{font-size:11px}
+ .feature-panels{gap:8px}
+ body[data-tool="yes"] .feature-panels .card{padding:12px!important}
+ body[data-tool="yes"] .feature-panels form input:not([type="checkbox"]){flex:1 1 120px}
+}
