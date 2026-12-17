@@ -77,9 +77,9 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   // position on a timer: that caused the visible teleport at the end of the walk.
   window.clearTimeout(window.homeWalkTimer);
   walkers.classList.remove('arrived');
-  const path=[[23,50,.65],[26,60,.72],[34,70,.80],[39,78,.87],[43,87,.94],[46,92,1]];
+  const path=[[23,50,.38],[26,60,.48],[34,70,.62],[39,78,.78],[43,87,.96],[46,92,1.16]];
   let start=null;
-  function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const t=Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;const [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%) scale(${z})`,'important');if(t<1)requestAnimationFrame(step);}
+  function step(now){if(!walkers.isConnected)return;if(start===null)start=now;const t=Math.min(1,(now-start)/12000),q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;const [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);walkers.style.setProperty('left',x+'%','important');walkers.style.setProperty('top',y+'%','important');walkers.style.setProperty('transform',`translate(-50%,-100%)`,'important');walkerImg.style.setProperty('width',(z*100)+'%','important');if(t<1)requestAnimationFrame(step);}
   requestAnimationFrame(step);
   const clockTick=()=>{signDate.textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});const t=$('story-live-time');if(t)t.textContent=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(clockTick,30000);

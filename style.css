@@ -388,3 +388,15 @@ body.home.evening .home-story{background-image:linear-gradient(#17234e88,#35284a
 body.home .story-walkers{width:clamp(220px,32vw,510px)!important;}
 body.home .story-walkers img{max-height:60vh!important;}
 @media(max-width:760px){body.home .story-walkers{width:clamp(160px,39vw,300px)!important;}body.home .story-walkers img{max-height:42vh!important;}}
+
+/* V2.7.1: scale the characters independently of their readable speech bubble. */
+body.home .story-walkers{transform:translate(-50%,-100%)!important;gap:6px!important;}
+body.home .story-walkers img{width:38%;max-width:none!important;flex:none;}
+body.home .character-greeting{width:max-content;max-width:min(310px,36vw)!important;padding:12px 16px!important;font-size:clamp(13px,1.25vw,19px)!important;line-height:1.35;}
+body.home .character-greeting strong{font-size:clamp(16px,1.65vw,25px)!important;}
+@media(max-width:760px){body.home .character-greeting{max-width:45vw!important;padding:8px 10px!important;}}
+body.home .story-walkers img{width:38%!important;}
+
+/* V2.7.2: narrower signboard, same vertical sizing. */
+body.home .garden-signpost{width:27%!important;}
+@media(max-width:760px) and (orientation:portrait){body.home .garden-signpost{width:clamp(145px,36vw,250px)!important;}body.home .signboard-header strong{font-size:clamp(13px,3.4vw,20px)!important;overflow-wrap:anywhere;}}
