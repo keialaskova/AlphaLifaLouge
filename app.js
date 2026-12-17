@@ -86,17 +86,41 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(page==='S
   const phone=matchMedia('(max-width:600px) and (orientation:portrait)');
   let start=null, idleTimer=null, reactionTimer=null, idleIndex=0;
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  // Idle scenes use the site's transparent loops plus the five user-supplied
+  // transparent GIFs. The filenames are explicit to prevent broken suffixes.
   const idleAnimations={
-    morning:['greeting_wave','standing_smile','holding_hands'],
-    afternoon:['holding_hands','strawberry_picking','gardening_together','standing_smile'],
-    evening:['reading_cozy','reading_garden','sleeping_together_original']
+    morning:[
+      'morning-idle-transparent.gif',
+      'reference-relaxed-idle.gif',
+      'reference-sweet-moment.gif'
+    ],
+    afternoon:[
+      'afternoon-idle-transparent.gif',
+      'reference-playful-together.gif',
+      'reference-happy-reaction.gif'
+    ],
+    evening:[
+      'evening-idle-transparent.gif',
+      'reference-affectionate-pose.gif',
+      'reference-sweet-moment.gif'
+    ]
   };
+  function swapCharacterAnimation(filename){
+    window.clearTimeout(window.homeIdleSwapTimer);
+    walkerImg.style.transition='opacity .18s ease';
+    walkerImg.style.opacity='0';
+    window.homeIdleSwapTimer=window.setTimeout(()=>{
+      if(!walkers.isConnected)return;
+      walkerImg.src='./assets/characters/'+filename;
+      requestAnimationFrame(()=>{walkerImg.style.opacity='1';});
+    },180);
+  }
   function playNextIdle(){
     if(!walkers.isConnected||!walkers.classList.contains('idle-active'))return;
     const choices=idleAnimations[m.toLowerCase()]||idleAnimations.afternoon;
-    const name=choices[idleIndex%choices.length];idleIndex++;
-    walkerImg.src='./assets/characters/'+name+'.gif';
-    idleTimer=window.setTimeout(playNextIdle,6500+Math.floor(Math.random()*3500));
+    const filename=choices[idleIndex%choices.length];idleIndex++;
+    swapCharacterAnimation(filename);
+    idleTimer=window.setTimeout(playNextIdle,8000+Math.floor(Math.random()*3000));
   }
   function beginIdle(){
     if(idleTimer)clearTimeout(idleTimer);
@@ -140,9 +164,11 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(page==='S
     if(idleTimer)clearTimeout(idleTimer);
     if(reactionTimer)clearTimeout(reactionTimer);
     walkers.classList.remove('idle-react');void walkerImg.offsetWidth;walkers.classList.add('idle-react');
-    walkerImg.src='./assets/characters/goal_celebration.gif';
+    swapCharacterAnimation('reference-happy-reaction.gif');
     const heart=el('span','♡','idle-heart');walkers.append(heart);
-    reactionTimer=window.setTimeout(()=>{heart.remove();walkers.classList.remove('idle-react');playNextIdle();},2600);
+    reactionTimer=window.setTimeout(()=>{
+      heart.remove();walkers.classList.remove('idle-react');playNextIdle();
+    },2400);
   }
   walkerImg.addEventListener('click',react);
   walkerImg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();react();}});

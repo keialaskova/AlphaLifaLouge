@@ -1,6 +1,6 @@
-const CACHE = 'alpha-garden-clean-279';
+const CACHE = 'alpha-garden-clean-283';
 const FILES = [
-  './', 'index.html', 'style.css?v=279', 'app.js?v=279', 'manifest.json',
+  './', 'index.html', 'style.css?v=283', 'app.js?v=283', 'manifest.json',
   'assets/characters/desktop-idle.webp', 'assets/characters/phone-idle.webp', 'assets/phone-garden.jpg', 'assets/phone-illustrated.webp', 'assets/phone-intro.webp', 'assets/characters/phone-walk.webp', 'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
   'assets/finance.webp', 'assets/wellness.webp', 'assets/morning.webp',
   'assets/afternoon.webp', 'assets/evening.webp',
@@ -12,6 +12,15 @@ const FILES = [
   'assets/characters/goal_encouragement.gif', 'assets/characters/strawberry_picking.gif',
   'assets/characters/gardening_together.gif', 'assets/characters/reading_cozy.gif',
   'assets/characters/holding_hands.gif',
+  'assets/characters/morning-idle-transparent.gif',
+  'assets/characters/afternoon-idle-transparent.gif',
+  'assets/characters/evening-idle-transparent.gif',
+  'assets/characters/tap-reaction-transparent.gif',
+  'assets/characters/reference-sweet-moment.gif',
+  'assets/characters/reference-relaxed-idle.gif',
+  'assets/characters/reference-playful-together.gif',
+  'assets/characters/reference-happy-reaction.gif',
+  'assets/characters/reference-affectionate-pose.gif',
   'assets/icons/checklist.png', 'assets/icons/sprout.png', 'assets/icons/gallery.png',
   'assets/icons/book.png', 'assets/icons/calendar.png', 'assets/icons/trophy.png',
   'assets/icons/settings.png', 'assets/icons/star_button.png', 'assets/icons/heart_button.png',
