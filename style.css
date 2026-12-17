@@ -523,144 +523,114 @@ body.home .story-walkers.idle-active[data-idle-mode="evening"] img{
   50%{transform:translateY(-2px) scale(1.012,1.018)}
 }
 
-/* V2.8.4 My Day — scoped to this page; homepage remains untouched. */
-body[data-page="My Day"]{--day-ink:#57331f;--day-border:#b98450;--day-cream:#fff2d9;color:var(--day-ink);background:#e4e6b5}
-body[data-page="My Day"]:before{background:linear-gradient(180deg,#fff6df10,#ffe7b318),url('assets/afternoon.webp') center/cover no-repeat}
-body[data-page="My Day"][data-day-phase="Morning"]:before{background-image:linear-gradient(#fff7d010,#fff3d320),url('assets/morning.webp')}
-body[data-page="My Day"][data-day-phase="Evening"]:before{background-image:linear-gradient(#45305420,#55415c32),url('assets/evening.webp')}
-body[data-page="My Day"] main{max-width:1300px;padding:12px 22px 32px}
+/* V2.8.6: compact, full-bleed My Day. All rules are restricted to this page. */
+body[data-page="My Day"]{--day-ink:#57331f;--day-border:#b98450;--day-light:transparent;--day-control:clamp(36px,5.7svh,44px);background:#c9df9c;color:var(--day-ink)}
+body[data-page="My Day"]::before,body[data-page="My Day"][data-day-phase]::before{background:linear-gradient(var(--day-light),var(--day-light)),url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
+body[data-page="My Day"][data-day-phase="Morning"]{--day-light:#fff1b910}
+body[data-page="My Day"][data-day-phase="Evening"]{--day-light:#65528142}
+body[data-page="My Day"] main,body[data-page="My Day"] #content{padding:0!important;margin:0!important;width:100%!important;max-width:none!important;min-width:0!important}
 body[data-page="My Day"] header,body[data-page="My Day"] #hero{display:none!important}
-body[data-page="My Day"] #content{display:block;max-width:none;margin:0;padding:0;width:100%}
-.day-dashboard{max-width:1160px;margin:auto;font-weight:600;font-size:15px}
-.day-top{display:grid;grid-template-columns:1fr minmax(0,260px) 1fr;align-items:center;gap:12px;margin:0 0 12px}
-.day-wood{color:#58351e;border:2px solid #92613b;background:repeating-linear-gradient(0deg,#ffdfaa 0 5px,#f7ce96 5px 6px,#fddba5 6px 14px);box-shadow:inset 0 0 0 3px #ffe3b3,0 3px 0 #85532d,0 4px 9px #52331c40;border-radius:17px;font-weight:800;text-shadow:0 1px #fff4dd}
-.day-home{justify-self:start;padding:8px 19px}
-.day-brand{text-align:center;font-size:clamp(15px,2.5vw,21px);padding:8px 12px;line-height:1.15}
-.day-top-actions{display:flex;justify-content:flex-end;gap:8px}
-.day-icon{border-radius:50%;width:44px;height:44px;min-width:44px;padding:0;font-size:22px;line-height:1}
-.day-title{width:max-content;max-width:100%;margin:0 auto 15px;padding:8px 35px;text-align:center;font-size:clamp(27px,4vw,37px);background:linear-gradient(#fff4d7,#ffe4b4)}
-.day-layout{display:grid;grid-template-columns:minmax(200px, .75fr) minmax(0,1.25fr) minmax(0,1fr);gap:12px;align-items:stretch;grid-template-areas:"date phases phases" "art routine routine" "encourage goals progress"}
-.day-paper{min-width:0;background:linear-gradient(135deg,#fffbecd9,#fff3dcf8),var(--day-cream);border:2px solid var(--day-border);border-radius:24px;box-shadow:inset 0 0 0 4px #ffe3bf99,0 3px 0 #95643a70,0 6px 14px #6d412c30;padding:17px}
-.day-date{grid-area:date;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 12px;border-radius:17px}
-.day-date-label{font-size:14px}.day-clock{font-size:16px;font-weight:800}
-.day-phases{grid-area:phases;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:end}
-.day-phase{padding:9px 4px;border:2px solid #c59a6b;border-radius:22px 22px 13px 13px;font-weight:800;font-size:clamp(14px,2vw,18px);box-shadow:inset 0 0 0 3px #fff9e4,0 3px 0 #93674470;white-space:nowrap}
+body[data-page="My Day"] #content{display:block!important}
+.day-dashboard{width:100%;max-width:none;margin:0;font-weight:600;font-size:15px;color:var(--day-ink);line-height:1.25}
+.day-scene{width:100%;min-height:100vh;min-height:100dvh;margin:0;position:relative;isolation:isolate;padding:10px 16px max(6px,env(safe-area-inset-bottom));background:linear-gradient(var(--day-light),var(--day-light)),url('assets/my-day-meadow.webp') center bottom/100% 100% no-repeat;display:flex;flex-direction:column;align-items:center;gap:7px}
+.day-top{display:grid;grid-template-columns:1fr minmax(0,260px) 1fr;align-items:center;gap:9px;width:100%;max-width:920px}
+.day-wood{color:#58351e;border:2px solid #92613b;background:repeating-linear-gradient(0deg,#ffe0a5 0 8px,#f5ce93 8px 9px,#ffdda5 9px 21px);box-shadow:inset 0 0 0 2px #ffe3b3,0 3px 0 #85532d,0 3px 8px #52331c35;border-radius:14px;font-weight:800;text-shadow:0 1px #fff4dd}
+.day-home{justify-self:start;padding:6px 13px;min-height:var(--day-control)}
+.day-brand{text-align:center;font-size:clamp(15px,2vw,20px);line-height:1.08;padding:6px 10px}
+.day-top-actions{display:flex;justify-content:flex-end;gap:6px}
+.day-icon{border-radius:13px;width:var(--day-control);height:var(--day-control);min-width:var(--day-control);min-height:var(--day-control);padding:0;font-size:20px;line-height:1}
+.day-title{position:relative;width:max-content;max-width:100%;margin:0;padding:4px 27px;border:3px double #986437;border-radius:13px;text-align:center;font-size:25px;line-height:1.1;background:linear-gradient(#fff4d7,#ffe4b4)}
+.day-title::before,.day-title::after{position:absolute;content:"🌸";font-size:20px;line-height:1}
+.day-title::before{left:-10px;bottom:-5px}.day-title::after{right:-10px;top:-5px}
+.day-layout{width:100%;max-width:900px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"date date" "phases phases" "routine routine" "goals progress";gap:7px}
+.day-paper{min-width:0;background:#fff4df;box-shadow:inset 0 0 0 3px #ffe4c1,0 3px 0 #95643a70,0 5px 10px #6d412c22;border:2px solid var(--day-border);border-radius:18px;padding:10px}
+.day-date{grid-area:date;display:flex;align-items:center;justify-content:space-around;gap:5px;max-width:94%;width:100%;justify-self:center;min-height:34px;padding:4px 8px;text-align:center;border-radius:17px}
+.day-date-label{font-size:13px}.day-clock{font-size:14px;font-weight:800;white-space:nowrap}
+.day-phases{grid-area:phases;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:-9px;align-items:end}
+.day-phase{min-height:var(--day-control);padding:5px 2px 8px;border:2px solid #c59a6b;border-radius:19px 19px 8px 8px;font-size:15px;font-weight:800;box-shadow:inset 0 0 0 2px #fff0ce;white-space:nowrap}
 .day-morning{background:#fff0b9}.day-afternoon{background:#ffd1d9}.day-evening{background:#e8dff8}
-.day-phase[aria-pressed="true"]{border-color:#a35f43;box-shadow:inset 0 0 0 3px #fff9e4,0 4px 0 #a46c48;transform:translateY(-2px)}
-.day-routine{grid-area:routine;display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);align-items:center;gap:12px;padding:16px}
-.day-art{display:grid;place-items:center;min-width:0}
-.day-art picture{display:block;width:100%;max-width:285px}
-.day-art img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 4px 2px #6d442524)}
-.day-ribbon{display:inline-block;width:fit-content;max-width:100%;font-size:clamp(17px,2vw,20px);line-height:1.2;padding:5px 12px;border-radius:9px;background:#ffdc96;color:var(--day-ink);margin-bottom:7px;text-align:center}
-.day-checklist{min-width:0}
-.day-check{display:flex;gap:10px;align-items:center;min-height:35px;line-height:1.25;font-weight:650;cursor:pointer}
-.day-check input{accent-color:#9d723e;width:21px;height:21px;flex:none;margin:0;padding:0;border-radius:4px}
+.day-phase[aria-pressed="true"]{border-color:#a35f43;box-shadow:inset 0 0 0 2px #fff9e4,0 3px 0 #a46c48;transform:translateY(-2px)}
+.day-routine{grid-area:routine;display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:5px 12px;padding:9px 14px;position:relative;z-index:1}
+.day-ribbon{display:inline-block;width:fit-content;max-width:100%;font-size:17px;line-height:1.2;padding:4px 8px;border-radius:8px;margin:0;background:#ffdd9a;color:var(--day-ink);font-weight:800}
+.day-routine-title{grid-column:1/-1;justify-self:center}
+.day-art{position:relative;display:grid;place-items:center;isolation:isolate;min-width:0;min-height:0;width:100%;margin:auto}
+.day-art::before{content:"";position:absolute;z-index:-1;left:0;bottom:5%;width:100%;height:54%;background:url('assets/my-day-meadow.webp') center bottom/100% auto no-repeat;mask-image:radial-gradient(ellipse 50% 50%,black 65%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 50% 50%,black 65%,transparent 100%)}
+.day-art picture{display:block;width:92%;max-width:250px}
+.day-art img{display:block;width:100%;height:clamp(110px,21svh,175px);object-fit:contain;filter:drop-shadow(0 2px 1px #785e2e25)}
+.day-checklist{min-width:0;max-height:185px;overflow:auto;overscroll-behavior:contain}
+.day-check{display:flex;gap:7px;align-items:center;min-height:30px;line-height:1.22;font-weight:650;cursor:pointer}
+.day-check input{accent-color:#9d723e;width:19px;height:19px;flex:none;margin:0;padding:0;border-radius:4px}
 .day-check span{overflow-wrap:anywhere}.day-check input:checked+span{text-decoration:line-through;color:#796b51}
-.day-add{grid-column:1/-1;display:flex;flex-wrap:nowrap;align-items:center;gap:3px;margin:0;border:2px solid #c9a27b;border-radius:22px;background:#fff9ea;padding:0 7px}
-.day-add input{flex:1;min-width:0;width:100%;padding:8px 5px;background:transparent;border:none;outline-offset:-2px}
-.day-add-button{font-size:28px;line-height:1;min-width:36px;padding:0;border:0;background:transparent}
-.day-encourage{grid-area:encourage;align-self:center;justify-self:center;max-width:230px;text-align:center;background:#fff9e7;border:2px solid #ca9a70;border-radius:26px;padding:13px 15px;box-shadow:0 4px 9px #684c3338}
-.day-goals{grid-area:goals}.day-goal-check{font-size:14px;min-height:32px}
-.day-progress{grid-area:progress;display:flex;flex-direction:column;justify-content:center;gap:10px}
-.day-progress-top{display:flex;align-items:center;justify-content:space-between;gap:6px}.day-progress-top h2{margin:0}.day-progress-top strong{white-space:nowrap}
-.day-progress progress{width:100%;height:19px;appearance:none;border:2px solid #c5a180;border-radius:15px;background:#fff7e7;overflow:hidden}.day-progress progress::-webkit-progress-bar{background:#fff7e7}.day-progress progress::-webkit-progress-value{background:#83ae72;border-radius:12px}.day-progress progress::-moz-progress-bar{background:#83ae72;border-radius:12px}.day-progress p{font-size:13px}
-.day-extras{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:12px;margin-top:18px}
-.day-attendance .attendance-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
-.day-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:8px}
-.day-tools-grid button{padding:6px;font-size:13px;background:#fff9e9;border:1px solid #d9b58e;color:var(--day-ink)}
-/* Desktop character art sits within the routine card, leaving the garden visible to the left. */
-@media(min-width:761px){.day-layout{grid-template-areas:"date phases phases" "date routine routine" "encourage goals progress"}.day-date{align-self:start;min-height:120px}.day-routine{min-height:280px}.day-art picture{max-width:300px}}
-@media(max-width:760px){body[data-page="My Day"] main{padding:10px 12px 25px}.day-top{grid-template-columns:auto minmax(0,1fr) auto;gap:6px;margin-bottom:12px}.day-home{padding:6px 8px;font-size:14px}.day-brand{padding:7px 5px;font-size:clamp(13px,3.7vw,19px)}.day-top-actions{gap:5px}.day-icon{min-width:40px;width:40px;height:44px;font-size:19px}.day-title{margin-bottom:12px;padding:6px 29px}.day-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"date date" "phases phases" "routine routine" "goals progress" "encourage encourage";gap:10px}.day-date{flex-direction:row;justify-content:space-around;gap:5px;flex-wrap:wrap;line-height:1.2}.day-phase{font-size:clamp(12px,3.7vw,16px);padding:9px 4px}.day-phases{gap:5px}.day-routine{grid-template-columns:1fr;gap:5px;padding:12px 14px}.day-art picture{max-width:210px;width:66%;margin:0 auto}.day-checklist{width:min(100%,370px);margin:auto}.day-checklist h2{display:block;margin:0 auto 5px}.day-add{margin-top:7px}.day-paper{padding:12px;border-radius:20px}.day-goals,.day-progress{padding:11px 9px}.day-ribbon{font-size:15px;padding:5px 7px}.day-progress-top{flex-wrap:wrap}.day-goal-check{font-size:12px;gap:6px}.day-goal-check input{width:18px;height:18px}.day-progress p{font-size:12px}.day-extras{grid-template-columns:1fr;margin-top:12px}.day-tools-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.day-encourage{padding:8px 17px;font-size:14px}.day-check{min-height:32px}body[data-page="My Day"]:before{background-position:42% center}}
-@media(max-width:360px){.day-top-actions{gap:3px}.day-icon{width:36px;min-width:36px}.day-brand{font-size:12px}.day-home{font-size:12px;padding:5px}.day-phase{font-size:12px}.day-progress-top{gap:4px}.day-goal-check{font-size:11px}}
-/* In wide layouts the same transparent picnic sits directly in the garden,
-   beside (not repeated inside) the routine. On phones it stays in the card. */
-@media(min-width:761px){
- .day-layout{position:relative}
- .day-date{min-height:82px}
- .day-routine{grid-template-columns:minmax(0,1fr);align-content:center;padding:22px 28px;min-height:280px}
- .day-art{position:absolute;left:0;top:100px;width:24%;height:235px;align-items:end}
- .day-art picture{max-width:275px}
- .day-checklist{width:min(100%,550px);margin:0 auto}
- .day-checklist .day-check{min-height:37px}
- .day-add{width:min(100%,550px);justify-self:center}
-}
-
-/* V2.8.5 My Day: an illustrated scene, not a fixed wallpaper behind the cards. */
-body[data-page="My Day"]{background:#d2df9e}
-body[data-page="My Day"]:before{background:var(--day-sky,#b6d6f1)}
-body[data-page="My Day"] main{padding:0 0 24px;max-width:none}
-.day-dashboard{max-width:none;font-size:15px}
-.day-scene{
- position:relative;isolation:isolate;max-width:1160px;margin:0 auto;
- padding:12px 22px 0;
- background:linear-gradient(var(--day-light,transparent),var(--day-light,transparent)),url('assets/my-day-meadow.webp') center bottom/100% 100% no-repeat;
- border-radius:0 0 20px 20px;
-}
-body[data-page="My Day"][data-day-phase="Morning"]{--day-light:#fff1b916;--day-sky:#c8e0f5}
-body[data-page="My Day"][data-day-phase="Evening"]{--day-light:#65528142;--day-sky:#8278a5}
-body[data-page="My Day"][data-day-phase="Afternoon"]{--day-light:transparent}
-.day-layout{grid-template-areas:"date date date" "phases phases phases" "routine routine routine" "goals goals progress";grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
-.day-date{flex-direction:row;min-height:48px;justify-content:space-around;max-width:92%;width:100%;justify-self:center}
-.day-routine{grid-template-columns:minmax(0,0.82fr) minmax(0,1.18fr);min-height:0;padding:15px 22px;gap:10px}
-.day-art{position:relative;left:auto;top:auto;width:100%;height:auto;isolation:isolate;display:grid;align-items:end;justify-items:center;min-height:0;overflow:visible}
-.day-art::before{content:"";position:absolute;z-index:-1;width:100%;height:54%;bottom:3%;left:0;background:url('assets/my-day-meadow.webp') center bottom/100% auto no-repeat;mask-image:radial-gradient(ellipse 50% 50%,black 70%,transparent 100%);-webkit-mask-image:radial-gradient(ellipse 50% 50%,black 70%,transparent 100%)}
-.day-art picture{width:85%;max-width:280px;display:block;margin:0}
-.day-art img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 2px 1px #785e2e25)}
-.day-phases{gap:5px;margin-bottom:-11px;position:relative;z-index:0}
-.day-phase{min-height:51px;border-radius:26px 26px 10px 10px;box-shadow:inset 0 0 0 2px #fff0ce}
-.day-routine{position:relative;z-index:1}
-.day-picnic-scene{position:relative;display:flex;justify-content:center;align-items:flex-end;min-height:200px;padding:0 12px;isolation:isolate}
-.day-picnic-scene picture{display:block;width:clamp(200px,43%,340px);margin:0 auto;line-height:0}
-.day-picnic-scene img{display:block;width:100%;height:auto;object-fit:contain;filter:drop-shadow(0 4px 2px #60552b55)}
-.day-picnic-scene .day-encourage{position:absolute;right:8%;top:12%;max-width:145px;padding:10px 12px;line-height:1.2;border-radius:28px;font-weight:800;color:#59341e;font-size:14px;background:#fff5df}
-.day-picnic-scene .day-encourage::after{content:"";position:absolute;background:#fff5df;width:12px;height:12px;border-left:2px solid #ca9a70;border-bottom:2px solid #ca9a70;transform:rotate(25deg) skew(-20deg);bottom:4px;left:-7px}
-.day-extras{max-width:1116px;margin:10px auto 0;padding:0 18px}
-.day-wood{border-radius:14px;background:repeating-linear-gradient(0deg,#ffe0a5 0 8px,#f5ce93 8px 9px,#ffdda5 9px 21px);text-shadow:0 1px #fff4d6}
-.day-brand{max-width:210px;justify-self:center;padding:8px 13px;line-height:1.05;text-wrap:balance}
-.day-title{position:relative;border:3px double #986437;padding:7px 30px}
-.day-title::before,.day-title::after{position:absolute;content:"🌸";font-size:25px;line-height:1;filter:drop-shadow(0 1px #966c3c)}
-.day-title::before{left:-11px;bottom:-7px}.day-title::after{right:-12px;top:-9px}
-.day-paper{background:#fff4df;box-shadow:inset 0 0 0 3px #ffe4c1,0 3px 0 #95643a70,0 5px 10px #6d412c22}
-.day-ribbon{background:#ffdd9a}
+.day-add{grid-column:1/-1;display:flex;flex-wrap:nowrap;align-items:center;gap:3px;margin:0;border:2px solid #c9a27b;border-radius:19px;background:#fff9ea;padding:0 6px;min-width:0}
+.day-add input{flex:1;min-width:0;width:100%;padding:5px;background:transparent;border:none;font-size:16px;outline-offset:-2px}
+.day-add-button{font-size:25px;line-height:1;min-width:32px;min-height:34px;padding:0;border:0;background:transparent}
+.day-attendance{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:7px;border-top:1px dashed #d3ac7b;padding-top:5px;min-width:0}
+.day-checkin-label{font-size:13px;font-weight:800;white-space:nowrap;margin:0}
+.day-attendance .attendance-row{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;margin:0;min-width:0}
+.day-attendance .attendance-row button{min-width:0;min-height:var(--day-control);border-radius:15px;padding:4px 10px;font-size:13px;line-height:1.14}
+.day-goals{grid-area:goals}.day-goals .day-ribbon{margin-bottom:3px}
+.day-goal-check{font-size:13px;min-height:25px}
+.day-progress{grid-area:progress;display:flex;flex-direction:column;justify-content:center;gap:7px}
+.day-progress-top{display:flex;align-items:center;justify-content:space-between;gap:4px}.day-progress-top strong{white-space:nowrap;font-size:13px}
+.day-progress progress{width:100%;height:15px;appearance:none;border:2px solid #c5a180;border-radius:12px;background:#fff7e7;overflow:hidden}.day-progress progress::-webkit-progress-bar{background:#fff7e7}.day-progress progress::-webkit-progress-value{background:#83ae72;border-radius:12px}.day-progress progress::-moz-progress-bar{background:#83ae72;border-radius:12px}.day-progress p{font-size:12px;line-height:1.22;margin:0}
+.day-tools{width:min(100%,900px);margin:0}
+.day-tools-toggle{display:flex;align-items:center;justify-content:center;cursor:pointer;min-height:var(--day-control);width:100%;padding:4px 10px;list-style:none;font-size:14px}
+.day-tools-toggle::-webkit-details-marker{display:none}
+.day-tools-toggle::after{content:"▾";margin-left:9px;font-size:14px}
+.day-tools[open] .day-tools-toggle::after{content:"▴"}
+.day-tools-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px;padding:8px;background:#fff4df;border:2px solid #b98450;border-radius:15px}
+.day-tools-grid button{padding:6px;font-size:13px;background:#fff9e9;border:1px solid #d9b58e;color:var(--day-ink);min-height:39px}
+.day-picnic-scene{position:relative;display:flex;justify-content:center;align-items:flex-end;width:100%;max-width:900px;flex:1 0 auto;min-height:0;margin-top:0;isolation:isolate}
+.day-picnic-scene picture{display:block;width:min(58%,300px);margin:0 13% 0 0;line-height:0}
+.day-picnic-scene img{display:block;width:100%;height:clamp(118px,23svh,240px);object-fit:contain;object-position:center bottom;filter:drop-shadow(0 4px 2px #60552b55)}
+.day-encourage{position:absolute;right:8%;bottom:35%;max-width:145px;text-align:center;background:#fff5df;border:2px solid #ca9a70;border-radius:24px;padding:8px 10px;box-shadow:0 3px 6px #684c3328;font-size:13px;font-weight:800;color:#59341e;line-height:1.2}
+.day-encourage::after{content:"";position:absolute;background:#fff5df;width:11px;height:11px;border-left:2px solid #ca9a70;border-bottom:2px solid #ca9a70;transform:rotate(25deg) skew(-20deg);bottom:4px;left:-7px}
+.day-dashboard button:focus-visible,.day-dashboard summary:focus-visible,.day-dashboard input:focus-visible{outline:3px solid #86512e;outline-offset:2px}
 @media(max-width:760px){
- body[data-page="My Day"] main{padding:0 0 18px}
- .day-scene{padding:9px 10px 0;border-radius:0}
- .day-layout{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-areas:"date date" "phases phases" "routine routine" "goals progress";gap:8px}
- .day-top{gap:6px;margin-bottom:8px}
- .day-brand{max-width:160px;padding:7px 8px;font-size:clamp(13px,4vw,17px)}
- .day-title{font-size:27px;margin-bottom:9px}
- .day-date{max-width:88%;padding:6px 8px;min-height:40px;gap:4px}
+ .day-scene{padding:6px 8px max(3px,env(safe-area-inset-bottom));gap:5px}
+ .day-top{grid-template-columns:auto minmax(0,1fr) auto;gap:5px}
+ .day-home{padding:5px 7px;font-size:12px}
+ .day-brand{padding:5px 4px;font-size:clamp(12px,3.7vw,16px)}
+ .day-icon{font-size:17px}
+ .day-top-actions{gap:4px}
+ .day-title{font-size:22px;padding:4px 24px}
+ .day-layout{gap:6px}
+ .day-date{max-width:97%;min-height:31px}
  .day-date-label{font-size:11px}.day-clock{font-size:12px}
- .day-phases{margin-top:0;margin-bottom:-11px}
- .day-phase{min-height:43px;padding:6px 2px}
- .day-routine{display:grid;grid-template-columns:1fr;gap:2px;padding:8px 14px 12px}
- .day-art{width:min(78%,300px);margin:0 auto}
- .day-art picture{width:83%;max-width:205px}
- .day-art::before{height:48%;bottom:4%;width:100%;background-size:100% auto}
- .day-checklist{width:min(100%,340px);margin:auto}
- .day-checklist .day-check{min-height:29px;font-size:14px}
- .day-checklist .day-ribbon{font-size:16px;margin:0 auto 4px}
- .day-add{margin-top:5px}
- .day-goals,.day-progress{padding:9px 8px;min-height:100px}
- .day-goal-check{min-height:25px}
- .day-progress{gap:7px}
- .day-progress-top .day-ribbon{font-size:13px}
- .day-progress p{margin:0}
- .day-picnic-scene{min-height:0;padding:0 6px}
- .day-picnic-scene picture{width:59%;max-width:275px;margin:0 13% 0 0}
- .day-picnic-scene .day-encourage{right:1%;top:15%;max-width:28%;padding:8px 7px;font-size:clamp(10px,3.05vw,13px)}
- .day-extras{margin:10px 0 0;padding:0 10px}
+ .day-phase{font-size:clamp(11px,3.5vw,14px)}
+ .day-routine{grid-template-columns:minmax(0, .7fr) minmax(0,1.3fr);gap:4px 7px;padding:8px 9px 7px}
+ .day-routine-title{font-size:15px}
+ .day-art img{height:clamp(90px,17svh,135px)}
+ .day-art picture{width:100%}
+ .day-checklist{max-height:122px}
+ .day-checklist .day-check{font-size:12px;min-height:25px;gap:6px}
+ .day-check input{width:17px;height:17px}
+ .day-checkin-label{font-size:11px}
+ .day-attendance{gap:4px}.day-attendance .attendance-row{gap:3px}
+ .day-attendance .attendance-row button{font-size:11px;padding:4px 7px}
+ .day-goals,.day-progress{padding:8px 7px}
+ .day-goals .day-ribbon,.day-progress .day-ribbon{font-size:12px;padding:4px 6px}
+ .day-goal-check{font-size:11px;min-height:23px;gap:5px}
+ .day-goal-check input{width:16px;height:16px}
+ .day-progress-top strong{font-size:12px}
+ .day-progress p{font-size:11px}
+ .day-picnic-scene picture{width:60%;max-width:255px;margin:0 18% 0 0}
+ .day-picnic-scene img{height:clamp(113px,22svh,175px)}
+ .day-encourage{right:1%;bottom:37%;max-width:30%;padding:6px;font-size:11px}
+}
+@media(max-width:760px) and (max-height:690px){
+ .day-scene{gap:4px;padding-top:4px}
+ .day-title{font-size:20px}
+ .day-art img{height:95px}
+ .day-picnic-scene img{height:clamp(106px,20svh,138px)}
+ .day-goals,.day-progress{padding:6px}
+ .day-goal-check{min-height:22px}
 }
 @media(min-width:761px){
- .day-scene{background-size:cover;background-position:center 62%;padding:14px 36px 0}
- .day-layout{max-width:880px;margin:auto}
- .day-top{max-width:1000px;margin:0 auto 12px}
- .day-picnic-scene{max-width:880px;margin:0 auto;background:url('assets/my-day-meadow.webp') center bottom/100% auto no-repeat;mask-image:linear-gradient(transparent,black 18%);-webkit-mask-image:linear-gradient(transparent,black 18%);border-radius:25px}
+ .day-scene{gap:8px}
+ .day-layout{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-areas:"date date date date" "phases phases phases phases" "routine routine goals goals" "routine routine progress progress"}
+ .day-routine{grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);align-content:center}
+ .day-routine .day-checklist .day-check{font-size:14px}
+ .day-goals,.day-progress{padding:13px 15px}
+ .day-picnic-scene img{height:clamp(160px,30svh,290px)}
 }
-@media(min-width:761px){
- .day-scene{background-size:100% 100%;background-position:center bottom}
- .day-picnic-scene{background:none;mask-image:none;-webkit-mask-image:none}
-}
-body[data-page="My Day"][data-day-phase="Morning"]:before,
-body[data-page="My Day"][data-day-phase="Afternoon"]:before,
-body[data-page="My Day"][data-day-phase="Evening"]:before{background:var(--day-sky,#b6d6f1)}
