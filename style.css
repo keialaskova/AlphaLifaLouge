@@ -364,3 +364,97 @@ body.home .signboard-link:hover {transform:translateY(-2px) scale(1.015)!importa
 @media(prefers-reduced-motion:reduce) {
   body.home .story-walkers {animation:none!important;left:24%!important;bottom:42%!important}
 }
+
+
+/* V2.6.7: continuous walk (no timer snap), cottage doorway start, larger signpost. */
+body.home .story-walkers {
+  left:18% !important;
+  bottom:47% !important;
+  width:clamp(290px,30vw,440px) !important;
+  animation:walk-from-cottage-smooth 12s linear forwards !important;
+  will-change:left,bottom,transform;
+}
+@keyframes walk-from-cottage-smooth {
+  0%   {left:17%;bottom:47%;transform:translate(0,0) scale(.68)}
+  12%  {left:18%;bottom:44%;transform:translate(0,0) scale(.72)}
+  25%  {left:21%;bottom:38%;transform:translate(0,0) scale(.77)}
+  38%  {left:27%;bottom:32%;transform:translate(0,0) scale(.82)}
+  52%  {left:35%;bottom:26%;transform:translate(0,0) scale(.87)}
+  66%  {left:44%;bottom:20%;transform:translate(0,0) scale(.92)}
+  80%  {left:53%;bottom:15%;transform:translate(0,0) scale(.97)}
+  100% {left:61%;bottom:12%;transform:translate(0,0) scale(1)}
+}
+body.home .story-walkers.arrived {
+  animation:none !important;
+  left:61% !important;
+  bottom:12% !important;
+  width:clamp(290px,30vw,440px) !important;
+}
+body.home .garden-signpost {
+  right:3.5% !important;
+  bottom:12% !important;
+  width:clamp(330px,31vw,465px) !important;
+  padding:18px 18px 22px !important;
+  gap:13px !important;
+}
+body.home .signboard-header {
+  min-height:76px !important;
+  padding:13px 12px 14px !important;
+}
+body.home .signboard-header strong {
+  font-size:clamp(21px,2vw,29px) !important;
+}
+body.home .signboard-datetime {
+  font-size:clamp(13px,1.3vw,17px) !important;
+}
+body.home .signboard-link {
+  min-height:clamp(64px,6vw,82px) !important;
+  grid-template-columns:38px 1fr 24px !important;
+  padding:10px 16px !important;
+  font-size:clamp(17px,1.65vw,22px) !important;
+}
+@media(max-width:760px) {
+  body.home .story-walkers {
+    left:12% !important;
+    bottom:47% !important;
+    width:clamp(235px,55vw,320px) !important;
+    animation:walk-from-cottage-mobile-smooth 12s linear forwards !important;
+  }
+  @keyframes walk-from-cottage-mobile-smooth {
+    0% {left:10%;bottom:47%;transform:scale(.66)}
+    15% {left:12%;bottom:42%;transform:scale(.70)}
+    30% {left:16%;bottom:35%;transform:scale(.75)}
+    45% {left:21%;bottom:28%;transform:scale(.80)}
+    60% {left:27%;bottom:21%;transform:scale(.86)}
+    75% {left:33%;bottom:15%;transform:scale(.92)}
+    90% {left:38%;bottom:11%;transform:scale(.97)}
+    100% {left:41%;bottom:9%;transform:scale(1)}
+  }
+  body.home .story-walkers.arrived {
+    left:41% !important;
+    bottom:9% !important;
+    width:clamp(225px,53vw,310px) !important;
+  }
+  body.home .garden-signpost {
+    right:2% !important;
+    bottom:11% !important;
+    width:clamp(225px,46vw,300px) !important;
+    padding:10px 9px 13px !important;
+    gap:9px !important;
+  }
+  body.home .signboard-header {
+    min-height:58px !important;
+    padding:8px 6px !important;
+  }
+  body.home .signboard-header strong {font-size:17px!important}
+  body.home .signboard-datetime {font-size:11px!important}
+  body.home .signboard-link {
+    min-height:52px !important;
+    grid-template-columns:27px 1fr 16px !important;
+    padding:7px 9px !important;
+    font-size:13px !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  body.home .story-walkers {animation:none!important;left:17%!important;bottom:47%!important}
+}
