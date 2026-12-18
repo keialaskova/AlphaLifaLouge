@@ -1,0 +1,25 @@
+{
+  "name": "The AlphaLifaLounge",
+  "short_name": "AlphaLifa",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff4f8",
+  "theme_color": "#f6c8d9",
+  "icons": [
+    {
+      "src": "assets/icons/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "id": "./",
+  "scope": "./",
+  "description": "AlphaLifaLounge V3.0.0 — Your little living garden for planning, reflection and personal growth."
+}
