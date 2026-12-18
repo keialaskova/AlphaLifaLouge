@@ -824,3 +824,32 @@ body.home .home-reminders{position:absolute;z-index:30;top:50%;left:50%;transfor
 .day-scheduled-list{display:grid;gap:5px;max-height:180px;overflow:auto}
 .day-scheduled-item{text-align:left;border:1px solid #c59a6b;background:#fff3df;border-radius:8px;padding:6px;font-size:12px;overflow-wrap:anywhere;color:#624027}
 @media(max-width:760px){.day-attendance{flex-wrap:wrap}.day-attendance .attendance-row{flex:1;min-width:0}.day-task-entry{grid-template-columns:minmax(0,1fr) 27px}.day-task-edit{min-width:26px;min-height:30px}}
+
+/* 2.9.5 — Tasks tool, shared with My Day. */
+body[data-page="Tasks"] .feature-panels .task-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.task-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:13px;font-weight:700}
+.task-field-name,.task-field-notes,.task-form-actions{grid-column:1/-1}
+body[data-page="Tasks"] .feature-panels .task-field input,body[data-page="Tasks"] .feature-panels .task-field select,body[data-page="Tasks"] .feature-panels .task-field textarea{flex:none;width:100%;min-width:0;min-height:42px}
+.task-field textarea{resize:vertical}
+.task-form-actions{display:flex;gap:8px;flex-wrap:wrap}
+.task-form-actions .primary{flex:1}
+.task-filters{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+body[data-page="Tasks"] .feature-panels .task-filter{font-size:12px;min-height:36px;padding:5px 9px;background:#fff8e9}
+body[data-page="Tasks"] .feature-panels .task-filter[aria-pressed="true"]{background:#ffdda5;border-color:#a7653d;box-shadow:inset 0 0 0 1px #a7653d}
+.task-list-row{display:flex;flex-direction:column;gap:8px;padding:9px;margin:7px 0;border:1px solid #d7b486;background:#fff9eb;border-radius:12px}
+.task-row-main{display:grid;grid-template-columns:21px minmax(0,1fr);align-items:start;gap:9px}
+.task-row-main input{margin-top:2px;width:19px;height:19px}
+.task-row-copy{min-width:0;overflow-wrap:anywhere}
+.task-row-copy>strong{font-size:16px;line-height:1.35}
+.task-done{text-decoration:line-through;color:#88765f}
+.task-meta{display:flex;flex-wrap:wrap;gap:4px;margin:5px 0;font-size:11px}
+.task-meta span{padding:3px 6px;background:#f4e5cc;border-radius:6px}
+.task-meta .task-priority-high,.task-meta .task-overdue{background:#f9d7d3;color:#8b382d}
+.task-meta .task-priority-low{background:#e2ebcc;color:#405d2c}
+.task-note{white-space:pre-wrap;font-size:13px;margin:4px 0;color:#634c36}
+.task-completed-date{color:#537143}
+.task-row-actions{display:flex;justify-content:flex-end;gap:6px}
+body[data-page="Tasks"] .feature-panels .task-row-actions button{min-height:36px;font-size:12px;padding:4px 12px}
+.task-status{color:#426634;background:#f0f4d7;border:1px solid #b1c291;border-radius:9px;padding:8px;font-size:13px;font-weight:700;margin:8px 0 0}
+.task-empty{font-size:14px;color:#806044}
+@media(min-width:761px){.task-list-row{flex-direction:row;align-items:center;justify-content:space-between}.task-row-main{flex:1}.task-row-actions{flex:none}}
