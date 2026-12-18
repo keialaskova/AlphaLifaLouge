@@ -62,6 +62,8 @@ function validateBackup(raw){
   if(obj[k]!==undefined&&(!Array.isArray(obj[k])||obj[k].some(e=>!record(e)||!Array.isArray(e.values)||e.values.some(v=>typeof v!=='string'&&typeof v!=='number'))))throw Error('Invalid '+k+' entries.');
  }
  for(const k of ['Journal','Notes','Memories','Bible'])if(obj[k]?.some(e=>(e.category!==undefined&&(typeof e.category!=='string'||(e.category&&!journalCategories[k].includes(e.category))))||(e.prayer!==undefined&&typeof e.prayer!=='string')||(e.photo!==undefined&&e.photo!==''&&(typeof e.photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(e.photo)||e.photo.length>450000))))throw Error('Invalid journal entry details.');
+ if(obj.bibleReading!==undefined&&!bibleValidState(obj.bibleReading))throw Error('Invalid Bible reading data.');
+ if(obj.Bible?.some(e=>e.prayerAnswered!==undefined&&typeof e.prayerAnswered!=='boolean'))throw Error('Invalid prayer status.');
  if(obj.Habits?.some(h=>(h.history!==undefined&&(!record(h.history)||Object.entries(h.history).some(([d,v])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||typeof v!=='boolean')))||(h.schedules!==undefined&&(!Array.isArray(h.schedules)||h.schedules.some(x=>!record(x)||typeof x.from!=='string'||!Array.isArray(x.days)||!x.days.length||x.days.some(d=>!Number.isInteger(d)||d<0||d>6))))))throw Error('Invalid habit history or schedule.');
  if(obj.Habits?.some(h=>h.pauses!==undefined&&(!Array.isArray(h.pauses)||h.pauses.some(p=>!record(p)||typeof p.from!=='string'||(p.until!==undefined&&typeof p.until!=='string')))))throw Error('Invalid habit archive history.');
  if(obj.Goals?.some(g=>g.milestones!==undefined&&(!Array.isArray(g.milestones)||g.milestones.some(m=>!record(m)||typeof m.title!=='string'||typeof m.done!=='boolean'))))throw Error('Invalid goal milestones.');
@@ -84,7 +86,7 @@ function validateBackup(raw){
  if(obj.livingGarden?.unlocked!==undefined&&(!Array.isArray(obj.livingGarden.unlocked)||obj.livingGarden.unlocked.some(x=>!['bench','lantern'].includes(x))))throw Error('Invalid garden unlocks.');
  if(obj.livingGarden?.harvested!==undefined&&(!record(obj.livingGarden.harvested)||Object.entries(obj.livingGarden.harvested).some(([k,v])=>!['pink','daisy','lavender'].includes(k)||!Number.isSafeInteger(v)||v<0)))throw Error('Invalid garden flower collection.');
  if(obj.livingGarden&&['earned','spent'].some(k=>obj.livingGarden[k]!==undefined&&(!Number.isSafeInteger(obj.livingGarden[k])||obj.livingGarden[k]<0)))throw Error('Invalid garden seed totals.');
- if(!Object.keys(obj).some(k=>['nickname','mode','skipHomeWalk','homeReminders','Journal','livingGarden','dayRoutines','dayGoals','attendance','gardenRewards','gardenRewardSeq','focus','focusHistory','focusTimer','focusSettings','financeBudgets','wellnessDays','gardenWatered','energy','sleep',...groups['My Day'],...groups.Journal].includes(k)))throw Error('Not an AlphaLifaLounge backup.');
+ if(!Object.keys(obj).some(k=>['nickname','mode','skipHomeWalk','homeReminders','Journal','livingGarden','dayRoutines','dayGoals','attendance','gardenRewards','gardenRewardSeq','focus','focusHistory','focusTimer','focusSettings','financeBudgets','wellnessDays','bibleReading','gardenWatered','energy','sleep',...groups['My Day'],...groups.Journal].includes(k)))throw Error('Not an AlphaLifaLounge backup.');
  return obj;
 }
 function setCharacter(img,name){
@@ -1391,6 +1393,99 @@ function renderGarden(m){
  const links=el('div',null,'garden-extra-links');links.append(btn('🌱 Seed inventory',()=>{gardenPanel=gardenPanel==='rewards'?'':'rewards';render()}),btn('Achievements',()=>go('Achievements')),btn('Reports',()=>go('Reports')));progress.append(links);scene.append(progress);root.replaceChildren(scene);
 }
 // V2.10.7 — journal organization, dated mood history and personal reflections.
+// V2.11.5 — Bible and Spiritual Corner. Scripture is public-domain WEB.
+const bibleBooks=[
+['GEN','Genesis',50],['EXO','Exodus',40],['LEV','Leviticus',27],['NUM','Numbers',36],['DEU','Deuteronomy',34],['JOS','Joshua',24],['JDG','Judges',21],['RUT','Ruth',4],['1SA','1 Samuel',31],['2SA','2 Samuel',24],['1KI','1 Kings',22],['2KI','2 Kings',25],['1CH','1 Chronicles',29],['2CH','2 Chronicles',36],['EZR','Ezra',10],['NEH','Nehemiah',13],['EST','Esther',10],['JOB','Job',42],['PSA','Psalms',150],['PRO','Proverbs',31],['ECC','Ecclesiastes',12],['SNG','Song of Solomon',8],['ISA','Isaiah',66],['JER','Jeremiah',52],['LAM','Lamentations',5],['EZK','Ezekiel',48],['DAN','Daniel',12],['HOS','Hosea',14],['JOL','Joel',3],['AMO','Amos',9],['OBA','Obadiah',1],['JON','Jonah',4],['MIC','Micah',7],['NAM','Nahum',3],['HAB','Habakkuk',3],['ZEP','Zephaniah',3],['HAG','Haggai',2],['ZEC','Zechariah',14],['MAL','Malachi',4],
+['MAT','Matthew',28],['MRK','Mark',16],['LUK','Luke',24],['JHN','John',21],['ACT','Acts',28],['ROM','Romans',16],['1CO','1 Corinthians',16],['2CO','2 Corinthians',13],['GAL','Galatians',6],['EPH','Ephesians',6],['PHP','Philippians',4],['COL','Colossians',4],['1TH','1 Thessalonians',5],['2TH','2 Thessalonians',3],['1TI','1 Timothy',6],['2TI','2 Timothy',4],['TIT','Titus',3],['PHM','Philemon',1],['HEB','Hebrews',13],['JAS','James',5],['1PE','1 Peter',5],['2PE','2 Peter',3],['1JN','1 John',5],['2JN','2 John',1],['3JN','3 John',1],['JUD','Jude',1],['REV','Revelation',22]];
+const bibleBook=id=>bibleBooks.find(b=>b[0]===id);
+const bibleTotal=bibleBooks.reduce((n,b)=>n+b[2],0);
+const bibleValidChapter=(id,c)=>Number.isInteger(c)&&c>=1&&c<=(bibleBook(id)?.[2]||0);
+const bibleChapterKey=(id,c)=>id+':'+c;
+const bibleVerseKey=v=>bibleChapterKey(v.book,v.chapter)+':'+v.verse;
+const bibleRef=v=>bibleBook(v.book)[1]+' '+v.chapter+':'+v.verse;
+const bibleDaily=[
+['PSA',23,1,'Yahweh is my shepherd; I shall lack nothing.'],
+['JHN',3,16,'For God so loved the world, that he gave his one and only Son, that whoever believes in him should not perish, but have eternal life.'],
+['PSA',46,1,'God is our refuge and strength, a very present help in trouble.'],
+['PHP',4,13,'I can do all things through Christ who strengthens me.'],
+['PSA',119,105,'Your word is a lamp to my feet, and a light for my path.'],
+['ROM',12,12,'rejoicing in hope, enduring in troubles, continuing steadfastly in prayer,'],
+['PSA',56,3,'When I am afraid, I will put my trust in you.'],
+['1JN',4,19,'We love him, because he first loved us.'],
+['PSA',118,24,'This is the day that Yahweh has made. We will rejoice and be glad in it!'],
+['1PE',5,7,'casting all your worries on him, because he cares for you.']
+].map(([book,chapter,verse,text])=>({book,chapter,verse,text}));
+function bibleToday(date=dateKey()){const n=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);return bibleDaily[((n%bibleDaily.length)+bibleDaily.length)%bibleDaily.length]||bibleDaily[0]}
+const bibleRecord=v=>v&&typeof v==='object'&&!Array.isArray(v);
+const bibleValidVerse=v=>bibleRecord(v)&&bibleValidChapter(v.book,v.chapter)&&Number.isInteger(v.verse)&&v.verse>0&&v.verse<=176&&typeof v.text==='string'&&v.text.trim().length>0&&v.text.length<=5000;
+function bibleValidState(s){return bibleRecord(s)&&bibleValidChapter(s.book,s.chapter)&&bibleRecord(s.read)&&bibleRecord(s.bookmarks)&&Object.entries(s.read).every(([k,v])=>{const [b,c]=k.split(':');return v===true&&bibleValidChapter(b,Number(c))&&k===bibleChapterKey(b,Number(c))})&&Object.entries(s.bookmarks).every(([k,v])=>bibleValidVerse(v)&&k===bibleVerseKey(v))}
+function bibleState(){return bibleValidState(db.bibleReading)?db.bibleReading:{book:'JHN',chapter:1,read:{},bookmarks:{}}}
+function bibleSave(s){const old=db.bibleReading;db.bibleReading=s;try{save();bibleMessage='';return true}catch{db.bibleReading=old;bibleMessage='Unable to save. Browser storage may be full.';return false}}
+let bibleTab='Reader',bibleMessage='',bibleErrors=new Map(),biblePending=new Map(),bibleCache=new Map(),bibleHighlight=null;
+const bibleCacheKey='alpha-bible-web-cache';
+try{const stored=JSON.parse(localStorage.getItem(bibleCacheKey)||'[]');if(Array.isArray(stored))for(const pair of stored.slice(-40)){if(Array.isArray(pair)&&pair.length===2&&Array.isArray(pair[1])&&pair[1].length&&pair[1].every(v=>bibleValidVerse(v)&&bibleChapterKey(v.book,v.chapter)===pair[0]))bibleCache.set(pair[0],pair[1])}}catch{}
+function bibleCachePut(key,verses){bibleCache.delete(key);bibleCache.set(key,verses);while(bibleCache.size>40||JSON.stringify([...bibleCache]).length>500000){if(bibleCache.size<=1)break;bibleCache.delete(bibleCache.keys().next().value)}try{localStorage.setItem(bibleCacheKey,JSON.stringify([...bibleCache]))}catch{}}
+function bibleRefresh(key){const s=bibleState();if(page==='Bible'&&!journalEditor&&bibleTab==='Reader'&&key===bibleChapterKey(s.book,s.chapter))render()}
+async function bibleFetch(book,chapter){
+ if(!bibleValidChapter(book,chapter))return;
+ const key=bibleChapterKey(book,chapter);if(bibleCache.has(key)){bibleRefresh(key);return}if(biblePending.has(key))return biblePending.get(key);
+ bibleErrors.delete(key);
+ const job=Promise.resolve().then(async()=>{let timeout;try{
+  const ctrl=typeof AbortController==='function'?new AbortController():null;if(ctrl)timeout=setTimeout(()=>ctrl.abort(),15000);
+  const response=await fetch('https://bible-api.com/data/web/'+book+'/'+chapter,{credentials:'omit',...(ctrl?{signal:ctrl.signal}:{})});
+  if(!response.ok)throw Error('Scripture service unavailable');
+  const data=await response.json();if(data.translation?.identifier!=='web'||!Array.isArray(data.verses))throw Error('Unexpected scripture response');
+  const verses=data.verses.map(v=>({book:v.book_id,chapter:v.chapter,verse:v.verse,text:typeof v.text==='string'?v.text.trim().replace(/\s+/g,' '):''}));
+  if(!verses.length||verses.length>176||verses.some(v=>!bibleValidVerse(v)||v.book!==book||v.chapter!==chapter)||new Set(verses.map(v=>v.verse)).size!==verses.length)throw Error('Unexpected scripture response');
+  bibleCachePut(key,verses.sort((a,b)=>a.verse-b.verse));
+ }catch{bibleErrors.set(key,'Could not load this chapter. Check your internet connection and try again. Saved verses and daily Scripture are still available.')}finally{if(timeout)clearTimeout(timeout);biblePending.delete(key);bibleRefresh(key)}});
+ biblePending.set(key,job);bibleRefresh(key);return job
+}
+function bibleChoose(book,chapter,load=false,highlight=null){if(!bibleValidChapter(book,chapter))return;const s=bibleState();if(!bibleSave({...s,book,chapter})){render();return}bibleHighlight=highlight;bibleTab='Reader';render();if(load)return bibleFetch(book,chapter)}
+function bibleAdjacent(delta){const s=bibleState(),i=bibleBooks.findIndex(b=>b[0]===s.book),b=bibleBooks[i];if(bibleValidChapter(s.book,s.chapter+delta))return bibleChoose(s.book,s.chapter+delta,true);const next=bibleBooks[i+delta];if(next)return bibleChoose(next[0],delta>0?1:next[2],true)}
+function bibleToggleBookmark(v){const s=bibleState(),bookmarks={...s.bookmarks},k=bibleVerseKey(v);if(bookmarks[k])delete bookmarks[k];else bookmarks[k]=v;bibleSave({...s,bookmarks});render()}
+function bibleMarkRead(){const s=bibleState(),key=bibleChapterKey(s.book,s.chapter);if(!bibleCache.has(key))return;const read={...s.read};if(read[key])delete read[key];else read[key]=true;bibleSave({...s,read});render()}
+function bibleReflect(v){journalStartEdit('Bible');journalEditor.title=bibleRef(v);journalEditor.category='Faith';render()}
+function biblePrayer(){journalStartEdit('Bible');journalEditor.category='Prayer';render()}
+function bibleBookmarkButton(v){const saved=!!bibleState().bookmarks[bibleVerseKey(v)],b=btn(saved?'♥ Saved':'♡ Save',()=>bibleToggleBookmark(v),'journal-small');b.setAttribute('aria-label',(saved?'Remove saved verse ':'Save verse ')+bibleRef(v));b.setAttribute('aria-pressed',String(saved));return b}
+function biblePanel(){
+ const s=bibleState(),daily=bibleToday(),panel=el('section',null,'day-paper journal-panel bible-corner');
+ panel.append(el('h2','Spiritual Corner 🌿'));
+ const card=el('div',null,'bible-daily');card.append(el('h3','Daily Scripture'),el('small',journalDate(dateKey())+' · WEB','journal-note'),el('blockquote',daily.text),el('strong',bibleRef(daily)));
+ const dailyActions=el('div',null,'bible-actions');dailyActions.append(bibleBookmarkButton(daily),btn('Read chapter',()=>bibleChoose(daily.book,daily.chapter,true,daily.verse),'journal-small'),btn('Reflect',()=>bibleReflect(daily),'journal-small'));card.append(dailyActions);panel.append(card);
+ const tabs=el('div',null,'bible-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Spiritual Corner sections');
+ for(const name of ['Reader','Saved Verses','Prayers']){const b=btn(name,()=>{bibleTab=name;bibleMessage='';render()},'journal-small');b.setAttribute('aria-pressed',String(bibleTab===name));tabs.append(b)}panel.append(tabs);
+ if(bibleMessage){const msg=el('p',bibleMessage,'journal-status');msg.setAttribute('role','status');panel.append(msg)}
+ if(bibleTab==='Reader'){
+  panel.append(el('h3','Bible reader'),el('p','World English Bible (English) · 66 books','journal-note'));
+  const choose=el('div',null,'bible-selects'),book=el('select'),chapter=el('select');
+  book.setAttribute('aria-label','Bible book');chapter.setAttribute('aria-label','Bible chapter');
+  for(const [id,name] of bibleBooks){const o=el('option',name);o.value=id;book.append(o)}book.value=s.book;
+  for(let i=1;i<=bibleBook(s.book)[2];i++){const o=el('option',String(i));o.value=String(i);chapter.append(o)}chapter.value=String(s.chapter);
+  book.onchange=()=>bibleChoose(book.value,1);chapter.onchange=()=>bibleChoose(s.book,Number(chapter.value));
+  const bl=el('label','Book'),cl=el('label','Chapter');bl.append(book);cl.append(chapter);choose.append(bl,cl);panel.append(choose);
+  const key=bibleChapterKey(s.book,s.chapter),verses=bibleCache.get(key),busy=biblePending.has(key),nav=el('div',null,'bible-navigation');
+  const prev=btn('‹ Previous',()=>bibleAdjacent(-1),'journal-small'),next=btn('Next ›',()=>bibleAdjacent(1),'journal-small');prev.disabled=busy||(s.book==='GEN'&&s.chapter===1);next.disabled=busy||(s.book==='REV'&&s.chapter===22);
+  const load=btn(busy?'Loading…':verses?'Chapter loaded':'Open chapter',()=>bibleFetch(s.book,s.chapter),'journal-primary');load.disabled=busy||!!verses;nav.append(prev,load,next);panel.append(nav);
+  const progress=el('div',null,'bible-progress');const count=Object.keys(s.read).length,bar=el('progress');bar.max=bibleTotal;bar.value=count;bar.setAttribute('aria-label','Bible reading progress');progress.append(el('strong','Reading progress · '+count+' / '+bibleTotal+' chapters'),bar);panel.append(progress);
+  if(bibleErrors.has(key)){const msg=el('p',bibleErrors.get(key),'journal-status');msg.setAttribute('role','status');panel.append(msg)}
+  if(verses){const reader=el('div',null,'bible-reading');reader.append(el('h3',bibleBook(s.book)[1]+' '+s.chapter));
+   for(const v of verses){const row=el('article',null,'bible-verse'+(bibleHighlight===v.verse?' bible-highlight':''));const words=el('p');words.append(el('strong',String(v.verse)+' '),el('span',v.text));row.append(words,bibleBookmarkButton(v));reader.append(row)}
+   panel.append(reader,btn(s.read[key]?'✓ Read · undo':'Mark chapter as read',bibleMarkRead,'journal-primary'));
+  }else if(!busy&&!bibleErrors.has(key))panel.append(el('p','Choose a book and chapter, then open it to start reading.','journal-note'));
+  panel.append(el('small','Internet needed for new chapters. Up to 40 recent chapters (within the cache limit) can be read offline. Scripture is supplied by bible-api.com.','journal-note'));
+ }else if(bibleTab==='Saved Verses'){
+  const verses=Object.values(s.bookmarks);panel.append(el('h3','Saved verses · '+verses.length));if(!verses.length)panel.append(el('p','Save a verse from your daily Scripture or Bible reader.','journal-note'));
+  for(const v of verses){const row=el('article',null,'bible-saved');row.append(el('strong',bibleRef(v)),el('p',v.text));const a=el('div',null,'bible-actions');a.append(btn('Read chapter',()=>bibleChoose(v.book,v.chapter,true,v.verse),'journal-small'),btn('Reflect',()=>bibleReflect(v),'journal-small'),bibleBookmarkButton(v));row.append(a);panel.append(row)}
+ }else{
+  panel.append(el('h3','Prayer journal'),btn('+ New Prayer',biblePrayer,'journal-primary'));
+  const rows=journalList('Bible').map((e,i)=>({e,i})).filter(({e})=>e.category==='Prayer'||e.prayer).sort((a,b)=>String(b.e.date||'').localeCompare(String(a.e.date||''))||b.i-a.i);
+  if(!rows.length)panel.append(el('p','Keep your prayers and gratitude here.','journal-note'));
+  for(const {e,i} of rows){const row=el('article',null,'bible-saved');row.append(el('strong',e.values[0]),el('small',journalDate(e.date)+' · '+(e.prayerAnswered?'Answered':'Ongoing'),'journal-note'));if(e.values[1])row.append(el('p',e.values[1]));if(e.prayer)row.append(el('p',e.prayer));const a=el('div',null,'bible-actions');a.append(btn(e.prayerAnswered?'Mark ongoing':'Mark answered',()=>{journalCommit('Bible',journalList('Bible').map((x,j)=>j===i?{...x,prayerAnswered:!x.prayerAnswered}:x));render()},'journal-small'),btn('Edit prayer',()=>journalStartEdit('Bible',i),'journal-small'));row.append(a);panel.append(row)}
+ }
+ return panel
+}
+
 const journalPages=['Journal','Notes','Mood','Memories','Bible'];
 const journalArt={Journal:'journal',Notes:'notes',Mood:'mood',Memories:'memories',Bible:'bible'};
 const journalMoodOptions=[['Happy','😊'],['Calm','😌'],['Okay','😐'],['Sad','😟'],['Upset','😢']];
@@ -1432,7 +1527,7 @@ function journalCompressPhoto(file){
  })
 }
 function journalEditorPanel(p){
- const e=journalEditor,labels=journalFields[p],panel=el('section',null,'day-paper journal-panel journal-editor');panel.append(el('h2',e.index<0?(p==='Bible'?'New Reflection':p==='Memories'?'Add Memory':p==='Notes'?'New Note':'New Entry'):'Edit '+(p==='Bible'?'Reflection':'Entry')));
+ const e=journalEditor,labels=p==='Bible'&&e.category==='Prayer'&&e.index<0?['Prayer title','My prayer or reflection']:journalFields[p],panel=el('section',null,'day-paper journal-panel journal-editor');panel.append(el('h2',e.index<0?(p==='Bible'?(e.category==='Prayer'?'New Prayer':'New Reflection'):p==='Memories'?'Add Memory':p==='Notes'?'New Note':'New Entry'):'Edit '+(p==='Bible'?'Reflection':'Entry')));
  const form=el('form',null,'journal-form'),title=el('input'),body=el('textarea'),date=el('input');
  title.type='text';title.value=e.title;title.placeholder=labels[0];title.maxLength=120;title.required=true;title.setAttribute('aria-label',labels[0]);
  body.value=e.body;body.placeholder=labels[1];body.maxLength=16000;body.setAttribute('aria-label',labels[1]);body.rows=5;
@@ -1472,6 +1567,7 @@ function renderJournal(m){
  const top=el('div',null,'journal-top'),gear=btn('⚙',()=>{journalSettingsReturn=p;settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood journal-gear');gear.setAttribute('aria-label','Journal settings');const journalActions=el('div',null,'journal-header-actions');if(p!=='Journal')journalActions.append(btn('Home',()=>go('Home'),'day-wood journal-home'));journalActions.append(gear);top.append(btn(p==='Journal'?'‹ Home':'‹ Back',()=>go(p==='Journal'?'Home':'Journal'),'day-wood journal-back'),el('div','The AlphaLifaLounge','day-wood journal-brand'),journalActions);scene.append(top,el('h1',p==='Journal'?'My Journal':p,'day-wood journal-title'));
  const art=el('div',null,'journal-art');const im=el('img');im.alt='Bubu and Dudu '+({Journal:'writing and reading',Notes:'writing notes',Mood:'comforting each other',Memories:'looking through memories',Bible:'reading the Bible'}[p]);const name=journalArt[p],still=matchMedia('(prefers-reduced-motion: reduce)').matches;im.src='assets/my-journal/'+name+(still?'-still.png':'.webp');im.onerror=()=>{im.onerror=null;im.src='assets/my-journal/'+name+'-still.png'};art.append(im);if(journalCelebrating)art.append(el('span','♡','journal-celebrate'));scene.append(art);
  if(journalMessage){const status=el('p',journalMessage,'journal-status');status.setAttribute('role','status');scene.append(status)}
+ if(p==='Bible'&&!journalEditor)scene.append(biblePanel());
  if(p==='Journal'){
   const mood=el('section',null,'day-paper journal-panel');mood.append(el('h2','How are you feeling?'));const today=journalMoodAt(dateKey());mood.append(journalChooseIconRow(today?.values?.[0],v=>journalSaveMood(v,today?.values?.[1]||'')));if(today)mood.append(el('p','Today: '+today.values[0],'journal-note'));mood.append(btn('+ New Entry',()=>journalStartEdit(p),'journal-primary'));scene.append(mood);
  }else if(p==='Mood'){
@@ -1692,4 +1788,4 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   dataStatus.id='restore-status';c.append(label,i,dataStatus);
 }else if(['Achievements','Reports'].includes(page)){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card(page==='Achievements'?'Garden achievements':'Garden report',true);
  if(page==='Achievements'){for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}}
- else {for(const [label,value] of [['Garden level',1+Math.floor(blooms/2)],['Available seeds',gardenSeeds(g)],['Seeds earned',g.earned],['Seeds planted',g.spent],['Watering actions',gardenCount(db.gardenWatered)],['Lifetime blooms',blooms],['Flowers collected',collected],['Occupied beds',g.plots.filter(Boolean).length+' / 6']]){const r=el('div',null,'garden-inventory-row');r.append(el('span',label),el('strong',String(value)));c.append(r)}}}else if(page==='About'){card('AlphaLifaLounge V2.11.4').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+ else {for(const [label,value] of [['Garden level',1+Math.floor(blooms/2)],['Available seeds',gardenSeeds(g)],['Seeds earned',g.earned],['Seeds planted',g.spent],['Watering actions',gardenCount(db.gardenWatered)],['Lifetime blooms',blooms],['Flowers collected',collected],['Occupied beds',g.plots.filter(Boolean).length+' / 6']]){const r=el('div',null,'garden-inventory-row');r.append(el('span',label),el('strong',String(value)));c.append(r)}}}else if(page==='About'){card('AlphaLifaLounge V2.11.5').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);

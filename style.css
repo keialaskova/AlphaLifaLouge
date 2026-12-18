@@ -1458,3 +1458,33 @@ body:not(.home) :is(.feature-panels .card,.journal-panel,.garden-panel) :is(.tas
 .calendar-dot.cal-goal{background:#8b6ec1}.calendar-tag.cal-goal,.task-meta .planner-kind-goal{background:#e8def4;color:#64478d}
 .calendar-dot.cal-savings{background:#c29437}.calendar-tag.cal-savings,.task-meta .planner-kind-savings{background:#f5e7b6;color:#785917}
 @media(max-width:380px){.day-sync-heading .day-ribbon{font-size:14px}.day-sync-copy{font-size:13px}.day-sync-toggle{font-size:11px;padding:5px 7px}}
+
+/* V2.11.5 — Bible & Spiritual Corner */
+body:not(.home) .bible-corner{min-width:0;gap:12px}
+.bible-corner h3{margin:0;font-size:17px;color:var(--ui-ink);font-weight:800;line-height:1.3}
+.bible-corner p,.bible-corner blockquote{margin:0;overflow-wrap:anywhere}
+.bible-daily{min-width:0;padding:14px;border:1px solid #c8a76b;border-radius:15px;background:linear-gradient(145deg,#fff6d9,#fce9c0);display:grid;gap:8px}
+.bible-daily blockquote{font-family:Georgia,serif;font-size:clamp(18px,4.5vw,23px);line-height:1.55;color:#624127}
+.bible-daily>strong{color:#78522e;font-size:14px}
+.bible-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:center;min-width:0}
+.bible-actions button{flex:1 1 auto;min-width:0}
+.bible-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.bible-tabs button,.bible-navigation button{width:100%;min-width:0;white-space:normal;line-height:1.2}
+.bible-selects{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:9px}
+.bible-selects label{min-width:0;display:grid;gap:4px;font-size:13px;font-weight:750}
+.bible-selects select{width:100%;min-width:0;max-width:100%}
+.bible-navigation{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:6px;align-items:stretch}
+.bible-navigation .journal-primary{font-size:13px;padding:6px}
+.bible-progress{display:grid;gap:6px;padding:9px;background:#f4efd6;border:1px solid #d7c39b;border-radius:11px;font-size:12px;color:#5f6e40}
+.bible-progress progress{width:100%;height:10px;accent-color:#779557}
+.bible-reading{display:grid;gap:0;border:1px solid #d9c6a0;background:#fffaf0;border-radius:14px;padding:12px;min-width:0}
+.bible-reading h3{font-size:21px;padding-bottom:8px;border-bottom:1px solid #e1d4b5}
+.bible-verse{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start;padding:10px 0;border-bottom:1px solid #e8dec9}
+.bible-verse:last-child{border-bottom:0}
+.bible-verse p{font-family:Georgia,serif;font-size:17px;line-height:1.62;color:#553a27}
+.bible-verse p strong{color:#936441;font-size:12px}
+.bible-verse .journal-small{align-self:start;white-space:nowrap;padding-inline:7px}
+.bible-highlight{background:#ffefb9;border-radius:8px;padding-inline:7px}
+.bible-saved{display:grid;gap:6px;background:#fffaf0;border:1px solid #d9c6a0;border-radius:12px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.bible-saved p{line-height:1.5;white-space:pre-wrap}
+@media(max-width:350px){.bible-navigation{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bible-navigation .journal-primary{grid-row:1;grid-column:1/-1}.bible-verse{grid-template-columns:minmax(0,1fr)}.bible-verse .journal-small{justify-self:end}}
