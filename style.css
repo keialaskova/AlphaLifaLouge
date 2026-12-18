@@ -1488,3 +1488,88 @@ body:not(.home) .bible-corner{min-width:0;gap:12px}
 .bible-saved{display:grid;gap:6px;background:#fffaf0;border:1px solid #d9c6a0;border-radius:12px;padding:10px;min-width:0;overflow-wrap:anywhere}
 .bible-saved p{line-height:1.5;white-space:pre-wrap}
 @media(max-width:350px){.bible-navigation{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.bible-navigation .journal-primary{grid-row:1;grid-column:1/-1}.bible-verse{grid-template-columns:minmax(0,1fr)}.bible-verse .journal-small{justify-self:end}}
+
+/* V2.11.6 — reminder center and unobtrusive in-app alerts */
+body[data-page="Reminders"] :is(header,#hero){display:none!important}
+body[data-page="Reminders"] #content{display:grid;grid-template-columns:minmax(0,1fr);width:min(100%,var(--ui-width));max-width:var(--ui-width);min-width:0;margin:auto;gap:var(--ui-gap)}
+body[data-page="Reminders"] .internal-page-title{justify-self:center}
+.reminder-panel{min-width:0;padding:var(--ui-pad);display:grid;gap:10px;text-align:left}
+.reminder-panel h2{font-size:clamp(17px,4.4vw,22px);margin:0;color:var(--ui-ink)}
+.reminder-panel h3{font-size:15px;margin:5px 0 0;color:var(--ui-ink)}
+.reminder-panel p{margin:0;overflow-wrap:anywhere}
+.reminder-summary{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;background:#fff5df}
+.reminder-summary img{width:100%;max-height:170px;object-fit:contain}
+.reminder-summary-copy{display:grid;gap:7px;min-width:0}
+.reminder-summary-copy>strong{font-size:clamp(22px,6vw,34px);color:#704f32;line-height:1.1}
+.reminder-summary-copy .day-ribbon{width:fit-content;font-size:clamp(11px,3.3vw,14px);line-height:1.3}
+.reminder-heading{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reminder-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.reminder-tabs button{min-width:0;min-height:42px;line-height:1.2;padding:7px 5px}
+.reminder-row{display:grid;gap:9px;padding:11px;border:1px solid #d2b78e;border-radius:13px;background:#fffaf0;min-width:0}
+.reminder-copy{display:grid;gap:4px;overflow-wrap:anywhere;min-width:0}
+.reminder-copy strong{font-size:15px;color:var(--ui-ink);line-height:1.35}
+.reminder-meta{font-size:11px;color:#806044;font-weight:650;line-height:1.3}
+.reminder-actions{display:flex;flex-wrap:wrap;gap:7px;align-items:stretch;min-width:0}
+.reminder-actions button{flex:1 1 auto;min-height:40px;min-width:0;line-height:1.2}
+.reminder-form{display:grid;gap:11px;margin:0;min-width:0}
+.reminder-form>label,.reminder-check{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:650;min-width:0}
+.reminder-check input[type=checkbox]{width:20px;height:20px;min-width:20px;min-height:20px;flex:none;margin:0;padding:0;accent-color:#8b6d41}
+.reminder-check span{overflow-wrap:anywhere}
+.reminder-times{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.reminder-times label{display:grid;gap:4px;min-width:0;font-size:13px;font-weight:650}
+.reminder-times label input,.reminder-times label select{display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;height:44px;min-height:44px;max-height:44px;padding:7px;font-size:16px;border:1.5px solid var(--ui-border);border-radius:11px;color:var(--ui-ink);background:var(--ui-field)}
+.reminder-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.reminder-categories .reminder-check{padding:7px;border:1px solid var(--ui-soft-border);border-radius:9px;background:#fffaf0;font-size:12px}
+.reminder-toast{position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:1000;width:min(calc(100% - 24px),420px);border:2px solid #ae7c47;border-radius:17px;background:#fff4dc;box-shadow:0 5px 25px #442f3b55;padding:13px;color:#5b3925;display:grid;gap:8px;pointer-events:auto;overflow-wrap:anywhere}
+.reminder-toast p{margin:0;font-size:13px;line-height:1.4}
+.reminder-toast strong{font-size:15px}
+@media(max-width:360px){.reminder-times,.reminder-categories{grid-template-columns:minmax(0,1fr)}.reminder-summary img{max-height:125px}.reminder-actions button{font-size:11px}.reminder-tabs button{font-size:11px}}
+.home-reminder-item.reminder-center-link{background:#ffe6b4;border-color:#ac7849;font-weight:800;text-align:center}
+
+
+/* V2.11.7 — Smart Reports & Personal Insights */
+.insights-report{display:grid;gap:14px;width:100%;max-width:100%;min-width:0}
+.insights-intro,.insights-section,.insights-foot{padding:clamp(14px,3vw,20px);min-width:0}
+.insights-intro h2,.insights-section h2{margin:0 0 6px;color:#704a32;font-size:clamp(18px,4.4vw,23px)}
+.insights-range{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}
+.insights-range-btn{min-width:0;padding:9px 5px;border:1px solid #d8b98d;border-radius:12px;background:#fff8e9;color:#704a32;font-size:clamp(11px,2.8vw,13px);font-weight:700;white-space:nowrap}
+.insights-range-btn.active{background:#8b6240;color:#fff;border-color:#8b6240;box-shadow:inset 0 0 0 1px #fff4df}
+.insights-summary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.insights-metric{padding:13px;min-width:0;display:grid;gap:4px;border:1px solid #e6d4b8}
+.insights-metric-icon{font-size:20px}
+.insights-metric-label,.insights-metric-sub{color:#876d58;font-size:12px;overflow-wrap:anywhere}
+.insights-metric-value{font-size:clamp(19px,5vw,25px);line-height:1.15;color:#65442f;overflow-wrap:anywhere}
+.insights-week-chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;align-items:end;min-height:112px;margin-top:12px;padding:10px 4px 0;border-bottom:1px solid #e8d9c3}
+.insights-day-column{display:grid;gap:6px;justify-items:center;min-width:0}
+.insights-bars{height:82px;display:flex;align-items:end;gap:3px}
+.insights-bar{width:11px;max-width:3vw;border-radius:7px 7px 2px 2px;min-height:3px}
+.insights-bar.tasks-bar{background:#d889a6}
+.insights-bar.focus-bar{background:#8db27b}
+.insights-day-label{font-size:10px;color:#866d58}
+.insights-legend{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 14px;font-size:11px;color:#795e49}
+.insights-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.tasks-legend:before{background:#d889a6}
+.focus-legend:before{background:#8db27b}
+.insights-progress-line{display:flex;justify-content:space-between;gap:8px;margin:10px 0 5px;font-size:13px;color:#79583e}
+.insights-track{height:9px;border-radius:99px;background:#efe5d5;overflow:hidden}
+.insights-fill{height:100%;border-radius:99px;background:#d889a6}
+.insights-fill.habit-fill{background:#8db27b}
+.insights-money-grid,.insights-personal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.insights-money-item,.insights-personal-item{padding:11px;border:1px solid #eadcc8;border-radius:13px;background:#fffaf0;display:grid;gap:5px;min-width:0}
+.insights-money-item small,.insights-personal-item small{color:#876d58;font-size:11px}
+.insights-money-item strong,.insights-personal-item strong{color:#65442f;font-size:clamp(14px,3.8vw,18px);overflow-wrap:anywhere}
+.insights-latest-mood{margin:12px 0 0;padding:10px;border-radius:12px;background:#f8e8ec;color:#79536a;font-size:13px}
+.insights-foot{display:grid;gap:10px}
+.insights-foot .primary{width:100%}
+@media(min-width:720px){
+ .insights-summary-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .insights-money-grid,.insights-personal-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .insights-report{max-width:1100px;margin-inline:auto}
+ .insights-bar{width:16px;max-width:none}
+}
+@media(max-width:360px){
+ .insights-range{gap:4px}
+ .insights-range-btn{font-size:10px;padding:8px 2px}
+ .insights-summary-grid{gap:7px}
+ .insights-metric{padding:10px}
+}
