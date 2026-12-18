@@ -1,6 +1,7 @@
-const CACHE = 'alpha-garden-clean-289';
+const CACHE = 'alpha-garden-clean-290';
 const FILES = [
-  './', 'index.html', 'style.css?v=289', 'app.js?v=289', 'manifest.json',
+  './', 'index.html', 'style.css?v=290', 'app.js?v=290', 'manifest.json',
+  'assets/tool-loops/tasks.webp', 'assets/tool-loops/habits.webp', 'assets/tool-loops/goals.webp', 'assets/tool-loops/planner.webp', 'assets/tool-loops/calendar.webp', 'assets/tool-loops/schedules.webp', 'assets/tool-loops/focus.webp', 'assets/tool-loops/finance.webp', 'assets/tool-loops/savings.webp', 'assets/tool-loops/debt-tracker.webp', 'assets/tool-loops/wellness.webp',
   'assets/tool-activity-illustrations.webp', 'assets/my-day-meadow.webp', 'assets/characters/reference-happy-reaction-still.png', 'assets/characters/reference-playful-together-still.png', 'assets/characters/reference-affectionate-pose-still.png',
   'assets/characters/my-day-picnic.webp', 'assets/characters/my-day-picnic-still.png',
   'assets/characters/desktop-idle.webp', 'assets/characters/phone-idle.webp', 'assets/phone-garden.jpg', 'assets/phone-illustrated.webp', 'assets/phone-intro.webp', 'assets/characters/phone-walk.webp', 'assets/path.webp', 'assets/journal.webp', 'assets/habits.webp',
