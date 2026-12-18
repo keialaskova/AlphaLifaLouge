@@ -1271,3 +1271,165 @@ body[data-page="Calendar"] .feature-panels .calendar-dot{width:6px;height:6px}
   grid-template-rows:minmax(2.6em,auto) auto;
  }
 }
+
+/* V2.11.3 — shared storybook design system, without changing the home scene. */
+body:not(.home){
+ --ui-ink:#50321f;--ui-muted:#755b43;--ui-paper:#fff5e3;--ui-field:#fffaf0;
+ --ui-border:#bd956b;--ui-soft-border:#d8b994;--ui-primary:#98533e;
+ --ui-active:#ffdda5;--ui-green:#73944e;--ui-radius:16px;
+ --ui-gap:clamp(9px,1.8vw,15px);--ui-pad:clamp(12px,2.6vw,19px);
+ --ui-width:820px;--ink:var(--ui-ink);--accent:var(--ui-primary);
+ --day-ink:var(--ui-ink);--day-border:var(--ui-border);
+ color:var(--ui-ink);line-height:1.45;
+}
+/* Keep the illustrated backdrop; consistent content rails and no sideways scroll trap. */
+body:not(.home) :is(.feature-garden,.tools-garden,.day-scene,.living-garden,.journal-scene){
+ gap:var(--ui-gap);padding-inline:clamp(9px,2vw,22px);padding-block-end:max(18px,env(safe-area-inset-bottom));
+}
+body:not(.home) :is(.feature-banner,.feature-panels,.tools-header,.day-top,.day-layout,.day-tools-link,.day-picnic-scene){
+ width:100%;max-width:var(--ui-width);min-width:0
+}
+body:not(.home) :is(.living-garden,.journal-scene){width:min(100%,var(--ui-width));max-width:var(--ui-width)}
+body:not(.home) :is(.tools-header,.day-top,.garden-top,.journal-top,.internal-header){
+ width:100%;max-width:var(--ui-width);gap:clamp(5px,1.5vw,10px);
+ grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ background:#fff5e3f2;border:1px solid #cfab7f;border-top:none;
+ box-shadow:0 3px 8px #5f402522;padding:7px 6px 9px;
+ border-radius:0 0 15px 15px;
+}
+body:not(.home) :is(.day-top,.tools-header,.garden-top,.journal-top,.internal-header) .day-wood{
+ min-height:44px;border-radius:12px;box-shadow:inset 0 0 0 2px #ffe8b8,0 2px 0 #99643e;
+}
+body:not(.home) :is(.day-brand,.garden-brand,.journal-brand){
+ display:grid;place-items:center;padding:5px 4px;font-size:clamp(13px,3.5vw,19px);
+ line-height:1.15;white-space:normal;overflow-wrap:anywhere;
+}
+body:not(.home) :is(.day-title,.tools-title,.garden-title,.journal-title,.internal-page-title){
+ font-size:clamp(22px,5.4vw,30px);font-weight:850;line-height:1.2;
+ margin:2px auto;padding:7px 23px;max-width:calc(100% - 24px);width:fit-content;
+ border:3px double #986437;border-radius:14px;color:var(--ui-ink);
+ background:linear-gradient(#fff5dc,#ffe2af);box-shadow:inset 0 0 0 2px #fff0cf,0 3px 0 #95643b;
+}
+body:not(.home) :is(.day-title,.garden-title,.journal-title)::before,
+body:not(.home) :is(.day-title,.garden-title,.journal-title)::after{font-size:18px;pointer-events:none}
+body:not(.home) :is(.day-paper, .feature-panels .card){
+ background:var(--ui-paper)!important;border:2px solid var(--ui-border)!important;
+ border-radius:var(--ui-radius)!important;
+ box-shadow:inset 0 0 0 2px #ffe6c5,0 3px 0 #8d5d3655,0 5px 12px #53351e16!important;
+ min-width:0;max-width:100%;
+}
+body[data-tool="yes"] .feature-panels .card{
+ padding:var(--ui-pad)!important;max-width:none!important;margin:0!important;
+}
+body:not(.home) .feature-panels,.day-layout{gap:var(--ui-gap)}
+body:not(.home) :is(.feature-panels .card,.journal-panel,.garden-panel,.garden-progress) h2{
+ font-size:clamp(17px,3.8vw,21px);line-height:1.3;font-weight:800;color:var(--ui-ink);
+}
+body[data-tool="yes"] .feature-panels .card h2{margin:0 0 12px;font-size:clamp(17px,3.8vw,21px)}
+body:not(.home) :is(.garden-panel,.journal-panel){padding:var(--ui-pad);gap:12px}
+body:not(.home) .feature-banner{
+ grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(9px,2.5vw,24px);
+ padding:var(--ui-pad);align-items:center
+}
+body:not(.home) .feature-art-wrap{width:100%;max-width:220px}
+body:not(.home) .feature-stats{gap:7px;padding:0;min-width:0}
+body:not(.home) .feature-stat-label{font-size:clamp(12px,3vw,16px);background:#ffdf9f;padding:5px 8px;max-width:100%}
+body:not(.home) .feature-stat-value{font-size:clamp(22px,5.5vw,34px);line-height:1.14;font-variant-numeric:tabular-nums;max-width:100%}
+body:not(.home) .feature-stats p{font-size:clamp(12px,2.5vw,14px);line-height:1.4;overflow-wrap:anywhere}
+body:not(.home) .feature-motion-toggle{width:34px;height:34px;min-width:34px;min-height:34px;top:1px;right:1px}
+body:not(.home) :is(.feature-panels,.journal-scene,.profile-form,.day-schedule-fields) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]),select,textarea){
+ border:1.5px solid var(--ui-border);border-radius:11px;background:var(--ui-field);color:var(--ui-ink);
+}
+body:not(.home) :is(input,textarea)::placeholder{color:#806f60;opacity:1}
+body:not(.home) :is(.task-field,.journal-form label,.journal-filters label,.profile-form label){
+ color:var(--ui-ink);line-height:1.35;font-size:13px;font-weight:700;
+}
+body:not(.home) .feature-panels .task-field{gap:5px}
+body:not(.home) .feature-panels form{margin-top:10px;row-gap:12px;column-gap:10px}
+body:not(.home) :is(.feature-panels,.journal-scene,.living-garden,.profile-form,.day-layout) button{
+ max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.3;
+}
+body[data-tool="yes"] .feature-panels button{border-radius:11px;font-weight:700}
+body:not(.home) :is(.feature-panels,.journal-scene,.profile-form,.internal-header~.card) :is(.primary,.journal-primary){
+ background:var(--ui-primary)!important;color:#fffaf0!important;border:1.5px solid #78412f!important;
+ min-height:44px;border-radius:11px;box-shadow:0 2px 0 #78412f55;font-size:14px;font-weight:750;
+}
+body:not(.home) :is(.feature-panels,.journal-scene,.living-garden) button[aria-pressed="true"]:not(.garden-plot):not(.calendar-cell){
+ outline:1px solid #a76a43;outline-offset:-2px;
+}
+body:not(.home) :is(.feature-panels,.journal-scene,.living-garden,.day-layout) button:disabled{
+ opacity:.58;cursor:not-allowed;box-shadow:none
+}
+body:not(.home) :is(button,input,select,textarea,summary):focus-visible{outline:3px solid #86512e;outline-offset:2px}
+body:not(.home) :is(.task-row-actions,.journal-row-actions,.journal-log-actions){flex-wrap:wrap;gap:6px}
+body:not(.home) :is(.task-row-actions,.journal-row-actions,.journal-log-actions) button{min-height:40px}
+body:not(.home) :is(.task-list-row,.finance-entry,.savings-card,.debt-card,.journal-entry,.wellness-activity){
+ background:#fff9ed;border-color:var(--ui-soft-border);border-radius:12px
+}
+body:not(.home) :is(.task-empty,.journal-note,.hint){color:var(--ui-muted);line-height:1.45}
+body:not(.home) :is(.task-status,.journal-status,.day-feedback,.garden-status,.profile-status):not(:empty){
+ background:#edf3d8;border:1px solid #b2c28b;color:#405d31;border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.4;
+}
+body:not(.home) :is(.task-status,.journal-status,.profile-status):empty{display:none}
+body:not(.home) progress{accent-color:var(--ui-green)}
+body:not(.home) .day-date{width:100%;max-width:100%;padding:6px 8px}
+body:not(.home) .day-checklist{max-height:none;overflow:visible}
+body:not(.home) .day-checklist .day-check{min-height:30px;line-height:1.35}
+body:not(.home) .day-add{min-height:44px}
+body:not(.home) .day-tools-link{min-height:44px}
+body:not(.home) .day-progress-top{flex-wrap:wrap}
+body:not(.home) .tools-page-grid{max-width:var(--ui-width);gap:10px}
+body:not(.home) .tools-tile{min-height:88px;padding:9px 4px}
+body:not(.home) .tools-tile-label{font-size:13px}
+body:not(.home) .garden-resources{gap:7px}
+body:not(.home) .garden-status{max-width:100%}
+body:not(.home) .journal-art{height:clamp(150px,44vw,260px)}
+body:not(.home) .journal-nav button{min-height:55px}
+body:not(.home) .journal-editor-actions{grid-template-columns:minmax(0,1fr) auto}
+body:not(.home) .journal-mood-date{align-items:center}
+body:not(.home) :is(.wellness-moods,.journal-moods) button{min-height:55px}
+body:is([data-page="Settings"],[data-page="Achievements"],[data-page="Reports"],[data-page="About"]) #content{max-width:var(--ui-width);gap:var(--ui-gap)}
+body:is([data-page="Settings"],[data-page="Achievements"],[data-page="Reports"],[data-page="About"]) #content>.card{
+ background:var(--ui-paper)!important;border:2px solid var(--ui-border);border-radius:var(--ui-radius);padding:var(--ui-pad);
+ box-shadow:inset 0 0 0 2px #ffe6c5,0 3px 0 #8d5d3655;line-height:1.45;
+}
+body[data-page="Settings"] .profile-form{width:100%;max-width:none}
+body[data-page="Settings"] .profile-form .primary{width:100%;justify-self:stretch}
+body[data-page="Settings"] input[type=file]{display:block;width:100%;margin-top:6px}
+body[data-page="Settings"] #restore-backup{background:var(--ui-field);border-color:var(--ui-border);font-size:14px}
+@media(max-width:760px){
+ body:not(.home) .feature-art-wrap{max-width:170px}
+ body:not(.home) .feature-banner{padding:11px;gap:9px}
+ body:not(.home) .feature-motion-toggle{width:32px;height:32px;min-width:32px;min-height:32px}
+ body:not(.home) .day-picnic-scene{min-height:128px}
+ body:not(.home) .journal-panel h2{text-align:left}
+ body:not(.home) .day-goal-check{font-size:12px;min-height:27px}
+ body:not(.home) .day-checklist .day-check{font-size:13px}
+ body:not(.home) .day-top-actions{gap:3px}
+}
+@media(max-width:350px){
+ body:not(.home) :is(.feature-panels,.journal-scene) :is(.task-form,.goal-form,.planner-form,.schedule-form,.finance-form,.savings-goal-form,.debt-form,.wellness-form,.focus-settings){grid-template-columns:minmax(0,1fr)!important}
+ body:not(.home) .feature-banner{gap:7px;padding:9px}
+ body:not(.home) .tools-tile-label{font-size:12px}
+ body:not(.home) .day-checklist .day-check{font-size:12px}
+ body:not(.home) .journal-header-actions button{padding-inline:4px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.home) .petals{display:none}
+ body:not(.home) :is(button,.card){transition:none!important;animation:none!important}
+}
+/* General notices can describe either success or errors: use neutral parchment
+   rather than a green success treatment for messages with no semantic type. */
+body:not(.home) :is(.task-status,.journal-status,.garden-status,.profile-status):not(:empty){
+ background:#fff1d5;border-color:#d5b485;color:#62452e;
+}
+body:not(.home) .feature-panels :is(.savings-transaction-form,.debt-transaction-form){min-width:0}
+body:not(.home) :is(.feature-panels .card,.journal-panel,.garden-panel) :is(.task-row-actions,.journal-row-actions) button:focus-visible{outline-offset:1px}
+@media(hover:hover){
+ body:not(.home) .tools-tile:hover{background:#ffe9c3!important;border-color:#92613b!important}
+ body:not(.home) :is(.feature-panels,.journal-scene) :is(.primary,.journal-primary):not(:disabled):hover{background:#82432f!important}
+}
+@media(max-width:350px){
+ body:not(.home) .feature-panels :is(.debt-form,.wellness-form,.debt-transaction-form,.savings-transaction-form)>.task-field{grid-template-rows:auto auto}
+ body:not(.home) .feature-panels :is(.debt-transaction-form,.savings-transaction-form){grid-template-columns:minmax(0,1fr)!important}
+}
