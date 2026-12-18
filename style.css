@@ -965,3 +965,31 @@ body[data-page="Calendar"] .feature-panels .calendar-entry button{font-size:12px
 @media(min-width:761px){.calendar-grid{gap:6px}body[data-page="Calendar"] .feature-panels .calendar-cell{min-height:57px;font-size:16px}.calendar-form{grid-template-columns:1fr 1fr}.calendar-form .task-form-actions,.calendar-form .calendar-repeat{grid-column:1/-1}}
 body[data-page="Calendar"] .feature-panels .calendar-form{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
 @media(min-width:761px){body[data-page="Calendar"] .feature-panels .calendar-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* V2.10.0 Schedules — compact storybook timetable */
+.schedule-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.schedule-count{font-weight:700;font-size:12px;color:#64804a;white-space:nowrap}
+.schedule-holiday{margin:0;padding:6px 8px;border-radius:8px;background:#f9d6de;color:#8e2347;font-size:12px}
+.schedule-row{display:flex;flex-direction:column;border:1px solid #d7b486;border-radius:12px;background:#fff9eb;padding:9px;gap:7px}
+.schedule-main{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.schedule-main input{flex:none;width:19px;height:19px;margin:4px 0 0}
+.schedule-copy{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.schedule-copy strong{font-size:15px}
+.schedule-time{font-size:12px;color:#835b37;font-weight:600}
+.schedule-category{color:#4f6a37;background:#e1edcd}
+.schedule-warning{margin:0;color:#9b4828;background:#ffe8bf;padding:5px 8px;font-size:12px;border-radius:7px}
+body[data-page="Schedules"] .feature-panels .schedule-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+body[data-page="Schedules"] .feature-panels .schedule-form input:not([type="checkbox"]),body[data-page="Schedules"] .feature-panels .schedule-form select,body[data-page="Schedules"] .feature-panels .schedule-form textarea{width:100%;min-width:0;flex:none;min-height:42px;box-sizing:border-box}
+.schedule-form>.task-field:first-child,.schedule-form>.task-field:nth-child(8),.schedule-form>.task-form-actions,.schedule-days{grid-column:1/-1}
+.schedule-days{display:flex;flex-wrap:wrap;gap:5px;padding:7px 0}
+.schedule-days[hidden]{display:none}
+.schedule-days>strong{width:100%;font-size:13px}
+.schedule-day-option{display:flex;align-items:center;gap:3px;font-size:12px;padding:4px 5px;background:#fff9eb;border:1px solid #d7b486;border-radius:8px}
+.schedule-day-option input{width:16px;height:16px}
+body[data-page="Schedules"] .feature-panels .planner-nav input{min-width:0;width:100%;padding:5px}
+body[data-page="Schedules"] .feature-panels .task-filter{font-size:13px;min-height:36px;padding:5px 10px;background:#fff8e9}
+body[data-page="Schedules"] .feature-panels .task-filter[aria-pressed="true"]{background:#ffdda5;border-color:#a7653d}
+body[data-page="Schedules"] .feature-panels .task-row-actions button,body[data-page="Schedules"] .feature-panels .calendar-entry button{font-size:12px;min-height:36px;padding:4px 9px}
+.calendar-dot.cal-schedule{background:#31a0a0}.calendar-tag.cal-schedule,.task-meta .planner-kind-schedule{background:#d9efea;color:#386f69}
+.schedule-template-list summary{cursor:pointer;font-weight:700;color:#725035;padding:5px 0}
+@media(min-width:761px){.schedule-row{flex-direction:row;align-items:center;justify-content:space-between}}
