@@ -993,3 +993,34 @@ body[data-page="Schedules"] .feature-panels .task-row-actions button,body[data-p
 .calendar-dot.cal-schedule{background:#31a0a0}.calendar-tag.cal-schedule,.task-meta .planner-kind-schedule{background:#d9efea;color:#386f69}
 .schedule-template-list summary{cursor:pointer;font-weight:700;color:#725035;padding:5px 0}
 @media(min-width:761px){.schedule-row{flex-direction:row;align-items:center;justify-content:space-between}}
+
+/* V2.10.1 — Focus */
+.focus-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+body[data-page="Focus"] .feature-panels .focus-mode{font-size:clamp(11px,3vw,14px);padding:6px 3px;background:#fff8e9;min-height:42px}
+body[data-page="Focus"] .feature-panels .focus-mode[aria-pressed="true"]{background:#f4d29d;border:2px solid #a76a3f}
+.focus-timer-face{max-width:420px;margin:16px auto 12px;padding:20px 14px;text-align:center;border:2px solid #ccad7c;border-radius:28px;background:radial-gradient(ellipse at top,#fffbe9,#f8e4c2)}
+.focus-phase-label{font-size:15px;font-weight:700;color:#6c492f;margin:0}
+body[data-page="Focus"] .feature-panels #focus-clock{font-size:clamp(54px,14vw,84px);font-weight:800;line-height:1.05;margin:9px 0;font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.focus-timer-face progress,.feature-panels .focus-goal-label+progress{width:100%;height:13px;accent-color:#799956}
+.focus-state{font-size:12px;color:#765b40;margin:6px 0 0}
+.focus-activity{margin-bottom:9px}
+body[data-page="Focus"] .feature-panels .task-field input,body[data-page="Focus"] .feature-panels .task-field select{box-sizing:border-box;width:100%;min-width:0;min-height:43px}
+.focus-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+body[data-page="Focus"] .feature-panels button:disabled{opacity:.5;cursor:default}
+.focus-cycle{font-size:13px;text-align:center;color:#755337;margin:10px 0 0}
+.focus-feedback{text-align:center}
+.focus-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:9px}
+.focus-stat-box{display:grid;gap:4px;text-align:center;border:1px solid #d6b98a;border-radius:12px;background:#fffaed;padding:11px 3px;min-width:0}
+.focus-stat-box strong{font-size:clamp(14px,3.7vw,22px);color:#6e4e35}
+.focus-stat-box span{font-size:11px;color:#77553c;line-height:1.25}
+.focus-goal-label{font-size:13px;font-weight:700;margin:10px 0 4px}
+.focus-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 2px}
+.focus-week-day{display:grid;gap:4px;text-align:center;font-size:10px;color:#795a3d}
+.focus-bar-track{height:70px;display:flex;align-items:flex-end;background:#f2e5cd;border-radius:8px;overflow:hidden}
+.focus-bar-fill{width:100%;background:#90ac68;border-radius:6px 6px 0 0}
+body[data-page="Focus"] .feature-panels .focus-settings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.focus-settings>button{grid-column:1/-1}
+.focus-history-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px dashed #d7b486;padding:9px 0;font-size:14px}
+.focus-history-row>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.focus-history-row>div>span{font-size:11px;color:#765c45}
+.focus-history-row>strong{white-space:nowrap;color:#5a7944}
