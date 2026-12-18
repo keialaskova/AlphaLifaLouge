@@ -1124,3 +1124,19 @@ body[data-page="Wellness"] .feature-panels .wellness-week-day[aria-pressed="true
 .wellness-history-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
 body[data-page="Wellness"] .feature-panels .wellness-history-head button{font-size:12px;min-height:35px;padding:4px 9px}
 @media(min-width:761px){.wellness-activity{flex-direction:row;align-items:center;justify-content:space-between}.wellness-moods{gap:8px}.wellness-mood span:first-child{font-size:29px}}
+
+/* V2.10.6: garden inventory and bed details */
+.garden-resources{flex-wrap:wrap;gap:5px}
+.garden-resources span{padding:5px 8px;font-size:clamp(11px,2.9vw,15px)}
+.garden-bed-details{width:100%;display:grid;gap:5px;text-align:center;padding:10px 12px;justify-items:center}
+.garden-bed-details strong{font-size:17px}
+.garden-bed-details span,.garden-bed-details small,.garden-progress small{font-size:13px}
+.garden-harvest{padding:7px 16px;min-height:42px}
+.garden-clear{background:transparent;color:#795538;border:0;text-decoration:underline;font-size:12px;padding:5px;min-height:34px}
+.garden-inventory-total{display:block;font-size:26px;color:#537336;margin:12px 0}
+.garden-inventory-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 4px;border-bottom:1px solid #be9b6950;text-align:left}
+.garden-inventory-row strong{white-space:nowrap}
+.garden-panel>p{font-size:13px;margin:12px 0}
+.garden-panel h2{padding:0 22px}
+.garden-choice small{font-size:11px;text-align:center}
+.garden-extra-links{flex-wrap:wrap;justify-content:center}
