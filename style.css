@@ -795,3 +795,16 @@ body[data-journal="yes"] header,body[data-journal="yes"] #hero{display:none!impo
 .journal-history{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.journal-history-day{display:grid;justify-items:center;font-size:clamp(22px,6vw,32px);line-height:1.25}.journal-history-day small{font-size:10px;font-weight:700}.journal-log-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:1px dashed #c8a87d;padding:5px 0}.journal-log-row>div{min-width:0;overflow-wrap:anywhere}.journal-log-row p{white-space:pre-wrap;font-size:13px}.journal-log-row strong{font-size:14px}
 @media(min-width:760px){.journal-scene{padding:18px 26px 30px;box-shadow:0 0 40px #38492966}.journal-art{height:280px}.journal-panel{padding:15px}.journal-mood{font-size:14px}.journal-entry-main{grid-template-columns:65px minmax(0,1fr)}.journal-thumb{width:65px;height:65px}}
 @media(prefers-reduced-motion:reduce){.journal-celebrate{animation:none}}
+
+/* 2.9.3 homepage controls and reminder panel */
+body.home .signboard-bell{right:42px;top:-16px}
+.home-reminder-count{position:absolute;right:-4px;top:-5px;min-width:19px;height:19px;display:grid;place-items:center;padding:0 3px;border-radius:20px;background:#b94265;color:#fff;font:700 11px/1 system-ui;border:1px solid #fff5d9}
+body.home .home-reminders{position:absolute;z-index:30;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90%,390px);max-height:75%;overflow:auto;background:#fff3da;border:3px solid #ad794b;border-radius:20px;box-shadow:0 9px 32px #4e332d60;padding:15px;display:grid;gap:10px;color:#654229;pointer-events:auto}
+.home-reminders-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.home-reminders-head h2{font-size:20px;margin:0}
+.home-reminders-close{min-width:40px;min-height:40px;background:#ffe3b1;border:1px solid #ad794b;border-radius:50%;color:#654229}
+.home-reminder-item{width:100%;min-height:44px;text-align:left;border:1px solid #be986a;border-radius:12px;padding:9px 12px;background:#fffaf0;color:#654229;overflow-wrap:anywhere;font-size:15px}
+.profile-form .home-pref{display:flex;align-items:center;gap:10px;font-weight:600;min-height:44px}
+.profile-form .home-pref input{width:20px;min-width:20px;height:20px;accent-color:#a13e68}
+.home-greeting-preview{margin:0;background:#fff1d7;border:1px solid #d7b483;border-radius:12px;padding:12px 10px;color:#7a4560;font-weight:750;overflow-wrap:anywhere}
+@media(max-width:600px) and (orientation:portrait){body.home .signboard-bell{left:15%;right:auto;top:54%;transform:translate(-50%,-50%)}}
