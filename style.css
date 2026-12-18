@@ -934,3 +934,34 @@ body[data-page="Planner"] .feature-panels .planner-nav input{width:100%;min-widt
 .task-meta .planner-kind-event{background:#e8ddf7;color:#624975}
 body[data-page="Planner"] .feature-panels .task-row-actions button{min-height:36px;font-size:12px;padding:4px 10px}
 @media(min-width:761px){.planner-row{flex-direction:row;align-items:center;justify-content:space-between}}
+
+/* V2.9.9 Philippine calendar */
+.calendar-nav,.calendar-jump{display:grid;grid-template-columns:42px minmax(0,1fr) 42px;align-items:center;gap:7px;margin:8px 0}
+.calendar-nav strong{text-align:center;font-size:clamp(15px,4vw,21px);color:#6a462f}
+.calendar-jump{grid-template-columns:auto minmax(0,1fr)}
+.calendar-jump input{min-width:0;width:100%}
+.calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.calendar-weekday{text-align:center;font-size:11px;color:#78533a;font-weight:700;padding:5px 0}
+body[data-page="Calendar"] .feature-panels .calendar-cell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:43px;padding:3px 0;border:1px solid #d8b98f;border-radius:9px;background:#fff9ec;color:#503824;font-size:13px}
+body[data-page="Calendar"] .feature-panels .calendar-today{border:2px solid #7c9a58}
+body[data-page="Calendar"] .feature-panels .calendar-selected{background:#ffdda6;border:2px solid #a56539;font-weight:bold}
+.calendar-dots{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.calendar-dot{display:inline-block;width:7px;height:7px;border-radius:50%;flex:none;background:#b9a7a0}
+.calendar-dot.cal-regular{background:#b63857}.calendar-dot.cal-special{background:#eb9b35}.calendar-dot.cal-working{background:#397db5}.calendar-dot.cal-provisional{background:#777}.calendar-dot.cal-event{background:#9559b7}.calendar-dot.cal-birthday{background:#e66ba2}.calendar-dot.cal-task{background:#709b46}.calendar-dot.cal-plan{background:#8e5e38}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:7px 11px;margin:12px 0 0}
+.calendar-key{display:inline-flex;align-items:center;gap:4px;color:#654c38;font-size:11px}
+body[data-page="Calendar"] .feature-panels .calendar-holiday-row{display:grid;grid-template-columns:24px minmax(0,1fr);text-align:left;gap:4px 8px;align-items:center;width:100%;margin:5px 0;padding:8px;background:#fff9eb;border:1px solid #d7b486;border-radius:12px}
+.calendar-holiday-row .calendar-tag{grid-column:2;justify-self:start}
+.calendar-tag{display:inline-block;width:fit-content;padding:4px 6px;border-radius:6px;font-size:11px;font-weight:600;color:#634b38;background:#eadfcf}
+.calendar-tag.cal-regular{color:#8e2347;background:#f9d6de}.calendar-tag.cal-special{color:#7f4b13;background:#ffebbb}.calendar-tag.cal-working{color:#275b86;background:#d7e9fb}.calendar-tag.cal-event{background:#ece0f9;color:#6e4989}.calendar-tag.cal-birthday{background:#f9dbe8;color:#8f3b67}.calendar-tag.cal-task{background:#e1edcd}.calendar-tag.cal-plan{background:#f8dfb8}
+.calendar-source{font-size:11px;color:#735c47;margin:10px 0 0;line-height:1.5}
+.calendar-entry{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px 0;border-bottom:1px dashed #d7b486}
+.calendar-entry-copy{display:grid;gap:5px;flex:1;min-width:110px;overflow-wrap:anywhere}
+body[data-page="Calendar"] .feature-panels .calendar-entry button{font-size:12px;min-height:35px;padding:5px 8px}
+.calendar-form{display:grid;gap:9px}
+.calendar-form input,.calendar-form select,.calendar-form textarea{min-width:0;width:100%}
+.calendar-repeat{display:flex;align-items:center;gap:8px;font-size:14px}.calendar-repeat input{width:19px;height:19px}
+.task-meta .planner-kind-holiday{background:#f9d6de;color:#8e2347}
+@media(min-width:761px){.calendar-grid{gap:6px}body[data-page="Calendar"] .feature-panels .calendar-cell{min-height:57px;font-size:16px}.calendar-form{grid-template-columns:1fr 1fr}.calendar-form .task-form-actions,.calendar-form .calendar-repeat{grid-column:1/-1}}
+body[data-page="Calendar"] .feature-panels .calendar-form{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+@media(min-width:761px){body[data-page="Calendar"] .feature-panels .calendar-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
