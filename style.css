@@ -1433,3 +1433,28 @@ body:not(.home) :is(.feature-panels .card,.journal-panel,.garden-panel) :is(.tas
  body:not(.home) .feature-panels :is(.debt-form,.wellness-form,.debt-transaction-form,.savings-transaction-form)>.task-field{grid-template-rows:auto auto}
  body:not(.home) .feature-panels :is(.debt-transaction-form,.savings-transaction-form){grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* V2.11.4 — compact connected agenda and calendar filters */
+.day-sync-agenda{width:min(100%,var(--ui-width));padding:var(--ui-pad);display:grid;gap:8px}
+.day-sync-heading{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.day-sync-heading .day-ribbon{font-size:16px}
+.day-sync-toggle,.day-sync-links button,.day-sync-open,.day-sync-upcoming{
+ color:var(--ui-ink);border:1px solid var(--ui-border);background:#fff3d8;border-radius:10px;
+ font-size:12px;font-weight:700;padding:7px 10px;min-height:40px
+}
+.day-sync-toggle{margin-left:auto}
+.day-sync-summary,.day-sync-empty{font-size:13px;color:var(--ui-muted);margin:0;line-height:1.4}
+.day-sync-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.day-sync-list{display:grid;gap:5px;min-width:0}
+.day-sync-row{display:flex;align-items:center;gap:8px;padding:6px 7px;min-width:0;background:#fff9ed;border:1px solid var(--ui-soft-border);border-radius:10px}
+.day-sync-row input[type=checkbox]{flex:none;width:20px;height:20px;min-width:20px;margin:0;padding:0;accent-color:var(--ui-green)}
+.day-sync-copy{min-width:0;flex:1;display:grid;gap:2px;overflow-wrap:anywhere;font-size:14px;font-weight:600}
+.day-sync-copy small{font-size:11px;color:var(--ui-muted);line-height:1.3}
+.day-sync-open{flex:none;min-width:36px;padding:4px 8px;font-size:19px}
+.day-sync-upcoming{text-align:left;overflow-wrap:anywhere;line-height:1.3}
+.calendar-filter{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;font-weight:700;font-size:13px;margin:9px 0}
+.calendar-entry input[type=checkbox]{width:20px;height:20px;min-width:20px;min-height:20px;margin:0;padding:0;flex:none;accent-color:var(--ui-green)}
+.calendar-dot.cal-habit{background:#568775}.calendar-tag.cal-habit,.task-meta .planner-kind-habit{background:#dcefe6;color:#345e50}
+.calendar-dot.cal-goal{background:#8b6ec1}.calendar-tag.cal-goal,.task-meta .planner-kind-goal{background:#e8def4;color:#64478d}
+.calendar-dot.cal-savings{background:#c29437}.calendar-tag.cal-savings,.task-meta .planner-kind-savings{background:#f5e7b6;color:#785917}
+@media(max-width:380px){.day-sync-heading .day-ribbon{font-size:14px}.day-sync-copy{font-size:13px}.day-sync-toggle{font-size:11px;padding:5px 7px}}

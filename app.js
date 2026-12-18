@@ -33,6 +33,8 @@ function homeReminders(){
  if(goalDue.length)items.push({label:goalDue.length+' '+(goalDue.length===1?'goal':'goals')+' due or overdue',page:'Goals'});
  const duePlans=(Array.isArray(db.Planner)?db.Planner:[]).filter(p=>!p.done&&p.planDate===today);
  if(duePlans.length)items.push({label:duePlans.length+' '+(duePlans.length===1?'plan':'plans')+' for today',page:'Planner'});
+ const latePlans=(db.Planner||[]).filter(p=>!p.done&&validCalendarDate(p.planDate)&&p.planDate<today);if(latePlans.length)items.push({label:latePlans.length+' overdue plan'+(latePlans.length===1?'':'s'),page:'Planner'});
+ const dueSavings=savingsRecords().filter(g=>!savingsReached(g)&&validCalendarDate(g.savingsDue)&&g.savingsDue<=today);if(dueSavings.length)items.push({label:dueSavings.length+' savings target'+(dueSavings.length===1?'':'s')+' due or overdue',page:'Savings'});
  if(focusState().status==='running'||focusState().status==='paused')items.push({label:focusState().phase+' timer '+focusState().status,page:'Focus'});
  const scheduled=scheduleDue(today).filter(s=>!scheduleChecked(s,today));
  if(scheduled.length)items.push({label:scheduled.length+' scheduled '+(scheduled.length===1?'activity':'activities')+' today',page:'Schedules'});
@@ -89,7 +91,7 @@ function setCharacter(img,name){
   img.onerror=()=>{img.onerror=null;img.src='./assets/characters/standing_smile.gif'};
   img.src=characterPath(name);
 }
-const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){if(p!==page){if(p==='Wellness'){wellnessBack=['Home','Everyday Tools'].includes(page)?page:'My Day';wellnessDate=dateKey();wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';wellnessMessageAt='checkin'}if(p==='Debt Tracker'){debtBack=['Home','Everyday Tools','Calendar','Planner'].includes(page)?page:'My Day';debtSelected=null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='';debtMessageAt='goal';debtFilter='All'}if(p==='Savings'){savingsBack=['Home','Everyday Tools'].includes(page)?page:'My Day';savingsSelected=null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';savingsFilter='All'}if(p==='Finance'){financeBack=['Home','Everyday Tools'].includes(page)?page:'My Day';financeMonth=dateKey().slice(0,7);financeScope='Month';financeFilter='All';financeEdit=null;financeDraft=null;financeMessage=''}if(p==='Focus')focusBack=['Home','Everyday Tools'].includes(page)?page:'My Day';if(p==='Schedules'){scheduleBack=['Planner','Calendar','Home','Everyday Tools'].includes(page)?page:'My Day';if(page==='Planner')scheduleDate=plannerDate||dateKey();else if(page==='Calendar')scheduleDate=calendarDate||dateKey();else{scheduleDate=dateKey();scheduleView='Day'}scheduleEdit=null;scheduleDraft=null;scheduleMessage=''}plannerEdit=null;plannerDraft=null;plannerMessage='';if(p==='Planner'&&!((page==='Tasks'&&taskBack==='Planner')||(page==='Calendar'&&calendarBack==='Planner')||(page==='Schedules'&&scheduleBack==='Planner')||(page==='Debt Tracker'&&debtBack==='Planner'))){plannerBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page==='Home'||page==='My Day'){plannerDate=dateKey();plannerView='Day'}}if(p==='Calendar'){if(page==='Debt Tracker'&&debtBack==='Calendar'){}else if(page==='Schedules'&&scheduleBack==='Calendar'){calendarDate=scheduleDate;}else{calendarBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page!=='Planner')calendarDate=dateKey();}calendarEdit=null;calendarDraft=null;calendarMessage='';}goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='';goalFilter='All';if(p==='Goals')goalBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';habitEdit=null;habitDraft=null;habitMessage='';habitView='Active';if(p==='Habits')habitBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';taskEdit=null;taskDraft=null;taskMessage='';taskFilter='All';if(p==='Tasks')taskBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';dayEditing=null;dayDraft='';dayScheduleOpen=false;dayHistoryOpen=false;dayMessage='';dayCelebrating=false;window.clearTimeout(dayCelebrationTimer);journalEditor=null;journalMessage='';journalSavedOnly=false;journalMoodChoice='';journalMoodDraft=null;journalMoodDate=dateKey();journalFilterOpen=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalExpanded=null;journalCelebrating=false;if(p!=='Settings'&&page!=='Settings')journalSettingsReturn='';}dayToolReturn=page==='Everyday Tools'&&groups['My Day'].includes(p)?p:null;if(p==='Home'){journalSettingsReturn='';dayPhase=null;settingsFromDay=false;settingsFromGarden=false;gardenPanel='';}page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;if(type==='number')i.step='any';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();item.done=ch.checked;if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}// V2.9.2: My Day dashboard, independent of home animation and settings.
+const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){if(p!==page){syncBackContext=null;dayAgendaOpen=false;if(p==='Wellness'){wellnessBack=['Home','Everyday Tools'].includes(page)?page:'My Day';wellnessDate=dateKey();wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';wellnessMessageAt='checkin'}if(p==='Debt Tracker'){debtBack=['Home','Everyday Tools','Calendar','Planner'].includes(page)?page:'My Day';debtSelected=null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='';debtMessageAt='goal';debtFilter='All'}if(p==='Savings'){savingsBack=['Home','Everyday Tools'].includes(page)?page:'My Day';savingsSelected=null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';savingsFilter='All'}if(p==='Finance'){financeBack=['Home','Everyday Tools'].includes(page)?page:'My Day';financeMonth=dateKey().slice(0,7);financeScope='Month';financeFilter='All';financeEdit=null;financeDraft=null;financeMessage=''}if(p==='Focus')focusBack=['Home','Everyday Tools'].includes(page)?page:'My Day';if(p==='Schedules'){scheduleBack=['Planner','Calendar','Home','Everyday Tools'].includes(page)?page:'My Day';if(page==='Planner')scheduleDate=plannerDate||dateKey();else if(page==='Calendar')scheduleDate=calendarDate||dateKey();else{scheduleDate=dateKey();scheduleView='Day'}scheduleEdit=null;scheduleDraft=null;scheduleMessage=''}plannerEdit=null;plannerDraft=null;plannerMessage='';if(p==='Planner'&&!((page==='Tasks'&&taskBack==='Planner')||(page==='Calendar'&&calendarBack==='Planner')||(page==='Schedules'&&scheduleBack==='Planner')||(page==='Debt Tracker'&&debtBack==='Planner'))){plannerBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page==='Home'||page==='My Day'){plannerDate=dateKey();plannerView='Day'}}if(p==='Calendar'){calendarFilter='All entries';if(page==='Debt Tracker'&&debtBack==='Calendar'){}else if(page==='Schedules'&&scheduleBack==='Calendar'){calendarDate=scheduleDate;}else{calendarBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page!=='Planner')calendarDate=dateKey();}calendarEdit=null;calendarDraft=null;calendarMessage='';}goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='';goalFilter='All';if(p==='Goals')goalBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';habitEdit=null;habitDraft=null;habitMessage='';habitView='Active';if(p==='Habits')habitBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';taskEdit=null;taskDraft=null;taskMessage='';taskFilter='All';if(p==='Tasks')taskBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';dayEditing=null;dayDraft='';dayScheduleOpen=false;dayHistoryOpen=false;dayMessage='';dayCelebrating=false;window.clearTimeout(dayCelebrationTimer);journalEditor=null;journalMessage='';journalSavedOnly=false;journalMoodChoice='';journalMoodDraft=null;journalMoodDate=dateKey();journalFilterOpen=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalExpanded=null;journalCelebrating=false;if(p!=='Settings'&&page!=='Settings')journalSettingsReturn='';}dayToolReturn=page==='Everyday Tools'&&groups['My Day'].includes(p)?p:null;if(p==='Home'){journalSettingsReturn='';dayPhase=null;settingsFromDay=false;settingsFromGarden=false;gardenPanel='';}page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;if(type==='number')i.step='any';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();item.done=ch.checked;if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}// V2.9.2: My Day dashboard, independent of home animation and settings.
 let dayPhase=null,dayToolReturn=null,dayEditing=null,dayDraft='',dayScheduleOpen=false,dayHistoryOpen=false,dayMessage='',dayCelebrating=false,dayCelebrationTimer=null;
 const routineTemplates={
  Morning:['Wake up and stretch','Drink a glass of water','Plan my day','Enjoy a nourishing breakfast'],
@@ -215,7 +217,7 @@ function renderMyDay(m){
  }
  if(dayMessage){const feedback=el('p',dayMessage,'day-feedback');feedback.setAttribute('role','status');routine.append(feedback)}
  const toolsLink=btn('My Everyday Tools  ›',()=>go('Everyday Tools'),'day-wood day-tools-link');
- scene.append(layout,toolsLink,picnic);dashboard.append(scene);root.append(dashboard);
+ scene.append(layout,renderDayAgenda(today),toolsLink,picnic);dashboard.append(scene);root.append(dashboard);
 }
 function renderEverydayTools(m){
  document.body.dataset.dayPhase=dayPhase||m;
@@ -526,14 +528,105 @@ let plannerDate='',plannerView='Day',plannerEdit=null,plannerDraft=null,plannerM
 const plannerPriorities=['Low','Normal','High'];
 function plannerDateLabel(key){return new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
 function plannerWeekStart(key){return habitShift(key,-((habitWeekday(key)+6)%7))}
-function plannerRows(key){
- const plans=(Array.isArray(db.Planner)?db.Planner:[]).filter(p=>(p.planDate||'')===key).map(p=>({item:p,kind:'Plan',time:p.planTime||''}));
- const tasks=(Array.isArray(db.Tasks)?db.Tasks:[]).filter(t=>(t.dayKey||'')===key).map(t=>({item:t,kind:'Task',time:t.planTime||''}));
- const events=calendarEventsFor(key).map(e=>({item:e,kind:'Event',time:e.planTime||''}));
- const schedules=scheduleDue(key).map(s=>({item:{...s,done:scheduleChecked(s,key)},kind:'Schedule',time:scheduleStart(s)}));
- const debts=debtDueOn(key).map(d=>({item:d,kind:'Debt',time:''}));
- const holidays=holidaysFor(key).map(h=>({item:{values:[h.name],holidayType:h.type},kind:'Holiday',time:''}));
- return [...holidays,...plans,...tasks,...events,...schedules,...debts].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')||Number(Boolean(a.item.done))-Number(Boolean(b.item.done))||plannerPriorities.indexOf(b.item.priority||'Normal')-plannerPriorities.indexOf(a.item.priority||'Normal'))
+// V2.11.4: a dated view of the existing records, never a second data store.
+function syncRows(key,{undated=false,overdue=false}={}){
+ const rows=[];
+ const add=(kind,item,time='',done=Boolean(item.done),date=key)=>rows.push({kind,item,time,done:Boolean(done),date});
+ const dateMatch=d=>d===key||(undated&&key===dateKey()&&!d);
+ const dueMatch=(d,done)=>dateMatch(d)||(overdue&&validCalendarDate(d)&&d<key&&!done);
+ for(const t of db.Tasks||[])if(dueMatch(t.dayKey||'',t.done))add('Task',t,t.planTime||'',t.done,t.dayKey||'');
+ for(const p of db.Planner||[])if(dueMatch(p.planDate||'',p.done))add('Plan',p,p.planTime||'',p.done,p.planDate||'');
+ if(validCalendarDate(key)){
+  for(const h of habitDueList(key))add('Habit',h,'',habitChecked(h,key));
+  for(const g of db.Goals||[])if(validCalendarDate(g.targetDate)&&dueMatch(g.targetDate,g.done))add('Goal',g,'',g.done,g.targetDate);
+  for(const e of calendarEventsFor(key))add('Event',e,e.planTime||'',false);
+  for(const a of scheduleDue(key))add('Schedule',a,scheduleStart(a),scheduleChecked(a,key));
+  for(const d of debtRecords())if(validCalendarDate(d.debtDue)&&dueMatch(d.debtDue,debtClosed(d))&&!debtClosed(d))add('Debt',d,'',false,d.debtDue);
+  for(const g of savingsRecords())if(validCalendarDate(g.savingsDue)&&dueMatch(g.savingsDue,savingsReached(g)))add('Savings',g,'',savingsReached(g),g.savingsDue);
+  for(const h of holidaysFor(key))add('Holiday',{values:[h.name],holidayType:h.type},'',false);
+ }
+ return rows.sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')||Number(a.done)-Number(b.done)||plannerPriorities.indexOf(b.item.priority||'Normal')-plannerPriorities.indexOf(a.item.priority||'Normal'));
+}
+function plannerRows(key){return syncRows(key)}
+const syncPages={Task:'Tasks',Plan:'Planner',Habit:'Habits',Goal:'Goals',Schedule:'Schedules',Debt:'Debt Tracker',Savings:'Savings',Event:'Calendar',Holiday:'Calendar'};
+function syncCanToggle(r,key){
+ return ['Task','Plan','Schedule'].includes(r.kind)||(r.kind==='Habit'&&key===dateKey()&&habitDueList(key).includes(r.item))||(r.kind==='Goal'&&(r.done||goalCanAchieve(r.item)));
+}
+function syncSetDone(r,key,checked){
+ const item=r.item;
+ if(r.kind==='Task')setTaskDone(item,checked);
+ else if(r.kind==='Plan')item.done=checked;
+ else if(r.kind==='Goal')setGoalDone(item,checked);
+ else if(r.kind==='Habit'){if(!item.habitStart)item.habitStart=key;if(!item.history)item.history={};if(checked)item.history[key]=true;else delete item.history[key]}
+ else if(r.kind==='Schedule'){if(!item.scheduleDate){scheduleMigrate(item);if(key<item.scheduleDate)item.scheduleDate=key}if(!item.scheduleHistory)item.scheduleHistory={};if(checked)item.scheduleHistory[key]=true;else delete item.scheduleHistory[key]}
+}
+function syncOpen(r,key){
+ const target=syncPages[r.kind];if(!target)return;
+ const origin=page,originDate=origin==='Planner'?plannerDate:origin==='Calendar'?calendarDate:'';
+ const originBack=origin==='Planner'?plannerBack:calendarBack,originView=plannerView,originFilter=calendarFilter;
+ if(target==='Calendar'){calendarDate=key;calendarFilter='All entries'}
+ if(target==='Schedules'&&page==='Planner')plannerDate=key;
+ go(target);
+ if(target==='Planner'&&validCalendarDate(key)&&plannerDate!==key){plannerDate=key;plannerView='Day';plannerDraft=null;render()}
+ if(target==='Schedules'&&validCalendarDate(key)&&scheduleDate!==key){scheduleDate=key;scheduleDraft=null;render()}
+ if(target==='Calendar'&&validCalendarDate(key)&&calendarDate!==key){calendarDate=key;calendarDraft=null;render()}
+ if(['Planner','Calendar'].includes(origin)&&['Habits','Goals','Savings'].includes(target))syncBackContext={target,origin,originDate,originBack,originView,originFilter};
+ if(target==='Savings'&&savingsRecords().includes(r.item))savingsOpen(r.item);
+ if(target==='Debt Tracker'&&debtRecords().includes(r.item))debtOpen(r.item);
+}
+let syncBackContext=null;
+function syncBackAction(){const c=syncBackContext;if(!c||c.target!==page)return null;syncBackContext=null;go(c.origin);if(c.origin==='Planner'){plannerDate=c.originDate;plannerBack=c.originBack;plannerView=c.originView;plannerDraft=null}else{calendarDate=c.originDate;calendarBack=c.originBack;calendarFilter=c.originFilter;calendarDraft=null}render();return true}
+function syncLabel(r,key){
+ const parts=[r.kind];
+ if(r.kind==='Schedule')parts.push(scheduleRange(r.item));else if(r.time)parts.push(r.time);
+ if(r.kind==='Holiday')parts.push(holidayTypes[r.item.holidayType]);
+ if(r.kind==='Debt')parts.push('Payment due');
+ if(r.kind==='Savings')parts.push('Target date');
+ if(r.kind==='Goal')parts.push('Target date');
+ if(r.date&&r.date<key&&!r.done)parts.push('Overdue · '+r.date);
+ return parts.join(' · ');
+}
+function syncCheckbox(r,key,commit){
+ if(!syncCanToggle(r,key))return null;
+ const ch=el('input');ch.type='checkbox';ch.checked=r.done;
+ ch.setAttribute('aria-label','Complete '+r.kind.toLowerCase()+' '+r.item.values[0]);
+ ch.onchange=()=>{if((page==='My Day'&&dateKey()!==key)||!syncCanToggle(r,key)){render();return}commit(()=>syncSetDone(r,key,ch.checked),ch.checked?r.kind+' completed.':r.kind+' reopened.')};
+ return ch
+}
+let dayAgendaOpen=false;
+function renderDayAgenda(key){
+ const panel=el('section',null,'day-paper day-sync-agenda');
+ const rows=syncRows(key,{undated:true,overdue:true});
+ const actionable=rows.filter(r=>['Task','Plan','Habit','Goal','Schedule'].includes(r.kind));
+ const pending=actionable.filter(r=>!r.done).length,completed=actionable.length-pending;
+ const notices=rows.length-actionable.length;
+ const heading=el('div',null,'day-sync-heading');
+ heading.append(el('h2','Today’s agenda','day-ribbon'),btn(dayAgendaOpen?'Hide agenda ▴':'Show agenda ▾',()=>{dayAgendaOpen=!dayAgendaOpen;render()},'day-sync-toggle'));
+ heading.children[1].setAttribute('aria-expanded',String(dayAgendaOpen));panel.append(heading);
+ panel.append(el('p',completed+' / '+actionable.length+' activities completed · '+pending+' pending'+(notices?' · '+notices+' events / deadlines':''),'day-sync-summary'));
+ const links=el('div',null,'day-sync-links');
+ links.append(btn('Calendar ›',()=>syncOpen({kind:'Event'},key)),btn('Planner ›',()=>syncOpen({kind:'Plan'},key)));
+ panel.append(links);
+ const visible=dayAgendaOpen?rows:rows.filter(r=>!r.done).slice(0,2);
+ if(!rows.length)panel.append(el('p','Nothing listed for today.','day-sync-empty'));
+ if(visible.length){const list=el('div',null,'day-sync-list');for(const r of visible){
+  const line=el('div',null,'day-sync-row'),check=syncCheckbox(r,key,dayCommit);
+  if(check)line.append(check);
+  const copy=el('div',null,'day-sync-copy');copy.append(el('strong',r.item.values[0],r.done?'task-done':''),el('small',syncLabel(r,key)));line.append(copy);
+  const open=btn('›',()=>syncOpen(r,r.date||key),'day-sync-open');open.setAttribute('aria-label','Open agenda '+r.kind.toLowerCase()+' '+r.item.values[0]);line.append(open);list.append(line)
+ }panel.append(list)}
+ if(!dayAgendaOpen&&rows.length>visible.length)panel.append(el('p','Show agenda to see all '+rows.length+' items.','day-sync-empty'));
+ const through=habitShift(key,7),future=[];
+ for(const [kind,items,dateOf,doneOf] of [
+  ['Task',db.Tasks||[],x=>x.dayKey,x=>x.done],['Plan',db.Planner||[],x=>x.planDate,x=>x.done],
+  ['Goal',db.Goals||[],x=>x.targetDate,x=>x.done],['Debt',debtRecords(),x=>x.debtDue,debtClosed],['Savings',savingsRecords(),x=>x.savingsDue,savingsReached]
+ ])for(const item of items){const date=dateOf(item);if(validCalendarDate(date)&&date>key&&date<=through&&!doneOf(item))future.push({kind,item,date})}
+ future.sort((a,b)=>a.date.localeCompare(b.date));
+ if(future.length){
+  panel.append(el('p','Next 7 days: '+future.length+' upcoming tasks, plans or targets.','day-sync-summary'));
+  if(dayAgendaOpen){const up=el('div',null,'day-sync-list');for(const r of future.slice(0,4)){const b=btn(r.date+' · '+r.item.values[0]+' · '+r.kind+' ›',()=>syncOpen(r,r.date),'day-sync-upcoming');up.append(b)}if(future.length>4)up.append(btn('View next due date in Planner ›',()=>syncOpen({kind:'Plan'},future[4].date),'day-sync-upcoming'));panel.append(up)}
+ }
+ return panel;
 }
 function plannerCommit(action,message){
  const prev=JSON.stringify(db);
@@ -591,16 +684,15 @@ function renderPlanner(){
  function renderGroup(key,rows){
   const group=el('section',null,'planner-date-group'),heading=el('h3',key?(key===today?'Today · ':'')+plannerDateLabel(key):'Unscheduled');group.append(heading);
   if(!rows.length)group.append(el('p','Nothing planned.','task-empty'));
-  for(const {item,kind,time} of rows){
+  for(const entry of rows){const {item,kind,time,done}=entry;
    const row=el('article',null,'planner-row'),main=el('div',null,'planner-row-main'),copy=el('div',null,'planner-copy');
-   if(kind==='Task'||kind==='Plan'){const check=el('input');check.type='checkbox';check.checked=Boolean(item.done);check.setAttribute('aria-label','Complete '+kind.toLowerCase()+' '+item.values[0]);
-    check.onchange=()=>plannerCommit(()=>{if(kind==='Task')setTaskDone(item,check.checked);else item.done=check.checked},check.checked?kind+' completed.':kind+' reopened.');main.append(check)}
-   copy.append(el('strong',item.values[0],item.done?'task-done':''));
-   const meta=el('div',null,'task-meta');meta.append(el('span',kind,'planner-kind planner-kind-'+kind.toLowerCase()));if(time)meta.append(el('span',time));if(kind==='Schedule')meta.append(el('span',scheduleRange(item)));if(kind==='Debt')meta.append(el('span','Payment due'));if(kind==='Holiday')meta.append(el('span',holidayTypes[item.holidayType]));if(kind==='Task'&&item.period)meta.append(el('span',item.period));if(item.priority)meta.append(el('span',item.priority+' priority','task-priority task-priority-'+item.priority.toLowerCase()));copy.append(meta);
+   const check=syncCheckbox(entry,key,plannerCommit);if(check)main.append(check);
+   copy.append(el('strong',item.values[0],done?'task-done':''));
+   const meta=el('div',null,'task-meta');meta.append(el('span',kind,'planner-kind planner-kind-'+kind.toLowerCase()));if(time)meta.append(el('span',time));if(kind==='Schedule')meta.append(el('span',scheduleRange(item)));if(kind==='Debt')meta.append(el('span','Payment due'));if(kind==='Goal'||kind==='Savings')meta.append(el('span','Target date'));if(kind==='Holiday')meta.append(el('span',holidayTypes[item.holidayType]));if(kind==='Task'&&item.period)meta.append(el('span',item.period));if(item.priority)meta.append(el('span',item.priority+' priority','task-priority task-priority-'+item.priority.toLowerCase()));copy.append(meta);
    if(item.notes)copy.append(el('p',item.notes,'task-note'));main.append(copy);row.append(main);
    const buttons=el('div',null,'task-row-actions');
    if(kind==='Plan'){const edit=btn('Edit',()=>{plannerEdit=item;plannerDraft=null;plannerMessage='';render();window.scrollTo(0,0)});edit.setAttribute('aria-label','Edit plan '+item.values[0]);const del=btn('Delete',()=>{if(!confirm('Delete this plan?'))return;if(plannerEdit===item){plannerEdit=null;plannerDraft=null}plannerCommit(()=>{db.Planner=db.Planner.filter(p=>p!==item)},'Plan deleted.')});del.setAttribute('aria-label','Delete plan '+item.values[0]);buttons.append(edit,del)}
-   else{const open=btn(kind==='Task'?'Open Tasks':kind==='Schedule'?'Open Schedules':kind==='Debt'?'Open Debt Tracker':'Open Calendar',()=>{if(kind==='Debt'){plannerDate=key;go('Debt Tracker')}else if(kind==='Schedule'){plannerDate=key;go('Schedules')}else{if(kind!=='Task')calendarDate=key;go(kind==='Task'?'Tasks':'Calendar')}});open.setAttribute('aria-label','Open '+kind.toLowerCase()+' '+item.values[0]);buttons.append(open)}
+   else{const open=btn('Open '+syncPages[kind],()=>syncOpen(entry,key));open.setAttribute('aria-label','Open '+kind.toLowerCase()+' '+item.values[0]);buttons.append(open)}
    row.append(buttons);group.append(row)
   }
   agenda.append(group);
@@ -614,7 +706,7 @@ const phHolidayDates={
  2027:{regular:{'01-01':'New Year’s Day','03-25':'Maundy Thursday','03-26':'Good Friday','04-09':'Araw ng Kagitingan','05-01':'Labor Day','06-12':'Independence Day','08-30':'National Heroes Day','11-30':'Bonifacio Day','12-25':'Christmas Day','12-30':'Rizal Day'},special:{'02-06':'Chinese New Year','03-27':'Black Saturday','08-21':'Ninoy Aquino Day','11-01':'All Saints’ Day','11-02':'All Souls’ Day','12-08':'Feast of the Immaculate Conception','12-24':'Christmas Eve','12-31':'Last Day of the Year'},working:{'02-25':'EDSA People Power Revolution Anniversary'}}
 };
 const holidayTypes={regular:'Regular holiday',special:'Special non-working day',working:'Special working day',provisional:'Unverified holiday'};
-let calendarDate='',calendarEdit=null,calendarDraft=null,calendarMessage='',holidayCache={},holidayRequests={};
+let calendarDate='',calendarEdit=null,calendarDraft=null,calendarMessage='',calendarFilter='All entries',holidayCache={},holidayRequests={};
 try{holidayCache=JSON.parse(localStorage.getItem('alpha-ph-holiday-cache'))||{}}catch{}
 function validCalendarDate(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&!isNaN(new Date(key+'T12:00:00').getTime())&&dateKey(new Date(key+'T12:00:00'))===key}
 function phHolidays(year){
@@ -636,7 +728,11 @@ async function syncHolidayYear(year,force=false){
  if(page==='Calendar'&&+calendarDate.slice(0,4)===year)render();
 }
 function calendarEventsFor(key){return key?(Array.isArray(db.Calendar)?db.Calendar:[]).filter(e=>e.values?.[1]===key||(e.repeatYearly===true&&validCalendarDate(e.values?.[1])&&key>=e.values[1]&&key.slice(5)===e.values[1].slice(5))):[]}
-function calendarEntries(key){return [...holidaysFor(key).map(h=>({name:h.name,kind:h.type,holiday:h})),...calendarEventsFor(key).map(e=>({name:e.values[0],kind:e.eventType==='Birthday'?'birthday':'event',event:e})),...(db.Tasks||[]).filter(t=>t.dayKey===key).map(t=>({name:t.values[0],kind:'task',item:t})),...(db.Planner||[]).filter(p=>p.planDate===key).map(p=>({name:p.values[0],kind:'plan',item:p})),...scheduleDue(key).map(s=>({name:s.values[0],kind:'schedule',item:s})),...debtDueOn(key).map(d=>({name:d.values[0],kind:'debt',item:d}))]}
+function calendarEntries(key){return syncRows(key).map(r=>({name:r.item.values[0],kind:r.kind==='Holiday'?r.item.holidayType:r.kind==='Event'?(r.item.eventType==='Birthday'?'birthday':'event'):r.kind.toLowerCase(),holiday:r.kind==='Holiday'?true:undefined,event:r.kind==='Event'?r.item:undefined,item:r.kind!=='Holiday'&&r.kind!=='Event'?r.item:undefined,row:r,done:r.done}))}
+function calendarSyncCommit(action,message){
+ const previous=JSON.stringify(db);try{gardenSyncRewards();action();gardenSyncRewards();save();calendarMessage=message}catch{db=JSON.parse(previous);calendarEdit=null;calendarDraft=null;calendarMessage='Unable to save. Your previous data was kept.'}render()
+}
+function calendarVisibleEntries(key){return calendarEntries(key).filter(e=>calendarFilter==='All entries'||(calendarFilter==='Holidays'&&e.holiday)||(calendarFilter==='Personal events'&&e.event)||(calendarFilter==='Activities'&&['task','habit','plan','schedule'].includes(e.kind))||(calendarFilter==='Deadlines'&&['debt','goal','savings'].includes(e.kind)))}
 function calendarChoose(key){if(!validCalendarDate(key))return;calendarDate=key;if(!calendarEdit){if(calendarDraft)calendarDraft.date=key}calendarMessage='';render()}
 function renderCalendar(){
  if(!validCalendarDate(calendarDate))calendarDate=dateKey();
@@ -645,22 +741,25 @@ function renderCalendar(){
  function monthShift(delta){let date=new Date(year,month+delta,1,12),last=new Date(date.getFullYear(),date.getMonth()+1,0,12).getDate();date.setDate(Math.min(d.getDate(),last));calendarChoose(dateKey(date))}
  const prev=btn('‹',()=>monthShift(-1)),next=btn('›',()=>monthShift(1));prev.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');nav.append(prev,el('strong',monthText),next);c.append(nav);
  const jump=el('div',null,'calendar-jump'),picker=el('input');picker.type='date';picker.value=calendarDate;picker.setAttribute('aria-label','Calendar date');picker.onchange=()=>calendarChoose(picker.value);jump.append(btn('Today',()=>calendarChoose(today)),picker);c.append(jump);
+ const filterRow=el('label',null,'calendar-filter'),filter=el('select');filter.setAttribute('aria-label','Calendar entries filter');
+ for(const option of ['All entries','Holidays','Personal events','Activities','Deadlines'])filter.append(el('option',option));
+ filter.value=calendarFilter;filter.onchange=()=>{calendarFilter=filter.value;render()};filterRow.append(el('span','Show'),filter);c.append(filterRow);
  const grid=el('div',null,'calendar-grid');for(const w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])grid.append(el('span',w,'calendar-weekday'));
  const offset=(new Date(year,month,1,12).getDay()+6)%7,days=new Date(year,month+1,0,12).getDate();
  for(let i=0;i<offset;i++)grid.append(el('span',null,'calendar-blank'));
- for(let i=1;i<=days;i++){const key=dateKey(new Date(year,month,i,12)),entries=calendarEntries(key),b=btn(String(i),()=>calendarChoose(key),'calendar-cell'+(key===today?' calendar-today':'')+(key===calendarDate?' calendar-selected':''));b.setAttribute('aria-label','Select '+key+(entries.length?' · '+entries.map(e=>e.name).join(', '):''));b.setAttribute('aria-pressed',String(key===calendarDate));if(entries.length){const dots=el('span',null,'calendar-dots');for(const k of [...new Set(entries.map(e=>e.kind))])dots.append(el('i',null,'calendar-dot cal-'+k));b.append(dots)}grid.append(b)}
+ for(let i=1;i<=days;i++){const key=dateKey(new Date(year,month,i,12)),entries=calendarVisibleEntries(key),b=btn(String(i),()=>calendarChoose(key),'calendar-cell'+(key===today?' calendar-today':'')+(key===calendarDate?' calendar-selected':''));b.setAttribute('aria-label','Select '+key+(entries.length?' · '+entries.map(e=>e.name).join(', '):''));b.setAttribute('aria-pressed',String(key===calendarDate));if(entries.length){const dots=el('span',null,'calendar-dots');for(const k of [...new Set(entries.map(e=>e.kind))])dots.append(el('i',null,'calendar-dot cal-'+k));b.append(dots)}grid.append(b)}
  c.append(grid);const legend=el('div',null,'calendar-legend');
- for(const [k,label] of [...Object.entries(holidayTypes),['event','Event'],['birthday','Birthday'],['task','Task'],['plan','Plan'],['schedule','Schedule'],['debt','Debt due']]){if(k==='provisional'&&phHolidayDates[year])continue;const x=el('span',null,'calendar-key');x.append(el('i',null,'calendar-dot cal-'+k),el('span',label));legend.append(x)}c.append(legend);
+ for(const [k,label] of [...Object.entries(holidayTypes),['event','Event'],['birthday','Birthday'],['task','Task'],['plan','Plan'],['schedule','Schedule'],['debt','Debt due'],['habit','Habit'],['goal','Goal due'],['savings','Savings target']]){if(k==='provisional'&&phHolidayDates[year])continue;const x=el('span',null,'calendar-key');x.append(el('i',null,'calendar-dot cal-'+k),el('span',label));legend.append(x)}c.append(legend);
  const holidays=card('National holidays · '+monthText,true),monthHolidays=phHolidays(year).filter(h=>h.date.startsWith(monthKey));
  for(const h of monthHolidays){const b=btn('',()=>calendarChoose(h.date),'calendar-holiday-row');b.append(el('strong',h.date.slice(-2)),el('span',h.name),el('span',holidayTypes[h.type],'calendar-tag cal-'+h.type));holidays.append(b)}
  if(!monthHolidays.length)holidays.append(el('p','No listed nationwide holidays this month.','task-empty'));
  if(phHolidayDates[year])holidays.append(el('p',year===2026?'Official: Proclamations 1006, 1189 and 1264. Nationwide dates only.':'Official: Proclamation 1427. Eid dates will be declared separately; local holidays are not included.','calendar-source'));
  else{syncHolidayYear(year);const state=holidayRequests[year];holidays.append(el('p',state==='loading'?'Checking online holiday service…':state==='unavailable'?'Online holiday service unavailable. Any cached dates are provisional.':'Third-party dates (Nager.Date); verify official Philippine proclamations. Some holidays may be missing.','calendar-source'));const refresh=btn('Refresh holiday dates',()=>{syncHolidayYear(year,true);render()});refresh.disabled=state==='loading';holidays.append(refresh)}
  const agenda=card('Selected day · '+plannerDateLabel(calendarDate),true);
- const entries=calendarEntries(calendarDate);if(!entries.length)agenda.append(el('p','Nothing scheduled.','task-empty'));
- for(const e of entries){const r=el('article',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',e.name),el('span',e.holiday?holidayTypes[e.kind]:e.event?(e.event.eventType||'Event')+(e.event.repeatYearly?' · Every year':'')+(e.event.planTime?' · '+e.event.planTime:''):e.kind==='task'?'Task':e.kind==='schedule'?'Schedule · '+scheduleRange(e.item):e.kind==='debt'?'Debt payment due':'Plan','calendar-tag cal-'+e.kind));if(e.event?.notes)copy.append(el('p',e.event.notes,'task-note'));r.append(copy);
+ const entries=calendarVisibleEntries(calendarDate);if(!entries.length)agenda.append(el('p','No matching entries for this date.','task-empty'));
+ for(const e of entries){const r=el('article',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',e.name,e.done?'task-done':''),el('span',e.holiday?holidayTypes[e.kind]:e.event?(e.event.eventType||'Event')+(e.event.repeatYearly?' · Every year':'')+(e.event.planTime?' · '+e.event.planTime:''):e.kind==='task'?'Task':e.kind==='schedule'?'Schedule · '+scheduleRange(e.item):e.kind==='debt'?'Debt payment due':e.kind==='habit'?'Habit':e.kind==='goal'?'Goal target':e.kind==='savings'?'Savings target':'Plan','calendar-tag cal-'+e.kind));if(e.event?.notes)copy.append(el('p',e.event.notes,'task-note'));r.append(copy);
  if(e.event){const edit=btn('Edit',()=>{calendarEdit=e.event;calendarDraft=null;calendarMessage='';render()});edit.setAttribute('aria-label','Edit event '+e.name);const del=btn('Delete',()=>{if(!confirm('Delete this event (including recurring dates)?'))return;db.Calendar=db.Calendar.filter(x=>x!==e.event);if(calendarEdit===e.event){calendarEdit=null;calendarDraft=null}save();calendarMessage='Event deleted.';render()});del.setAttribute('aria-label','Delete event '+e.name);r.append(edit,del)}
- else if(e.item)r.append(btn(e.kind==='task'?'Open Tasks':e.kind==='schedule'?'Open Schedules':e.kind==='debt'?'Open Debt Tracker':'Open Planner',()=>{if(e.kind==='plan')plannerDate=calendarDate;go(e.kind==='task'?'Tasks':e.kind==='schedule'?'Schedules':e.kind==='debt'?'Debt Tracker':'Planner')}));agenda.append(r)}
+ else if(e.item){const check=syncCheckbox(e.row,calendarDate,calendarSyncCommit);if(check)r.append(check);r.append(btn('Open '+syncPages[e.row.kind],()=>syncOpen(e.row,calendarDate)))}agenda.append(r)}
  const fcard=card(calendarEdit?'Edit event':'Add personal event',true),f=el('form',null,'calendar-form');
  if(!calendarDraft)calendarDraft={name:calendarEdit?.values?.[0]||'',date:calendarEdit?.values?.[1]||calendarDate,time:calendarEdit?.planTime||'',type:calendarEdit?.eventType||'Event',notes:calendarEdit?.notes||'',repeat:calendarEdit?.repeatYearly===true};
  function field(label,k,type,opts){const w=el('label',null,'task-field');w.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;input.value=calendarDraft[k];input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>calendarDraft[k]=input.value;w.append(input);f.append(w);return input}
@@ -1176,7 +1275,7 @@ function decorateToolPage(p,m){
  const dashboard=el('section',null,'day-dashboard feature-dashboard');
  const scene=el('div',null,'day-scene feature-garden');
  const top=el('div',null,'tools-header');
- top.append(btn('‹ Back',()=>go(p==='Tasks'?taskBack:p==='Habits'?habitBack:p==='Goals'?goalBack:p==='Planner'?plannerBack:p==='Calendar'?calendarBack:p==='Schedules'?scheduleBack:p==='Focus'?focusBack:p==='Finance'?financeBack:p==='Savings'?savingsBack:p==='Debt Tracker'?debtBack:p==='Wellness'?wellnessBack:dayToolReturn===p?'Everyday Tools':'My Day'),'day-wood tools-back'),el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));
+ top.append(btn('‹ Back',()=>{if(syncBackAction())return;go(p==='Tasks'?taskBack:p==='Habits'?habitBack:p==='Goals'?goalBack:p==='Planner'?plannerBack:p==='Calendar'?calendarBack:p==='Schedules'?scheduleBack:p==='Focus'?focusBack:p==='Finance'?financeBack:p==='Savings'?savingsBack:p==='Debt Tracker'?debtBack:p==='Wellness'?wellnessBack:dayToolReturn===p?'Everyday Tools':'My Day')},'day-wood tools-back'),el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));
  scene.append(top,el('h1',p,'day-wood day-title tools-title'));
  const banner=el('section',null,'day-paper feature-banner');
  const art=el('div',null,'feature-art');art.setAttribute('role','img');art.setAttribute('aria-label',info.alt);
@@ -1197,7 +1296,7 @@ function decorateToolPage(p,m){
  }else if(p==='Focus'){const f=focusStats(dateKey());stats.append(el('strong',String(f.count),'feature-stat-value'),el('p',f.minutes+' min focused today'))}
  else if(p==='Wellness'){const d=wellnessDay(dateKey()),m=wellnessMood(dateKey());stats.append(el('strong',m||d.energy||'Not recorded','feature-stat-value'));if(d.sleep!==undefined)stats.append(el('p','Sleep: '+d.sleep+' h'));if(d.water!==undefined)stats.append(el('p','Water: '+d.water+' glasses'))}
  else if(p==='Calendar'){const today=dateKey();stats.append(el('strong',String(calendarEventsFor(today).length),'feature-stat-value'),el('p',holidaysFor(today).map(h=>h.name).join(' · ')||'Philippine national holidays'))}
- else if(p==='Planner'){const today=dateKey(),rows=plannerRows(today);stats.append(el('strong',String(rows.length),'feature-stat-value'),el('p',rows.filter(r=>r.kind==='Event').length+' events · '+rows.filter(r=>['Task','Plan','Schedule'].includes(r.kind)&&!r.item.done).length+' open activities today'))}
+ else if(p==='Planner'){const today=dateKey(),rows=plannerRows(today);stats.append(el('strong',String(rows.length),'feature-stat-value'),el('p',rows.filter(r=>r.kind==='Event').length+' events · '+rows.filter(r=>['Task','Plan','Schedule','Habit','Goal'].includes(r.kind)&&!r.done).length+' open activities today'))}
  else{stats.append(el('strong',String(items.length),'feature-stat-value'))}
  const motionToggle=addToolMotion(art,p);const artWrap=el('div',null,'feature-art-wrap');artWrap.append(art,motionToggle);banner.append(artWrap,stats);scene.append(banner);
  const panels=el('div',null,'feature-panels');panels.append(...cards);scene.append(panels);dashboard.append(scene);root.replaceChildren(dashboard);
@@ -1593,4 +1692,4 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   dataStatus.id='restore-status';c.append(label,i,dataStatus);
 }else if(['Achievements','Reports'].includes(page)){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card(page==='Achievements'?'Garden achievements':'Garden report',true);
  if(page==='Achievements'){for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}}
- else {for(const [label,value] of [['Garden level',1+Math.floor(blooms/2)],['Available seeds',gardenSeeds(g)],['Seeds earned',g.earned],['Seeds planted',g.spent],['Watering actions',gardenCount(db.gardenWatered)],['Lifetime blooms',blooms],['Flowers collected',collected],['Occupied beds',g.plots.filter(Boolean).length+' / 6']]){const r=el('div',null,'garden-inventory-row');r.append(el('span',label),el('strong',String(value)));c.append(r)}}}else if(page==='About'){card('AlphaLifaLounge V2.11.3').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+ else {for(const [label,value] of [['Garden level',1+Math.floor(blooms/2)],['Available seeds',gardenSeeds(g)],['Seeds earned',g.earned],['Seeds planted',g.spent],['Watering actions',gardenCount(db.gardenWatered)],['Lifetime blooms',blooms],['Flowers collected',collected],['Occupied beds',g.plots.filter(Boolean).length+' / 6']]){const r=el('div',null,'garden-inventory-row');r.append(el('span',label),el('strong',String(value)));c.append(r)}}}else if(page==='About'){card('AlphaLifaLounge V2.11.4').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
