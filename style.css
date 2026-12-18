@@ -709,3 +709,42 @@ body[data-tool="yes"] .feature-panels .calendar-grid .event{background:#dfe9b6;c
  body[data-tool="yes"] .feature-panels .card{padding:12px!important}
  body[data-tool="yes"] .feature-panels form input:not([type="checkbox"]){flex:1 1 120px}
 }
+
+/* V2.8.9 — non-destructive, activity-specific motion for each illustration. */
+.feature-art-wrap{position:relative;width:100%;max-width:265px;justify-self:center;min-width:0}
+.feature-art{position:relative;isolation:isolate;max-width:none;overflow:hidden;background-image:none;transform:none}
+.feature-art::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:12px;background-image:url('assets/tool-activity-illustrations.webp');background-size:400% 300%;background-position:var(--sprite-x) var(--sprite-y);background-repeat:no-repeat;transform-origin:50% 83%;animation:bear-breathe 3.7s ease-in-out infinite;will-change:transform}
+.feature-motion-effects{position:absolute;inset:0;pointer-events:none;overflow:hidden;border-radius:12px}
+.motion-fx{position:absolute;left:var(--fx-x,50%);top:var(--fx-y,15%);color:var(--fx-color,#e3a943);font-size:clamp(11px,2.3vw,20px);font-weight:900;line-height:1;transform-origin:center;opacity:0;animation:fx-twinkle 3.7s ease-in-out infinite;animation-delay:var(--fx-delay,0s);filter:drop-shadow(0 1px 0 #fff4df);font-family:ui-rounded,system-ui,sans-serif}
+.motion-fx.fx-1{--fx-delay:.65s}
+.motion-fx.fx-2{--fx-delay:1.25s}
+.feature-motion-toggle{position:absolute;top:3px;right:3px;display:grid;place-content:center;width:27px;height:27px;min-height:27px;min-width:27px;padding:0;background:#fff8e9da;border:1px solid #c5a180;border-radius:50%;font:700 12px/1 system-ui;color:#764b2d;cursor:pointer;z-index:3;box-shadow:0 2px 4px #66462720}
+.feature-motion-toggle:focus-visible{outline:2px solid #86512e;outline-offset:2px}
+.feature-art[data-motion-paused="true"]::before,.feature-art[data-motion-paused="true"] .motion-fx{animation-play-state:paused}
+@keyframes bear-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.014,1.025)}}
+@keyframes bear-cheer{0%,100%{transform:translateY(0) scale(1)}24%{transform:translateY(-1.8%) scale(1.012,1.023)}40%{transform:translateY(0) scale(1.012,.995)}62%{transform:translateY(-1%) scale(1.008,1.015)}80%{transform:translateY(0) scale(1)}}
+@keyframes bear-sway{0%,100%{transform:rotate(-.6deg) scale(1.009)}50%{transform:rotate(.6deg) scale(1.009,1.018)}}
+@keyframes fx-twinkle{0%,55%,100%{opacity:0;transform:scale(.45)}18%{opacity:.95;transform:scale(1)}34%{opacity:.65;transform:scale(.8)}}
+@keyframes fx-rise{0%,72%,100%{opacity:0;transform:translateY(6px) scale(.5)}12%{opacity:.95;transform:translateY(0) scale(1)}48%{opacity:.85;transform:translateY(-13px) scale(.94)}70%{opacity:0;transform:translateY(-21px) scale(.75)}}
+@keyframes fx-fall{0%,54%,100%{opacity:0;transform:translate(0,-10px) scale(.65)}10%{opacity:.9;transform:translate(0,0) scale(1)}38%{opacity:.85;transform:translate(3px,18px) scale(.9)}53%{opacity:0;transform:translate(4px,25px) scale(.7)}}
+@keyframes fx-check{0%,62%,100%{opacity:0;transform:scale(.4) rotate(-12deg)}17%{opacity:1;transform:scale(1.13) rotate(0)}34%{opacity:.85;transform:scale(1)}}
+@keyframes fx-coin{0%,65%,100%{opacity:0;transform:translateY(-15px) scaleX(.4)}13%{opacity:1;transform:translateY(-8px) scaleX(1)}38%{opacity:.9;transform:translateY(9px) scaleX(.6)}60%{opacity:0;transform:translateY(22px) scaleX(1)}}
+@keyframes fx-pencil{0%,62%,100%{opacity:0;transform:translate(-8px,-2px) rotate(-25deg)}18%{opacity:1;transform:translate(-2px,0) rotate(-14deg)}42%{opacity:.8;transform:translate(8px,2px) rotate(-20deg)}}
+@keyframes fx-clock{0%,50%,100%{opacity:0;transform:rotate(-60deg) scale(.8)}12%{opacity:.95;transform:rotate(0) scale(1)}35%{opacity:.9;transform:rotate(100deg) scale(1)}}
+.motion-tasks .fx-0{--fx-x:52%;--fx-y:50%;--fx-color:#4d9857;animation-name:fx-check}
+.motion-tasks .fx-1{--fx-x:61%;--fx-y:39%;--fx-color:#4d9857;animation-name:fx-rise}
+.motion-habits::before,.motion-planner::before,.motion-wellness::before{animation-name:bear-sway}
+.motion-habits .motion-fx{font-size:clamp(9px,1.7vw,15px);animation-name:fx-fall;animation-duration:2.9s}
+.motion-habits .fx-0{--fx-x:45%;--fx-y:52%}.motion-habits .fx-1{--fx-x:49%;--fx-y:56%}.motion-habits .fx-2{--fx-x:42%;--fx-y:59%}
+.motion-goals::before{animation-name:bear-cheer;animation-duration:4.2s}
+.motion-goals .fx-0{--fx-x:29%;--fx-y:21%}.motion-goals .fx-1{--fx-x:70%;--fx-y:19%}.motion-goals .fx-2{--fx-x:53%;--fx-y:8%;animation-name:fx-rise}
+.motion-planner .fx-0{--fx-x:49%;--fx-y:72%;--fx-color:#b58445;animation-name:fx-pencil}.motion-planner .fx-1{--fx-x:68%;--fx-y:68%}
+.motion-calendar .fx-0{--fx-x:79%;--fx-y:35%}.motion-calendar .fx-1{--fx-x:56%;--fx-y:60%;--fx-color:#4d9857;animation-name:fx-check}
+.motion-schedules .fx-0{--fx-x:49%;--fx-y:12%;--fx-color:#99603a;animation-name:fx-clock}.motion-schedules .fx-1{--fx-x:75%;--fx-y:25%}
+.motion-focus .fx-0{--fx-x:46%;--fx-y:68%}.motion-focus .fx-1{--fx-x:58%;--fx-y:77%}.motion-focus::before{animation-duration:5.2s}
+.motion-finance .fx-0{--fx-x:31%;--fx-y:60%;--fx-color:#e1a636;animation-name:fx-coin}.motion-finance .fx-1{--fx-x:69%;--fx-y:61%}
+.motion-savings .fx-0{--fx-x:41%;--fx-y:55%;--fx-color:#e1a636;animation-name:fx-coin}.motion-savings .fx-1{--fx-x:51%;--fx-y:48%;--fx-color:#e1a636;animation-name:fx-coin}
+.motion-debt .fx-0{--fx-x:65%;--fx-y:58%;--fx-color:#4d9857;animation-name:fx-check}.motion-debt .fx-1{--fx-x:74%;--fx-y:72%}
+.motion-wellness .fx-0{--fx-x:31%;--fx-y:31%;--fx-color:#dd7992;animation-name:fx-rise}.motion-wellness .fx-1{--fx-x:76%;--fx-y:24%}
+@media(max-width:760px){.feature-art-wrap{max-width:200px}.feature-motion-toggle{width:25px;height:25px;min-height:25px;min-width:25px}}
+@media(prefers-reduced-motion:reduce){.feature-art::before{animation:none!important;transform:none!important}.feature-motion-effects,.feature-motion-toggle{display:none!important}}
