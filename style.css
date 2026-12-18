@@ -808,3 +808,19 @@ body.home .home-reminders{position:absolute;z-index:30;top:50%;left:50%;transfor
 .profile-form .home-pref input{width:20px;min-width:20px;height:20px;accent-color:#a13e68}
 .home-greeting-preview{margin:0;background:#fff1d7;border:1px solid #d7b483;border-radius:12px;padding:12px 10px;color:#7a4560;font-weight:750;overflow-wrap:anywhere}
 @media(max-width:600px) and (orientation:portrait){body.home .signboard-bell{left:15%;right:auto;top:54%;transform:translate(-50%,-50%)}}
+
+/* 2.9.4: compact My Day task editing, scheduling and attendance history */
+.day-task-entry{display:grid;grid-template-columns:minmax(0,1fr) 30px;align-items:center;gap:3px}
+.day-task-edit,.day-schedule-toggle{min-width:30px;min-height:32px;padding:2px;border:1px solid #c59a6b;border-radius:9px;background:#ffe8bc;color:#624027;font-size:15px}
+.day-add{display:grid;grid-template-columns:32px minmax(0,1fr) 34px}
+.day-schedule-toggle{font-size:17px}
+.day-schedule-fields,.day-edit-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:5px;padding:3px 0 7px}
+.day-add .day-schedule-fields input,.day-schedule-fields select{width:100%;min-width:0;min-height:34px;padding:4px;border:1px solid #c59a6b;border-radius:8px;background:#fff3df;font-size:13px}
+.day-edit-actions button{min-height:34px;background:#fff0d0;border:1px solid #c59a6b;color:#624027;border-radius:8px;font-size:13px}
+.day-checkin-history,.day-feedback,.day-scheduled-list{grid-column:1/-1;min-width:0;background:#fff9ea;border:1px solid #dbc29e;border-radius:10px;padding:7px;font-size:12px;line-height:1.3;margin:0}
+.day-history-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;border-top:1px dashed #dbc29e;padding:4px 0}
+.day-attendance button:disabled{opacity:.74;cursor:default}
+.day-feedback{color:#426634;font-weight:800}
+.day-scheduled-list{display:grid;gap:5px;max-height:180px;overflow:auto}
+.day-scheduled-item{text-align:left;border:1px solid #c59a6b;background:#fff3df;border-radius:8px;padding:6px;font-size:12px;overflow-wrap:anywhere;color:#624027}
+@media(max-width:760px){.day-attendance{flex-wrap:wrap}.day-attendance .attendance-row{flex:1;min-width:0}.day-task-entry{grid-template-columns:minmax(0,1fr) 27px}.day-task-edit{min-width:26px;min-height:30px}}
