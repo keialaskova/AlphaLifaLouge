@@ -853,3 +853,29 @@ body[data-page="Tasks"] .feature-panels .task-row-actions button{min-height:36px
 .task-status{color:#426634;background:#f0f4d7;border:1px solid #b1c291;border-radius:9px;padding:8px;font-size:13px;font-weight:700;margin:8px 0 0}
 .task-empty{font-size:14px;color:#806044}
 @media(min-width:761px){.task-list-row{flex-direction:row;align-items:center;justify-content:space-between}.task-row-main{flex:1}.task-row-actions{flex:none}}
+
+/* V2.9.6: habits, repeat days, streak and weekly history */
+body[data-page="Habits"] .feature-panels .habit-form{display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+body[data-page="Habits"] .feature-panels .habit-form input,body[data-page="Habits"] .feature-panels .habit-form textarea{width:100%;min-width:0;flex:none}
+.habit-schedule{display:grid;gap:6px;font-size:13px}
+.habit-presets{display:flex;gap:6px;flex-wrap:wrap}
+body[data-page="Habits"] .feature-panels .habit-presets button{min-height:34px;padding:4px 9px;font-size:12px}
+.habit-days,.habit-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+body[data-page="Habits"] .feature-panels .habit-day{min-width:0;min-height:40px;padding:3px 1px;border-radius:8px;background:#fff8e9;font-size:11px}
+body[data-page="Habits"] .feature-panels .habit-day[aria-pressed="true"]{background:#dfeec9;border-color:#89aa6c;color:#3f6034}
+body[data-page="Habits"] .feature-panels .task-filter{font-size:12px;min-height:36px;padding:5px 9px;background:#fff8e9}
+body[data-page="Habits"] .feature-panels .task-filter[aria-pressed="true"]{background:#ffdda5;border-color:#a7653d}
+.habit-card{display:grid;gap:8px;border:1px solid #d7b486;border-radius:13px;background:#fff9eb;margin:7px 0;padding:10px}
+.habit-head{display:flex;align-items:start;justify-content:space-between;gap:8px}
+.habit-copy{min-width:0;overflow-wrap:anywhere}
+.habit-copy strong{display:block;font-size:16px}
+.habit-copy small{display:block;color:#795c3f;font-size:11px;margin-top:3px}
+body[data-page="Habits"] .feature-panels .habit-head button{white-space:nowrap;flex:none;min-height:40px;padding:6px 8px;font-size:12px}
+body[data-page="Habits"] .feature-panels .habit-head button.habit-done,.habit-week-cell.habit-done{background:#dfeec9;color:#3f6034;border-color:#89aa6c}
+body[data-page="Habits"] .feature-panels button:disabled{opacity:.65;cursor:default}
+.habit-stats{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;font-size:12px;color:#6e4d31}
+.habit-week-cell{border:1px solid #dcc8a7;border-radius:8px;min-width:0;min-height:43px;display:grid;place-items:center;padding:3px 1px;background:#fff1d6}
+.habit-week-cell small{font-size:10px}.habit-week-cell span{font-size:17px;font-weight:800}
+.habit-week-cell.habit-rest{background:#f2eee4;color:#9b8d79}
+body[data-page="Habits"] .feature-panels .task-row-actions button{min-height:36px;font-size:12px;padding:4px 12px}
+.day-habits-link{min-height:32px;border:1px solid #b8c38a;border-radius:9px;background:#e6efcb;color:#426634;font-size:12px;padding:4px;text-align:center}
