@@ -1096,3 +1096,31 @@ body[data-page="Debt Tracker"] .feature-panels .finance-filters [aria-pressed="t
 body[data-page="Debt Tracker"] .feature-panels .task-row-actions button{min-height:36px;font-size:12px;padding:5px 10px}
 .calendar-dot.cal-debt{background:#b36b5c}.calendar-tag.cal-debt,.task-meta .planner-kind-debt{background:#f8ddd2;color:#8c413c}
 @media(min-width:761px){.debt-summary{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* V2.10.5 — daily wellness */
+body[data-page="Wellness"] .feature-panels .wellness-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.wellness-mood-wrap,.wellness-form>.task-field:nth-child(6),.wellness-form .task-form-actions{grid-column:1/-1}
+.wellness-mood-wrap>strong{display:block;font-size:14px;margin-bottom:6px;color:#704a31}
+.wellness-moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+body[data-page="Wellness"] .feature-panels .wellness-mood{display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 2px;min-height:53px;background:#fff9eb;font-size:11px;line-height:1.25}
+.wellness-mood span:first-child{font-size:24px}
+body[data-page="Wellness"] .feature-panels .wellness-mood[aria-pressed="true"]{background:#ffdda5;border:2px solid #a7653d}
+body[data-page="Wellness"] .feature-panels .wellness-form input:not([type="checkbox"]),body[data-page="Wellness"] .feature-panels .wellness-form select,body[data-page="Wellness"] .feature-panels .wellness-form textarea,body[data-page="Wellness"] .feature-panels .wellness-activity-form input{width:100%;min-width:0;min-height:42px;box-sizing:border-box}
+body[data-page="Wellness"] .feature-panels .planner-nav input{width:100%;min-width:0;padding:6px}
+body[data-page="Wellness"] .feature-panels button:disabled{opacity:.5;cursor:default}
+body[data-page="Wellness"] .feature-panels progress{width:100%;height:13px;accent-color:#80a563}
+.wellness-activity{display:flex;flex-direction:column;gap:5px;padding:9px;border:1px solid #d7b486;border-radius:12px;background:#fff9eb;margin:6px 0}
+.wellness-activity-main{display:flex;align-items:flex-start;gap:8px;min-width:0}
+.wellness-activity-main input{width:19px;height:19px;flex:none;margin:3px 0}
+.wellness-activity-main>div{min-width:0;overflow-wrap:anywhere}
+body[data-page="Wellness"] .feature-panels .task-row-actions button{font-size:12px;min-height:36px;padding:5px 9px}
+body[data-page="Wellness"] .feature-panels .wellness-activity-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:7px}
+.wellness-activity-form>button:last-child:not(.primary){grid-column:1/-1}
+.wellness-week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin:8px 0}
+body[data-page="Wellness"] .feature-panels .wellness-week-day{display:grid;gap:3px;justify-items:center;min-height:65px;padding:4px 1px;font-size:10px;line-height:1.35;background:#fff9eb;border-radius:9px}
+.wellness-week-day strong{font-size:20px}
+body[data-page="Wellness"] .feature-panels .wellness-week-day[aria-pressed="true"]{background:#ffdda5;border-color:#a7653d}
+.wellness-history-row{border-bottom:1px dashed #d7b486;padding:8px 0}
+.wellness-history-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+body[data-page="Wellness"] .feature-panels .wellness-history-head button{font-size:12px;min-height:35px;padding:4px 9px}
+@media(min-width:761px){.wellness-activity{flex-direction:row;align-items:center;justify-content:space-between}.wellness-moods{gap:8px}.wellness-mood span:first-child{font-size:29px}}
