@@ -1,4 +1,4 @@
-const $=id=>document.getElementById(id);let db;try{db=JSON.parse(localStorage.getItem('alpha-garden'))||{}}catch{db={}};const save=()=>localStorage.setItem('alpha-garden',JSON.stringify(db));let page='Home',mode=db.mode||'Auto',timer=null,seconds=1500;const tabs=['My Day','My Garden','Journal'],groups={'My Day':['Tasks','Habits','Goals','Planner','Calendar','Schedules','Focus','Finance','Savings','Debt Tracker','Wellness'],'Journal':['Notes','Mood','Memories','Bible'],'My Garden':['Garden','Achievements','Reports'],'More':['Settings','About']};const icons=['🏡','🌱','📖','📅','🌸'];
+const $=id=>document.getElementById(id);let db;try{db=JSON.parse(localStorage.getItem('alpha-garden'))||{}}catch{db={}};if(!db||typeof db!=='object'||Array.isArray(db))db={};const save=()=>localStorage.setItem('alpha-garden',JSON.stringify(db));const validModes=['Auto','Morning','Afternoon','Evening'];const savedMode=()=>validModes.includes(db.mode)?db.mode:'Auto';const nickname=()=>typeof db.nickname==='string'?db.nickname.trim().slice(0,24):'';const timeMode=()=>{const h=new Date().getHours();return mode==='Auto'?(h>=5&&h<12?'Morning':h>=12&&h<18?'Afternoon':'Evening'):mode};const greeting=m=>'Good '+m.toLowerCase()+(nickname()?', '+nickname():'')+'! ♡';let homeCleanup=()=>{},page='Home',mode=savedMode();const tabs=['My Day','My Garden','Journal'],groups={'My Day':['Tasks','Habits','Goals','Planner','Calendar','Schedules','Focus','Finance','Savings','Debt Tracker','Wellness'],'Journal':['Notes','Mood','Memories','Bible'],'My Garden':['Garden','Achievements','Reports'],'More':['Settings','About']};const icons=['🏡','🌱','📖','📅','🌸'];
 const characterFiles={
   home_pair_wave:'bubu-dudu-walk-cycle.gif',
   waving_bear:'greeting_wave.gif',
@@ -21,11 +21,1373 @@ const characterFiles={
   standing_smile:'standing_smile.gif'
 };
 const characterPath=name=>'./assets/characters/'+(characterFiles[name]||'standing_smile.gif');
+function homeReminders(){
+ const today=dateKey(), items=[];
+ const tasks=(Array.isArray(db.Tasks)?db.Tasks:[]).filter(t=>!t.done&&(!t.dayKey||t.dayKey===today));
+ if(tasks.length)items.push({label:tasks.length+' unfinished '+(tasks.length===1?'task':'tasks')+' for today',page:'My Day'});
+ const overdue=(Array.isArray(db.Tasks)?db.Tasks:[]).filter(t=>!t.done&&t.dayKey&&t.dayKey<today);
+ if(overdue.length)items.push({label:overdue.length+' overdue '+(overdue.length===1?'task':'tasks'),page:'Tasks'});
+ const pendingHabits=habitDueList(today).filter(h=>!habitChecked(h,today));
+ if(pendingHabits.length)items.push({label:pendingHabits.length+' unfinished '+(pendingHabits.length===1?'habit':'habits')+' for today',page:'Habits'});
+ const goalDue=(Array.isArray(db.Goals)?db.Goals:[]).filter(g=>!g.done&&g.targetDate&&g.targetDate<=today);
+ if(goalDue.length)items.push({label:goalDue.length+' '+(goalDue.length===1?'goal':'goals')+' due or overdue',page:'Goals'});
+ const duePlans=(Array.isArray(db.Planner)?db.Planner:[]).filter(p=>!p.done&&p.planDate===today);
+ if(duePlans.length)items.push({label:duePlans.length+' '+(duePlans.length===1?'plan':'plans')+' for today',page:'Planner'});
+ if(focusState().status==='running'||focusState().status==='paused')items.push({label:focusState().phase+' timer '+focusState().status,page:'Focus'});
+ const scheduled=scheduleDue(today).filter(s=>!scheduleChecked(s,today));
+ if(scheduled.length)items.push({label:scheduled.length+' scheduled '+(scheduled.length===1?'activity':'activities')+' today',page:'Schedules'});
+ const debts=debtReminderGroups(today);for(const [key,label] of [['overdue','overdue'],['today','due today'],['soon','due in the next 7 days']])if(debts[key].length)items.push({label:debts[key].length+' debt payment'+(debts[key].length===1?'':'s')+' '+label,page:'Debt Tracker'});
+ const readyBeds=Array.isArray(db.livingGarden?.plots)?db.livingGarden.plots.filter(p=>p&&p.stage<3&&p.lastWater!==today).length:0;
+ if(readyBeds)items.push({label:readyBeds+' garden '+(readyBeds===1?'bed is':'beds are')+' ready to water',page:'My Garden'});
+ const events=calendarEventsFor(today);
+ for(const h of holidaysFor(today))items.push({label:holidayTypes[h.type]+': '+h.name,page:'Calendar'});
+ for(const e of events)items.push({label:'Today: '+(e.values[0]||'Calendar event'),page:'Calendar'});
+ return items;
+}
+function validateBackup(raw){
+ if(raw?.format==='AlphaLifaLounge-backup'&&raw.version!==1)throw Error('Unsupported backup version.');
+ const obj=raw&&raw.format==='AlphaLifaLounge-backup'?raw.data:raw;
+ const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+ if(!record(obj)||Object.keys(obj).length===0)throw Error('Invalid or empty backup.');
+ const pending=[[obj,0]];while(pending.length){const [value,depth]=pending.pop();if(depth>40)throw Error('Backup structure is too deeply nested.');for(const [k,v] of Object.entries(value)){if(k==='__proto__'||k==='prototype'||k==='constructor')throw Error('Invalid backup property.');if(v&&typeof v==='object')pending.push([v,depth+1])}}
+ if(['skipHomeWalk','homeReminders'].some(k=>obj[k]!==undefined&&typeof obj[k]!=='boolean'))throw Error('Invalid profile preferences.');
+ if(obj.gardenRewardSeq!==undefined&&(!Number.isSafeInteger(obj.gardenRewardSeq)||obj.gardenRewardSeq<0))throw Error('Invalid garden reward sequence.');
+ if(obj.focusSequence!==undefined&&(!Number.isSafeInteger(obj.focusSequence)||obj.focusSequence<0))throw Error('Invalid focus sequence.');
+ if(obj.nickname!==undefined&&typeof obj.nickname!=='string')throw Error('Invalid nickname.');
+ if(obj.mode!==undefined&&!validModes.includes(obj.mode))throw Error('Invalid garden mode.');
+ for(const k of [...groups['My Day'],...groups.Journal,'Journal']){
+  if(k==='Focus')continue;
+  if(obj[k]!==undefined&&(!Array.isArray(obj[k])||obj[k].some(e=>!record(e)||!Array.isArray(e.values)||e.values.some(v=>typeof v!=='string'&&typeof v!=='number'))))throw Error('Invalid '+k+' entries.');
+ }
+ for(const k of ['Journal','Notes','Memories','Bible'])if(obj[k]?.some(e=>(e.category!==undefined&&(typeof e.category!=='string'||(e.category&&!journalCategories[k].includes(e.category))))||(e.prayer!==undefined&&typeof e.prayer!=='string')||(e.photo!==undefined&&e.photo!==''&&(typeof e.photo!=='string'||!/^data:image\/(jpeg|png|webp);base64,/.test(e.photo)||e.photo.length>450000))))throw Error('Invalid journal entry details.');
+ if(obj.Habits?.some(h=>(h.history!==undefined&&(!record(h.history)||Object.entries(h.history).some(([d,v])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||typeof v!=='boolean')))||(h.schedules!==undefined&&(!Array.isArray(h.schedules)||h.schedules.some(x=>!record(x)||typeof x.from!=='string'||!Array.isArray(x.days)||!x.days.length||x.days.some(d=>!Number.isInteger(d)||d<0||d>6))))))throw Error('Invalid habit history or schedule.');
+ if(obj.Habits?.some(h=>h.pauses!==undefined&&(!Array.isArray(h.pauses)||h.pauses.some(p=>!record(p)||typeof p.from!=='string'||(p.until!==undefined&&typeof p.until!=='string')))))throw Error('Invalid habit archive history.');
+ if(obj.Goals?.some(g=>g.milestones!==undefined&&(!Array.isArray(g.milestones)||g.milestones.some(m=>!record(m)||typeof m.title!=='string'||typeof m.done!=='boolean'))))throw Error('Invalid goal milestones.');
+ if(obj.Schedules?.some(s=>(s.scheduleHistory!==undefined&&(!record(s.scheduleHistory)||Object.entries(s.scheduleHistory).some(([d,v])=>!/^\d{4}-\d{2}-\d{2}$/.test(d)||typeof v!=='boolean')))||(s.scheduleDays!==undefined&&(!Array.isArray(s.scheduleDays)||s.scheduleDays.some(d=>!Number.isInteger(d)||d<0||d>6)))||(s.scheduleDate!==undefined&&typeof s.scheduleDate!=='string')||(s.scheduleEndDate!==undefined&&typeof s.scheduleEndDate!=='string')))throw Error('Invalid schedule history or dates.');
+ if(obj.focusHistory!==undefined&&(!Array.isArray(obj.focusHistory)||obj.focusHistory.some(h=>!record(h)||typeof h.id!=='string'||typeof h.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(h.date)||typeof h.finishedAt!=='string'||!Number.isFinite(Date.parse(h.finishedAt))||!Number.isFinite(h.minutes)||h.minutes<1||h.minutes>180||typeof h.label!=='string')))throw Error('Invalid focus history.');
+ if(obj.focusTimer!==undefined&&!record(obj.focusTimer))throw Error('Invalid focus timer.');
+ if(obj.focusSettings!==undefined&&!record(obj.focusSettings))throw Error('Invalid focus settings.');
+ if(obj.Finance?.some(r=>(r.amountCents!==undefined&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<0||r.amountCents>financeLimit))||(r.financeType!==undefined&&!['Income','Expense'].includes(r.financeType))||(r.financeDate!==undefined&&!validCalendarDate(r.financeDate))))throw Error('Invalid finance transaction.');
+ if(obj.financeBudgets!==undefined&&(!record(obj.financeBudgets)||Object.entries(obj.financeBudgets).some(([m,v])=>!validCalendarDate(m+'-01')||!Number.isSafeInteger(v)||v<=0||v>financeLimit)))throw Error('Invalid finance budgets.');
+ if(obj.Savings?.some(g=>(g.savingsOpening!==undefined&&(!Number.isSafeInteger(g.savingsOpening)||g.savingsOpening<0||g.savingsOpening>financeLimit))||(g.savingsTarget!==undefined&&(!Number.isSafeInteger(g.savingsTarget)||g.savingsTarget<=0||g.savingsTarget>financeLimit))||(g.savingsDue!==undefined&&g.savingsDue!==''&&!validCalendarDate(g.savingsDue))||(g.savingsEntries!==undefined&&(!Array.isArray(g.savingsEntries)||g.savingsEntries.some(e=>!record(e)||typeof e.note!=='string')||!savingsValidLedger(savingsOpening(g),g.savingsEntries)))))throw Error('Invalid savings goal or activity.');
+ if(obj['Debt Tracker']?.some(g=>(g.debtOpening!==undefined&&(!Number.isSafeInteger(g.debtOpening)||g.debtOpening<0||g.debtOpening>financeLimit))||(g.debtDue!==undefined&&g.debtDue!==''&&!validCalendarDate(g.debtDue))||(g.debtEntries!==undefined&&(!Array.isArray(g.debtEntries)||g.debtEntries.some(e=>!record(e)||typeof e.note!=='string')||!debtValidLedger(debtOpening(g),g.debtEntries)))))throw Error('Invalid debt or payment history.');
+ if(obj.wellnessDays!==undefined&&(!record(obj.wellnessDays)||Object.entries(obj.wellnessDays).some(([k,v])=>!validCalendarDate(k)||!record(v)||(v.energy!==undefined&&!wellnessEnergy.includes(v.energy))||(v.sleep!==undefined&&(typeof v.sleep!=='number'||!Number.isFinite(v.sleep)||v.sleep<0||v.sleep>24))||(v.water!==undefined&&(!Number.isInteger(v.water)||v.water<0||v.water>100))||(v.movement!==undefined&&(!Number.isInteger(v.movement)||v.movement<0||v.movement>1440))||(v.note!==undefined&&typeof v.note!=='string'))))throw Error('Invalid wellness check-in.');
+ if(obj.Wellness?.some(a=>(a.wellnessStart!==undefined&&!validCalendarDate(a.wellnessStart))||(a.wellnessHistory!==undefined&&(!record(a.wellnessHistory)||Object.entries(a.wellnessHistory).some(([d,v])=>!validCalendarDate(d)||typeof v!=='boolean')))))throw Error('Invalid wellness activity history.');
+ if(obj.Planner?.some(p=>(p.planDate!==undefined&&typeof p.planDate!=='string')||(p.planTime!==undefined&&typeof p.planTime!=='string')||(p.priority!==undefined&&typeof p.priority!=='string')))throw Error('Invalid planner dates or priority.');
+ for(const k of ['attendance','dayRoutines','dayGoals','livingGarden','gardenRewards'])if(obj[k]!==undefined&&!record(obj[k]))throw Error('Invalid '+k+' data.');
+ for(const k of ['attendance','dayGoals','dayRoutines'])if(obj[k]&&Object.values(obj[k]).some(v=>!record(v)))throw Error('Invalid '+k+' dates.');
+ if(obj.dayRoutines&&Object.values(obj.dayRoutines).some(v=>Object.values(v).some(phase=>!record(phase))))throw Error('Invalid daily routine.');
+ if(obj.livingGarden?.plots!==undefined&&(!Array.isArray(obj.livingGarden.plots)||obj.livingGarden.plots.length!==6||obj.livingGarden.plots.some(x=>x!==null&&(!record(x)||typeof x.type!=='string'||![1,2,3].includes(x.stage)))))throw Error('Invalid garden plots.');
+ if(obj.livingGarden?.decor!==undefined&&(!Array.isArray(obj.livingGarden.decor)||obj.livingGarden.decor.some(x=>!['bench','lantern'].includes(x))))throw Error('Invalid garden decorations.');
+ if(obj.livingGarden?.unlocked!==undefined&&(!Array.isArray(obj.livingGarden.unlocked)||obj.livingGarden.unlocked.some(x=>!['bench','lantern'].includes(x))))throw Error('Invalid garden unlocks.');
+ if(obj.livingGarden?.harvested!==undefined&&(!record(obj.livingGarden.harvested)||Object.entries(obj.livingGarden.harvested).some(([k,v])=>!['pink','daisy','lavender'].includes(k)||!Number.isSafeInteger(v)||v<0)))throw Error('Invalid garden flower collection.');
+ if(obj.livingGarden&&['earned','spent'].some(k=>obj.livingGarden[k]!==undefined&&(!Number.isSafeInteger(obj.livingGarden[k])||obj.livingGarden[k]<0)))throw Error('Invalid garden seed totals.');
+ if(!Object.keys(obj).some(k=>['nickname','mode','skipHomeWalk','homeReminders','Journal','livingGarden','dayRoutines','dayGoals','attendance','gardenRewards','gardenRewardSeq','focus','focusHistory','focusTimer','focusSettings','financeBudgets','wellnessDays','gardenWatered','energy','sleep',...groups['My Day'],...groups.Journal].includes(k)))throw Error('Not an AlphaLifaLounge backup.');
+ return obj;
+}
 function setCharacter(img,name){
   img.onerror=()=>{img.onerror=null;img.src='./assets/characters/standing_smile.gif'};
   img.src=characterPath(name);
 }
-const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{item.done=ch.checked;save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}function render(){let h=new Date().getHours(),m=mode==='Auto'?(h>=5&&h<12?'Morning':h>=12&&h<18?'Afternoon':'Evening'):mode;document.body.classList.toggle('evening',m==='Evening');$('mode').value=mode;let bg={ 'My Life':'path',Journal:'journal',Habits:'habits',Finance:'finance',Wellness:'wellness',Tasks:'path',Calendar:'path',Schedules:'path',Notes:'journal',Memories:'journal',Mood:'wellness',Focus:'wellness',Savings:'finance','Debt Tracker':'finance',Bible:'journal',Goals:'habits','My Garden':'habits'}[page]||m.toLowerCase();document.body.style.setProperty('--garden',`url(assets/${bg}.webp)`);document.body.classList.toggle('home',page==='Home');document.body.classList.toggle('afternoon',m==='Afternoon');$('heading').textContent=page==='Home'?'Good '+m.toLowerCase()+' ♡':page;$('subtitle').textContent=page==='Home'?({Morning:'A fresh day is waiting. Make it lovely.',Afternoon:'Take a little moment to grow.',Evening:'Rest well. Tomorrow is a new beginning.'}[m]):'Small steps make lovely things happen.';let completedForPage=['Tasks','Habits','Goals'].includes(page)?list(page).filter(x=>x.done).length:0;
+const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){if(p!==page){if(p==='Wellness'){wellnessBack=['Home','Everyday Tools'].includes(page)?page:'My Day';wellnessDate=dateKey();wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';wellnessMessageAt='checkin'}if(p==='Debt Tracker'){debtBack=['Home','Everyday Tools','Calendar','Planner'].includes(page)?page:'My Day';debtSelected=null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='';debtMessageAt='goal';debtFilter='All'}if(p==='Savings'){savingsBack=['Home','Everyday Tools'].includes(page)?page:'My Day';savingsSelected=null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';savingsFilter='All'}if(p==='Finance'){financeBack=['Home','Everyday Tools'].includes(page)?page:'My Day';financeMonth=dateKey().slice(0,7);financeScope='Month';financeFilter='All';financeEdit=null;financeDraft=null;financeMessage=''}if(p==='Focus')focusBack=['Home','Everyday Tools'].includes(page)?page:'My Day';if(p==='Schedules'){scheduleBack=['Planner','Calendar','Home','Everyday Tools'].includes(page)?page:'My Day';if(page==='Planner')scheduleDate=plannerDate||dateKey();else if(page==='Calendar')scheduleDate=calendarDate||dateKey();else{scheduleDate=dateKey();scheduleView='Day'}scheduleEdit=null;scheduleDraft=null;scheduleMessage=''}plannerEdit=null;plannerDraft=null;plannerMessage='';if(p==='Planner'&&!((page==='Tasks'&&taskBack==='Planner')||(page==='Calendar'&&calendarBack==='Planner')||(page==='Schedules'&&scheduleBack==='Planner')||(page==='Debt Tracker'&&debtBack==='Planner'))){plannerBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page==='Home'||page==='My Day'){plannerDate=dateKey();plannerView='Day'}}if(p==='Calendar'){if(page==='Debt Tracker'&&debtBack==='Calendar'){}else if(page==='Schedules'&&scheduleBack==='Calendar'){calendarDate=scheduleDate;}else{calendarBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page!=='Planner')calendarDate=dateKey();}calendarEdit=null;calendarDraft=null;calendarMessage='';}goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='';goalFilter='All';if(p==='Goals')goalBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';habitEdit=null;habitDraft=null;habitMessage='';habitView='Active';if(p==='Habits')habitBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';taskEdit=null;taskDraft=null;taskMessage='';taskFilter='All';if(p==='Tasks')taskBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';dayEditing=null;dayDraft='';dayScheduleOpen=false;dayHistoryOpen=false;dayMessage='';dayCelebrating=false;window.clearTimeout(dayCelebrationTimer);journalEditor=null;journalMessage='';journalSavedOnly=false;journalMoodChoice='';journalMoodDraft=null;journalMoodDate=dateKey();journalFilterOpen=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalExpanded=null;journalCelebrating=false;if(p!=='Settings'&&page!=='Settings')journalSettingsReturn='';}dayToolReturn=page==='Everyday Tools'&&groups['My Day'].includes(p)?p:null;if(p==='Home'){journalSettingsReturn='';dayPhase=null;settingsFromDay=false;settingsFromGarden=false;gardenPanel='';}page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;if(type==='number')i.step='any';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();item.done=ch.checked;if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}// V2.9.2: My Day dashboard, independent of home animation and settings.
+let dayPhase=null,dayToolReturn=null,dayEditing=null,dayDraft='',dayScheduleOpen=false,dayHistoryOpen=false,dayMessage='',dayCelebrating=false,dayCelebrationTimer=null;
+const routineTemplates={
+ Morning:['Wake up and stretch','Drink a glass of water','Plan my day','Enjoy a nourishing breakfast'],
+ Afternoon:['Play or do a fun activity','Read or learn something new','Explore or be creative','Stay active and refreshed'],
+ Evening:['Reflect on my day','Prepare for tomorrow','Take a quiet moment','Rest and unwind']
+};
+const dailyGoalTemplates=['Complete my tasks','Take care of myself','Make today meaningful'];
+function dateKey(d=new Date()){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dayTaskVisible(t,today,phase){return !t.dayKey||(t.dayKey===today&&(!t.period||t.period===phase))}
+function dayCommit(action,message=''){
+ const previous=JSON.stringify(db);let gained=0;
+ try{gardenSyncRewards();const before=gardenState().earned;action();gardenSyncRewards();gained=gardenState().earned-before;save()}
+ catch{db=JSON.parse(previous);dayMessage='Unable to save. Your previous data was kept.';render();return false}
+ dayMessage=gained>0?'🌱 '+gained+' seed'+(gained===1?'':'s')+' earned! '+message:message;
+ if(gained>0){dayCelebrating=true;window.clearTimeout(dayCelebrationTimer);dayCelebrationTimer=setTimeout(()=>{dayCelebrating=false;if(page==='My Day'&&!dayEditing&&!dayScheduleOpen&&!dayDraft)render()},2200)}
+ render();return true;
+}
+function renderMyDay(m){
+ const root=$('content'), phase=dayPhase||m, today=dateKey();
+ const daily=(db.dayRoutines||(db.dayRoutines={}))[today]||((db.dayRoutines[today])={});
+ const done=daily[phase]||(daily[phase]={});
+ const goals=(db.dayGoals||(db.dayGoals={}))[today]||(db.dayGoals[today]={});
+ document.body.dataset.dayPhase=phase;
+ const dashboard=el('section',null,'day-dashboard');
+ const scene=el('div',null,'day-scene');
+ const top=el('div',null,'day-top');
+ const home=btn('‹ Home',()=>go('Home'),'day-wood day-home');
+ const brand=el('div','The AlphaLifaLounge','day-wood day-brand');
+ const tools=el('div',null,'day-top-actions');
+ let reminderPanel=null;
+ const bell=btn('🔔',()=>{if(reminderPanel){closeReminders();return}reminderPanel=el('section',null,'day-paper day-reminders');reminderPanel.setAttribute('role','dialog');reminderPanel.setAttribute('aria-label','Today’s reminders');
+ const head=el('div',null,'home-reminders-head'),close=btn('✕',closeReminders,'home-reminders-close');close.setAttribute('aria-label','Close reminders');head.append(el('h2','Today’s reminders'),close);reminderPanel.append(head);
+ const items=homeReminders();if(!items.length)reminderPanel.append(el('p','You’re all caught up for today. ♡'));
+ for(const item of items)reminderPanel.append(btn(item.label+' ›',()=>{if(item.page==='My Day'){closeReminders();return}go(item.page)},'home-reminder-item'));
+ reminderPanel.append(btn('Open Calendar',()=>go('Calendar'),'home-reminder-item'));reminderPanel.onkeydown=e=>{if(e.key==='Escape')closeReminders()};top.append(reminderPanel);bell.setAttribute('aria-expanded','true');close.focus?.()},'day-wood day-icon day-reminder-bell');
+ function closeReminders(){if(reminderPanel){reminderPanel.remove();reminderPanel=null;bell.setAttribute('aria-expanded','false');bell.focus?.()}}
+ bell.setAttribute('aria-label','Today’s reminders');bell.setAttribute('aria-expanded','false');const reminderCount=homeReminders().length;if(reminderCount&&db.homeReminders!==false)bell.append(el('span',String(Math.min(99,reminderCount)),'day-reminder-count'));
+ const gear=btn('⚙',()=>{settingsFromGarden=false;settingsFromDay=true;go('Settings')},'day-wood day-icon');gear.setAttribute('aria-label','Settings');
+ tools.append(bell,gear);top.append(home,brand,tools);scene.append(top);
+ scene.append(el('h1','📅 My Day','day-wood day-title'));
+ const layout=el('div',null,'day-layout');
+ const date=el('div',null,'day-date day-paper');
+ const dateLabel=el('span',null,'day-date-label'),clock=el('span',null,'day-clock');
+ function clockTick(){const now=new Date();if(dateKey(now)!==today&&page==='My Day'&&!dayEditing&&!dayDraft&&!reminderPanel){render();return}dateLabel.textContent='📅 Today · '+now.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric',weekday:'short'});clock.textContent='◷ '+now.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});}
+ clockTick();window.homeClockTimer=window.setInterval(clockTick,30000);date.append(dateLabel,clock);layout.append(date);
+ const phases=el('div',null,'day-phases');phases.setAttribute('role','group');phases.setAttribute('aria-label','Routine time of day');
+ for(const p of ['Morning','Afternoon','Evening']){
+  const b=btn(({Morning:'🌅',Afternoon:'☀️',Evening:'🌙'}[p])+' '+p,()=>{dayPhase=p;dayEditing=null;dayDraft='';dayScheduleOpen=false;dayMessage='';render()},'day-phase day-'+p.toLowerCase());b.setAttribute('aria-pressed',String(p===phase));phases.append(b);
+ }
+ layout.append(phases);
+ const routine=el('section',null,'day-paper day-routine');
+ const artwork=el('div',null,'day-art');
+ const routineArt=dayCelebrating?'reference-happy-reaction.gif':{Morning:'reference-happy-reaction.gif',Afternoon:'reference-playful-together.gif',Evening:'reference-affectionate-pose.gif'}[phase];
+ const artPicture=el('picture'), artStill=el('source');artStill.media='(prefers-reduced-motion: reduce)';artStill.srcset='assets/characters/'+routineArt.replace('.gif','-still.png');
+ const artImg=el('img');artImg.src='assets/characters/'+routineArt;artImg.alt='Bubu and Dudu together in the garden';artImg.onerror=()=>{artImg.onerror=null;artImg.src=artStill.srcset};artPicture.append(artStill,artImg);artwork.append(artPicture);
+ const picnic=el('section',null,'day-picnic-scene');picnic.setAttribute('aria-label','Bubu and Dudu picnic in the garden');
+ const picture=el('picture'), still=el('source');still.media='(prefers-reduced-motion: reduce)';still.srcset='assets/characters/my-day-picnic-still.png';
+ const pic=el('img');pic.src='assets/characters/my-day-picnic.webp';pic.alt='Bubu and Dudu sharing tea and cookies on a picnic blanket';pic.width=439;pic.height=390;pic.onerror=()=>{pic.onerror=null;pic.src='assets/characters/my-day-picnic-still.png'};picture.append(still,pic);picnic.append(picture);
+ const checklist=el('div',null,'day-checklist');
+ const routineTitle=el('h2',phase+' Routine 🌱','day-ribbon day-routine-title');
+ function checkRow(label,checked,update,cls=''){
+  const row=el('label',null,'day-check '+cls),box=el('input');box.type='checkbox';box.checked=Boolean(checked);box.onchange=()=>dayCommit(()=>update(box.checked),box.checked?'Little steps make a lovely day. ♡':'Progress updated.');row.append(box,el('span',label));return row;
+ }
+ routineTemplates[phase].forEach((label,i)=>checklist.append(checkRow(label,done[i],v=>done[i]=v)));
+ const visibleTasks=list('Tasks').filter(t=>dayTaskVisible(t,today,phase));
+ for(const task of visibleTasks){
+  const entry=el('div',null,'day-task-entry');
+  entry.append(checkRow(task.values[0],task.done,v=>setTaskDone(task,v)));
+  const edit=btn('✎',()=>{dayEditing=task;dayDraft=task.values[0];dayScheduleOpen=true;dayMessage='';render()},'day-task-edit');edit.setAttribute('aria-label','Edit '+task.values[0]);entry.append(edit);checklist.append(entry)
+ }
+ const form=el('form',null,'day-add');const field=el('input');field.type='text';field.placeholder=dayEditing?'Edit task…':'Add a task…';field.maxLength=100;field.required=true;field.setAttribute('aria-label','Add a task');field.value=dayDraft;field.oninput=()=>dayDraft=field.value;
+ const addButton=el('button',dayEditing?'✓':'+','day-add-button');addButton.type='submit';addButton.setAttribute('aria-label',dayEditing?'Save task':'Add task');
+ const schedule=btn('📅',()=>{dayDraft=field.value;dayScheduleOpen=dayEditing?true:!dayScheduleOpen;render()},'day-schedule-toggle');schedule.type='button';schedule.setAttribute('aria-label','Schedule task');schedule.setAttribute('aria-expanded',String(dayScheduleOpen));form.append(addButton,field,schedule);
+ let due,period;
+ if(dayScheduleOpen){
+  const opts=el('div',null,'day-schedule-fields');
+  due=el('input');due.type='date';due.value=dayEditing?(dayEditing.dayKey||''):today;due.required=false;due.setAttribute('aria-label','Task date');
+  period=el('select');for(const val of ['Anytime','Morning','Afternoon','Evening'])period.append(el('option',val));period.value=dayEditing?(dayEditing.period||'Anytime'):phase;period.setAttribute('aria-label','Task routine');
+  opts.append(due,period);form.append(opts);
+  if(dayEditing){const actions=el('div',null,'day-edit-actions');const cancel=btn('Cancel',()=>{dayEditing=null;dayDraft='';dayScheduleOpen=false;render()});cancel.type='button';const remove=btn('Delete',()=>{if(!confirm('Delete this task?'))return;const item=dayEditing;dayEditing=null;dayDraft='';dayScheduleOpen=false;dayCommit(()=>{db.Tasks=db.Tasks.filter(t=>t!==item)},'Task deleted.')});remove.type='button';actions.append(cancel,remove);form.append(actions)}
+ }
+ form.onsubmit=e=>{e.preventDefault();const val=field.value.trim();if(!val)return;const targetDate=due?due.value:today,targetPeriod=period?.value||phase;if((targetDate&&!/^\d{4}-\d{2}-\d{2}$/.test(targetDate))||!(targetPeriod==='Anytime'||routineTemplates[targetPeriod])||(!targetDate&&targetPeriod!=='Anytime'))return;
+ const editing=dayEditing;dayEditing=null;dayDraft='';dayScheduleOpen=false;
+ dayCommit(()=>{if(editing){editing.values[0]=val;editing.dayKey=targetDate;editing.period=targetPeriod==='Anytime'?'':targetPeriod}else list('Tasks').push({values:[val],done:false,dayKey:targetDate,period:targetPeriod==='Anytime'?'':targetPeriod})},targetDate&&targetDate!==today?'Task scheduled for '+targetDate+'.':editing?'Task updated.':'Task added.');};
+ routine.append(routineTitle,artwork,checklist,form);layout.append(routine);
+ if(dayScheduleOpen&&!dayEditing){
+  const planned=list('Tasks').filter(t=>t.dayKey&&t.dayKey!==today&&!t.done).sort((a,b)=>a.dayKey.localeCompare(b.dayKey));
+  const panel=el('div',null,'day-scheduled-list');panel.append(el('strong','Other scheduled tasks'));
+  for(const task of planned){const b=btn(task.values[0]+' · '+task.dayKey+(task.dayKey<today?' (overdue)':'')+' · '+(task.period||'Anytime'),()=>{dayEditing=task;dayDraft=task.values[0];render()},'day-scheduled-item');panel.append(b)}
+  if(!planned.length)panel.append(el('p','No other scheduled tasks.'));routine.append(panel)
+ }
+ const encouragement=el('div',dayCelebrating?'Wonderful work! Keep growing! ♡':'You can do it! Keep going! ♡','day-encourage');picnic.append(encouragement);
+ const goalCard=el('section',null,'day-paper day-goals');goalCard.append(el('h2','Today’s Goals 🎯','day-ribbon'));
+ dailyGoalTemplates.forEach((label,i)=>goalCard.append(checkRow(label,goals[i],v=>goals[i]=v,'day-goal-check')));
+ const progress=el('section',null,'day-paper day-progress');const count=dailyGoalTemplates.filter((_,i)=>goals[i]).length;
+ const progressTop=el('div',null,'day-progress-top');progressTop.append(el('h2','My Progress 🌱','day-ribbon'),el('strong',count+' / 3'));const meter=el('progress');meter.max=3;meter.value=count;meter.setAttribute('aria-label','Daily goals completed');const routineCount=Object.keys(routineTemplates).reduce((n,p)=>n+routineTemplates[p].filter((_,i)=>daily[p]?.[i]).length,0);
+ const todaysTasks=list('Tasks').filter(t=>!t.dayKey||t.dayKey===today);
+ const taskCount=todaysTasks.filter(t=>t.done).length;
+ progress.append(progressTop,meter,el('p',count===3?'You did it! ♡':'Every little step counts.'),el('p',routineCount+' / 12 routine steps · '+taskCount+' / '+todaysTasks.length+' tasks','day-progress-detail'));
+ const dueHabits=habitDueList(today);if(dueHabits.length){const h=btn('🌱 Habits '+dueHabits.filter(h=>habitChecked(h,today)).length+' / '+dueHabits.length+' ›',()=>go('Habits'),'day-habits-link');progress.append(h)}
+ const plansToday=list('Planner').filter(p=>p.planDate===today);if(plansToday.length)progress.append(btn('📝 Planner '+plansToday.filter(p=>p.done).length+' / '+plansToday.length+' ›',()=>{plannerDate=today;go('Planner')},'day-habits-link day-planner-link'));
+ const schedulesToday=scheduleDue(today);if(schedulesToday.length)progress.append(btn('🗓️ Schedules '+schedulesToday.filter(s=>scheduleChecked(s,today)).length+' / '+schedulesToday.length+' ›',()=>go('Schedules'),'day-habits-link day-schedules-link'));
+ const fs=focusStats(today);if(fs.count||focusState().status!=='idle')progress.append(btn('⏳ Focus '+fs.minutes+' min ›',()=>go('Focus'),'day-habits-link day-focus-link'));
+ const debtReminders=debtReminderGroups(today),debtCount=debtReminders.overdue.length+debtReminders.today.length+debtReminders.soon.length;if(debtCount)progress.append(btn('🧾 Debt payments · '+debtCount+' due soon or overdue ›',()=>go('Debt Tracker'),'day-habits-link day-debt-link'));
+ const w=wellnessDay(today),wm=wellnessMood(today);progress.append(btn('🌿 Wellness · '+(wm||w.energy||'Check in')+' ›',()=>go('Wellness'),'day-habits-link day-wellness-link'));
+ const personalGoals=list('Goals');if(personalGoals.length)goalCard.append(btn('🎯 My goals '+personalGoals.filter(g=>g.done).length+' / '+personalGoals.length+' ›',()=>go('Goals'),'day-habits-link day-personal-goals'));
+ layout.append(goalCard,progress);
+ const attendance=el('section',null,'day-attendance');attendance.setAttribute('aria-label','Daily check-in');attendance.append(el('h2','Daily check-in','day-checkin-label'));
+ db.attendance=db.attendance||{};const key=dateKey();const rec=db.attendance[key]||{};
+ const row=el('div',null,'attendance-row');
+ const timeIn=btn(rec.in?'Time In · '+rec.in:'Time In',()=>{if(rec.in)return;if(dateKey()!==key){render();return}dayCommit(()=>{const n=new Date();db.attendance[key]={in:n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}),inAt:n.toISOString()}},'Checked in. Have a lovely day!')},'primary');timeIn.disabled=Boolean(rec.in);
+ const timeOut=btn(rec.out?'Time Out · '+rec.out:'Time Out',()=>{if(!rec.in||rec.out)return;if(dateKey()!==key){render();return}dayCommit(()=>{const n=new Date();rec.out=n.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});rec.outAt=n.toISOString()},'Checked out. Well done today!')});timeOut.disabled=!rec.in||Boolean(rec.out);
+ const history=btn('History',()=>{dayHistoryOpen=!dayHistoryOpen;render()},'day-attendance-history');history.setAttribute('aria-expanded',String(dayHistoryOpen));
+ row.append(timeIn,timeOut,history);attendance.append(row);routine.append(attendance);
+ if(dayHistoryOpen){
+  const panel=el('div',null,'day-checkin-history');panel.append(el('strong','Recent check-ins'));
+  for(const [d,entry] of Object.entries(db.attendance).sort(([a],[b])=>b.localeCompare(a)).slice(0,7)){
+   const line=el('div',null,'day-history-line');let hours='';if(entry.inAt&&entry.outAt){const mins=Math.max(0,Math.round((Date.parse(entry.outAt)-Date.parse(entry.inAt))/60000));hours=' · '+Math.floor(mins/60)+'h '+mins%60+'m'}
+   line.append(el('span',d),el('span',(entry.in||'—')+' – '+(entry.out||'—')+hours));panel.append(line)
+  }
+  if(!Object.keys(db.attendance).length)panel.append(el('p','No records yet.'));
+  routine.append(panel)
+ }
+ if(dayMessage){const feedback=el('p',dayMessage,'day-feedback');feedback.setAttribute('role','status');routine.append(feedback)}
+ const toolsLink=btn('My Everyday Tools  ›',()=>go('Everyday Tools'),'day-wood day-tools-link');
+ scene.append(layout,toolsLink,picnic);dashboard.append(scene);root.append(dashboard);
+}
+function renderEverydayTools(m){
+ document.body.dataset.dayPhase=dayPhase||m;
+ const dashboard=el('section',null,'day-dashboard tools-dashboard'),scene=el('div',null,'day-scene tools-garden');
+ const top=el('div',null,'tools-header');
+ top.append(btn('‹ My Day',()=>go('My Day'),'day-wood tools-back'),el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));
+ scene.append(top,el('h1','My Everyday Tools','day-wood day-title tools-title'));
+ const grid=el('div',null,'tools-page-grid');
+ const iconMap={Tasks:'✓',Habits:'🌱',Goals:'🎯',Planner:'📝',Calendar:'📅',Schedules:'🗓️',Focus:'⏳',Finance:'💰',Savings:'🐷','Debt Tracker':'🧾',Wellness:'🌿'};
+ for(const p of groups['My Day']){
+  const tile=btn('',()=>go(p),'tools-tile day-paper');
+  const icon=el('span',iconMap[p]||'✿','tools-tile-icon');icon.setAttribute('aria-hidden','true');
+  tile.append(icon,el('span',p,'tools-tile-label'));tile.setAttribute('aria-label',p);grid.append(tile);
+ }
+ scene.append(grid);
+ const art=el('div',null,'tools-garden-art');const picture=el('picture'),still=el('source');still.media='(prefers-reduced-motion: reduce)';still.srcset='assets/characters/my-day-picnic-still.png';
+ const img=el('img');img.src='assets/characters/my-day-picnic.webp';img.alt='Bubu and Dudu enjoying a garden picnic';img.onerror=()=>{img.onerror=null;img.src=still.srcset};picture.append(still,img);art.append(picture);scene.append(art);
+ dashboard.append(scene);$('content').append(dashboard);
+}
+let settingsFromDay=false;
+const toolVisuals={
+ Tasks:{cell:0,alt:'Bubu and Dudu checking a task list',label:'Tasks completed'},
+ Habits:{cell:1,alt:'Bubu and Dudu watering a seedling',label:'Today’s habits'},
+ Goals:{cell:2,alt:'Bubu and Dudu celebrating with a trophy',label:'Goals achieved'},
+ Planner:{cell:3,alt:'Bubu and Dudu writing in a planner',label:'Today’s agenda'},
+ Calendar:{cell:4,alt:'Bubu and Dudu checking a calendar',label:'Today’s personal events'},
+ Schedules:{cell:5,alt:'Bubu and Dudu planning their time',label:'Activities completed'},
+ Focus:{cell:6,alt:'Bubu and Dudu quietly studying with an hourglass',label:'Today’s focus sessions'},
+ Finance:{cell:7,alt:'Bubu and Dudu sorting coins and tracking expenses',label:'Recorded net (all time)'},
+ Savings:{cell:8,alt:'Bubu and Dudu saving coins in a piggy bank',label:'Total saved'},
+ 'Debt Tracker':{cell:9,alt:'Bubu and Dudu organizing bills and receipts',label:'Total listed balance'},
+ Wellness:{cell:10,alt:'Bubu and Dudu stretching with a water bottle',label:'Daily wellness'}
+};
+// Actual pose-frame WebP loops. The original illustration is the still fallback.
+let toolMotionPaused=false;
+const toolLoopNames={Tasks:'tasks',Habits:'habits',Goals:'goals',Planner:'planner',Calendar:'calendar',Schedules:'schedules',Focus:'focus',Finance:'finance',Savings:'savings','Debt Tracker':'debt-tracker',Wellness:'wellness'};
+function addToolMotion(art,p){
+ const name=toolLoopNames[p];
+ const loop=el('img');loop.className='feature-tool-loop';loop.alt='';loop.setAttribute('aria-hidden','true');
+ art.dataset.motionPaused=String(toolMotionPaused);
+ const prefersStill=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const src='assets/tool-loops/'+name+'.webp';
+ loop.onerror=()=>{art.dataset.motionUnavailable='true'};
+ if(!prefersStill&&!toolMotionPaused)loop.src=src;
+ art.append(loop);
+ const toggle=btn(toolMotionPaused?'▶':'Ⅱ',()=>{
+  toolMotionPaused=!toolMotionPaused;
+  art.dataset.motionPaused=String(toolMotionPaused);
+  if(!toolMotionPaused&&!prefersStill){art.dataset.motionUnavailable='false';loop.src=src;}
+  toggle.textContent=toolMotionPaused?'▶':'Ⅱ';
+  toggle.setAttribute('aria-label',toolMotionPaused?'Play illustration animation':'Pause illustration animation');
+  toggle.setAttribute('aria-pressed',String(toolMotionPaused));
+ },'feature-motion-toggle');
+ toggle.setAttribute('aria-label',toolMotionPaused?'Play illustration animation':'Pause illustration animation');
+ toggle.setAttribute('aria-pressed',String(toolMotionPaused));
+ return toggle;
+}
+// V2.9.5: one shared task collection, used by My Day, reminders and garden.
+let taskFilter='All',taskEdit=null,taskDraft=null,taskMessage='',taskBack='My Day';
+const taskPriorities=['Low','Normal','High'];
+function setTaskDone(item,done){
+ item.done=Boolean(done);
+ if(done){item.completedAt=new Date().toISOString()}else delete item.completedAt;
+}
+function taskCommit(action,message){
+ const prev=JSON.stringify(db);
+ try{gardenSyncRewards();const before=gardenState().earned;action();gardenSyncRewards();const gained=gardenState().earned-before;save();taskMessage=gained?'🌱 '+gained+' seed earned! '+message:message}
+ catch{db=JSON.parse(prev);taskEdit=null;taskMessage='Unable to save. Your previous data was kept.';render();return false}
+ render();return true
+}
+function taskMatches(t,filter,today){
+ if(filter==='Today')return !t.dayKey||t.dayKey===today;
+ if(filter==='Upcoming')return !t.done&&t.dayKey>today;
+ if(filter==='Overdue')return !t.done&&Boolean(t.dayKey)&&t.dayKey<today;
+ if(filter==='Completed')return Boolean(t.done);
+ return true
+}
+function taskSort(a,b){
+ const priority=t=>taskPriorities.indexOf(t.priority||'Normal');
+ return Number(Boolean(a.done))-Number(Boolean(b.done))||
+ (a.dayKey||'9999-12-31').localeCompare(b.dayKey||'9999-12-31')||priority(b)-priority(a)
+}
+function renderTasks(){
+ const today=dateKey(), items=list('Tasks');
+ const formCard=card(taskEdit?'Edit task':'Add a task',true),form=el('form',null,'task-form');
+ if(!taskDraft)taskDraft={name:taskEdit?.values?.[0]||'',date:taskEdit?taskEdit.dayKey||'':today,period:taskEdit?.period||'Anytime',priority:taskPriorities.includes(taskEdit?.priority)?taskEdit.priority:'Normal',notes:taskEdit?.notes||''};
+ function field(label,key,type,choices){
+  const wrap=el('label',null,'task-field task-field-'+key);wrap.append(el('span',label));
+  const input=el(choices?'select':type==='textarea'?'textarea':'input');
+  if(choices)for(const c of choices)input.append(el('option',c));else if(type!=='textarea')input.type=type;
+  input.value=taskDraft[key];input.setAttribute('aria-label',label);
+  input.oninput=input.onchange=()=>{taskDraft[key]=input.value};
+  wrap.append(input);form.append(wrap);return input;
+ }
+ const name=field('Task name','name','text');name.required=true;name.maxLength=100;name.placeholder='What would you like to do?';
+ const due=field('Due date (optional)','date','date');
+ const period=field('Routine','period','select',['Anytime','Morning','Afternoon','Evening']);
+ const priority=field('Priority','priority','select',taskPriorities);
+ const notes=field('Notes (optional)','notes','textarea');notes.maxLength=600;notes.rows=2;
+ const actions=el('div',null,'task-form-actions'),submit=el('button',taskEdit?'Save changes':'Add task','primary');submit.type='submit';actions.append(submit);
+ if(taskEdit){const cancel=btn('Cancel',()=>{taskEdit=null;taskDraft=null;taskMessage='';render()});cancel.type='button';actions.append(cancel)}
+ form.append(actions);
+ form.onsubmit=e=>{
+  e.preventDefault();taskDraft={name:name.value,date:due.value,period:period.value,priority:priority.value,notes:notes.value};const title=name.value.trim().slice(0,100);if(!title){taskMessage='Please enter a task name.';render();return}
+  const date=due.value,phase=period.value;
+  if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)){taskMessage='Enter a valid date.';render();return}
+  if(!date&&phase!=='Anytime'){taskMessage='Choose a due date for a specific routine, or choose Anytime.';render();return}
+  const editing=taskEdit,values={dayKey:date||'',period:phase==='Anytime'?'':phase,priority:taskPriorities.includes(priority.value)?priority.value:'Normal',notes:notes.value.trim().slice(0,600)};
+  taskEdit=null;taskDraft=null;taskFilter='All';
+  taskCommit(()=>{if(editing){editing.values[0]=title;Object.assign(editing,values)}else items.push({values:[title],done:false,createdAt:new Date().toISOString(),...values})},editing?'Task updated.':'Task added.');
+ };
+ formCard.append(form);
+ if(taskMessage){const msg=el('p',taskMessage,'task-status');msg.setAttribute('role','status');formCard.append(msg)}
+ const panel=card('My tasks',true),filters=el('div',null,'task-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filter tasks');
+ for(const f of ['All','Today','Upcoming','Overdue','Completed']){
+  const count=items.filter(t=>taskMatches(t,f,today)).length;
+  const b=btn(f+' ('+count+')',()=>{taskFilter=f;render()},'task-filter');b.setAttribute('aria-label','Filter '+f);b.setAttribute('aria-pressed',String(f===taskFilter));filters.append(b)
+ }
+ panel.append(filters);
+ const visible=items.filter(t=>taskMatches(t,taskFilter,today)).sort(taskSort);
+ if(!visible.length)panel.append(el('p',taskFilter==='All'?'No tasks yet. Add a little step above.':'No '+taskFilter.toLowerCase()+' tasks.','task-empty'));
+ for(const item of visible){
+  const row=el('article',null,'task-list-row'),main=el('div',null,'task-row-main'),check=el('input');check.type='checkbox';check.checked=Boolean(item.done);check.setAttribute('aria-label','Complete '+item.values[0]);
+  check.onchange=()=>taskCommit(()=>setTaskDone(item,check.checked),check.checked?'Task completed! ♡':'Task reopened.');
+  const copy=el('div',null,'task-row-copy'),title=el('strong',item.values[0],item.done?'task-done':'');copy.append(title);
+  const meta=el('div',null,'task-meta');meta.append(el('span',item.dayKey?(item.dayKey===today?'Today':item.dayKey):'No due date'),el('span',item.period||'Anytime'));if(item.planTime)meta.append(el('span',item.planTime));
+  const pri=taskPriorities.includes(item.priority)?item.priority:'Normal';meta.append(el('span',pri+' priority','task-priority task-priority-'+pri.toLowerCase()));
+  if(!item.done&&item.dayKey&&item.dayKey<today)meta.append(el('span','Overdue','task-overdue'));
+  copy.append(meta);if(item.notes)copy.append(el('p',item.notes,'task-note'));
+  if(item.done&&item.completedAt){const d=new Date(item.completedAt);if(!isNaN(d))copy.append(el('small','Completed '+d.toLocaleDateString(),'task-completed-date'))}
+  main.append(check,copy);row.append(main);
+  const buttons=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{taskEdit=item;taskDraft=null;taskMessage='';render();window.scrollTo(0,0)}),remove=btn('Delete',()=>{if(!confirm('Delete this task?'))return;if(taskEdit===item){taskEdit=null;taskDraft=null}taskCommit(()=>{db.Tasks=db.Tasks.filter(t=>t!==item)},'Task deleted.')});
+  edit.setAttribute('aria-label','Edit '+item.values[0]);remove.setAttribute('aria-label','Delete '+item.values[0]);buttons.append(edit,remove);row.append(buttons);panel.append(row);
+ }
+}
+// V2.9.6: date-based habit history. Legacy done flags retain past rewards.
+let habitEdit=null,habitDraft=null,habitMessage='',habitView='Active',habitBack='My Day';
+const habitDays=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const allHabitDays=[0,1,2,3,4,5,6];
+function habitShift(key,n){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+n);return dateKey(d)}
+function habitWeekday(key){return new Date(key+'T12:00:00').getDay()}
+function habitSchedule(h,key){
+ if(!Array.isArray(h.schedules)||!h.schedules.length)return allHabitDays;
+ let current=null;for(const schedule of h.schedules){if(schedule.from<=key&&(!current||schedule.from>=current.from))current=schedule}
+ return current?.days||[]
+}
+function habitScheduled(h,key){return key>=(h.habitStart||dateKey())&&!(h.pauses||[]).some(p=>p.from<=key&&(!p.until||key<p.until))&&habitSchedule(h,key).includes(habitWeekday(key))}
+function habitChecked(h,key){return h.history?.[key]===true}
+function habitDueList(key){return (Array.isArray(db.Habits)?db.Habits:[]).filter(h=>!h.archived&&habitScheduled(h,key))}
+function habitStreak(h,key){
+ let streak=0,day=key,limit=36600;
+ // Today is not treated as a missed occurrence before it ends.
+ if(habitScheduled(h,day)&&!habitChecked(h,day))day=habitShift(day,-1);
+ const first=h.habitStart||Object.keys(h.history||{}).sort()[0]||key;
+ while(day>=first&&limit--){if(habitChecked(h,day))streak++;else if(habitScheduled(h,day))break;day=habitShift(day,-1)}
+ return streak
+}
+function habitWeek(h,today){
+ const days=Array.from({length:7},(_,i)=>habitShift(today,i-6));
+ const scheduled=days.filter(d=>habitScheduled(h,d)||habitChecked(h,d)),complete=scheduled.filter(d=>habitChecked(h,d)).length;
+ return {days,scheduled:scheduled.length,complete}
+}
+function habitCommit(action,message){
+ const prev=JSON.stringify(db);
+ try{gardenSyncRewards();const before=gardenState().earned;action();gardenSyncRewards();const gained=gardenState().earned-before;save();habitMessage=gained?'🌱 '+gained+' seed earned! '+message:message}
+ catch{db=JSON.parse(prev);habitEdit=null;habitDraft=null;habitMessage='Unable to save. Your previous data was kept.';render();return false}
+ render();return true
+}
+function renderHabits(){
+ const today=dateKey(),items=list('Habits'),formCard=card(habitEdit?'Edit habit':'Add a habit',true),form=el('form',null,'habit-form');
+ if(!habitDraft)habitDraft={name:habitEdit?.values?.[0]||'',days:habitEdit?[...habitSchedule(habitEdit,today)]:[...allHabitDays],notes:habitEdit?.notes||''};
+ const name=el('input');name.type='text';name.required=true;name.maxLength=100;name.value=habitDraft.name;name.placeholder='e.g. Read for 10 minutes';name.setAttribute('aria-label','Habit name');name.oninput=()=>habitDraft.name=name.value;
+ const nameLabel=el('label',null,'task-field');nameLabel.append(el('span','Habit name'),name);form.append(nameLabel);
+ const schedule=el('div',null,'habit-schedule');schedule.append(el('strong','Repeat on'));const days=el('div',null,'habit-days');days.setAttribute('role','group');days.setAttribute('aria-label','Repeat days');
+ const controls=[];
+ habitDays.forEach((label,i)=>{const b=btn(label,()=>{habitDraft.name=name.value;habitDraft.days=habitDraft.days.includes(i)?habitDraft.days.filter(d=>d!==i):[...habitDraft.days,i];b.setAttribute('aria-pressed',String(habitDraft.days.includes(i)))},'habit-day');b.type='button';b.setAttribute('aria-label','Repeat '+label);b.setAttribute('aria-pressed',String(habitDraft.days.includes(i)));controls.push(b);days.append(b)});
+ const presets=el('div',null,'habit-presets');
+ for(const [label,values] of [['Every day',allHabitDays],['Weekdays',[1,2,3,4,5]],['Weekends',[0,6]]]){const b=btn(label,()=>{habitDraft.days=[...values];controls.forEach((x,i)=>x.setAttribute('aria-pressed',String(values.includes(i))))});b.type='button';presets.append(b)}
+ schedule.append(presets,days);form.append(schedule);
+ const notes=el('textarea');notes.value=habitDraft.notes;notes.maxLength=500;notes.rows=2;notes.setAttribute('aria-label','Habit notes');notes.placeholder='Optional reminder or motivation';notes.oninput=()=>habitDraft.notes=notes.value;
+ const notesLabel=el('label',null,'task-field');notesLabel.append(el('span','Notes (optional)'),notes);form.append(notesLabel);
+ const actions=el('div',null,'task-form-actions'),submit=el('button',habitEdit?'Save changes':'Add habit','primary');submit.type='submit';actions.append(submit);
+ if(habitEdit){const cancel=btn('Cancel',()=>{habitEdit=null;habitDraft=null;habitMessage='';render()});cancel.type='button';actions.append(cancel)}form.append(actions);
+ form.onsubmit=e=>{
+  e.preventDefault();habitDraft.name=name.value;habitDraft.notes=notes.value;
+  const title=name.value.trim().slice(0,100),selected=[...habitDraft.days].sort((a,b)=>a-b);
+  if(!title||!selected.length){habitMessage='Enter a habit name and choose at least one repeat day.';render();return}
+  const editing=habitEdit;habitEdit=null;habitDraft=null;habitView='Active';
+  habitCommit(()=>{if(editing){
+   const prior=habitSchedule(editing,today);editing.values[0]=title;editing.notes=notes.value.trim().slice(0,500);
+   if(!editing.habitStart)editing.habitStart=today;
+   if(!Array.isArray(editing.schedules))editing.schedules=[{from:editing.habitStart,days:[...prior]}];
+   if(JSON.stringify([...prior].sort((a,b)=>a-b))!==JSON.stringify(selected)){editing.schedules=editing.schedules.filter(x=>x.from!==today);editing.schedules.push({from:today,days:selected})}
+  }else items.push({values:[title],done:false,habitStart:today,schedules:[{from:today,days:selected}],history:{},notes:notes.value.trim().slice(0,500)})},editing?'Habit updated.':'Habit added.');
+ };
+ formCard.append(form);
+ if(habitMessage){const status=el('p',habitMessage,'task-status');status.setAttribute('role','status');formCard.append(status)}
+ const panel=card('My habits',true),filters=el('div',null,'task-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Habit view');
+ for(const f of ['Active','Archived']){const b=btn(f+' ('+items.filter(h=>Boolean(h.archived)===(f==='Archived')).length+')',()=>{habitView=f;render()},'task-filter');b.setAttribute('aria-label','Show '+f+' habits');b.setAttribute('aria-pressed',String(habitView===f));filters.append(b)}
+ panel.append(filters);
+ const visible=items.filter(h=>Boolean(h.archived)===(habitView==='Archived'));
+ if(!visible.length)panel.append(el('p',habitView==='Archived'?'No archived habits.':'No habits yet. Start with a little step.','task-empty'));
+ for(const h of visible){
+  const row=el('article',null,'habit-card'),head=el('div',null,'habit-head'),copy=el('div',null,'habit-copy');copy.append(el('strong',h.values[0]),el('small',habitSchedule(h,today).map(d=>habitDays[d]).join(' · ')));
+  if(h.notes)copy.append(el('p',h.notes,'task-note'));
+  head.append(copy);
+  if(!h.archived){
+   const checked=habitChecked(h,today),due=habitScheduled(h,today);
+   const toggle=btn(checked?'✓ Done':due?'Mark done':'Rest day',()=>{if(dateKey()!==today){render();return}if(!due&&!checked)return;habitCommit(()=>{if(!h.habitStart)h.habitStart=today;if(!h.history)h.history={};if(checked)delete h.history[today];else h.history[today]=true},checked?'Today’s check-off removed.':'Habit completed! ♡')},checked?'habit-done':'primary');
+   toggle.disabled=!due&&!checked;toggle.setAttribute('aria-label',(checked?'Undo today: ':'Complete today: ')+h.values[0]);toggle.setAttribute('aria-pressed',String(checked));head.append(toggle)
+  }
+  row.append(head);
+  const week=habitWeek(h,today),stats=el('div',null,'habit-stats');stats.append(el('span','🔥 '+habitStreak(h,today)+' streak'),el('span','Last 7 days: '+week.complete+' / '+week.scheduled));row.append(stats);
+  const history=el('div',null,'habit-week');history.setAttribute('aria-label','Last seven days');
+  for(const d of week.days){const checked=habitChecked(h,d),due=habitScheduled(h,d),status=checked?'Completed':due?(d===today?'Not yet':'Missed'):'Rest day';const cell=el('div',null,'habit-week-cell '+(checked?'habit-done':due?'habit-due':'habit-rest'));cell.append(el('small',habitDays[habitWeekday(d)]),el('span',checked?'✓':due?'○':'–'));cell.setAttribute('aria-label',d+': '+status);cell.title=d+': '+status;history.append(cell)}
+  row.append(history);
+  const buttons=el('div',null,'task-row-actions');
+  if(!h.archived){const edit=btn('Edit',()=>{habitEdit=h;habitDraft=null;habitMessage='';render();window.scrollTo(0,0)});edit.setAttribute('aria-label','Edit '+h.values[0]);buttons.append(edit)}
+  const archive=btn(h.archived?'Restore':'Archive',()=>habitCommit(()=>{if(!h.habitStart)h.habitStart=today;
+   h.pauses=Array.isArray(h.pauses)?h.pauses:[];
+   if(h.archived){const last=h.pauses[h.pauses.length-1];if(last&&!last.until)last.until=today;h.archived=false}else{h.pauses.push({from:today});h.archived=true}
+   habitView=h.archived?'Archived':'Active'},h.archived?'Habit restored.':'Habit archived. History retained.'));archive.setAttribute('aria-label',(h.archived?'Restore ':'Archive ')+h.values[0]);buttons.append(archive);
+  if(h.archived){const remove=btn('Delete',()=>{if(confirm('Permanently delete this habit and its history? Earned seeds will be kept.'))habitCommit(()=>{db.Habits=db.Habits.filter(x=>x!==h)},'Habit deleted.')});remove.setAttribute('aria-label','Delete '+h.values[0]);buttons.append(remove)}
+  row.append(buttons);panel.append(row);
+ }
+}
+// V2.9.7: personal goals separate from the three daily goal checkboxes.
+let goalEdit=null,goalDraft=null,goalMilestoneEdit=null,goalMessage='',goalFilter='All',goalBack='My Day';
+const goalTerms=['Short-term','Long-term'];
+function goalMilestones(g){return Array.isArray(g.milestones)?g.milestones:[]}
+function goalCanAchieve(g){return goalMilestones(g).every(m=>m.done===true)}
+function setGoalDone(g,done){g.done=Boolean(done);if(done)g.achievedAt=new Date().toISOString();else delete g.achievedAt}
+function goalMatches(g,filter,today){
+ if(filter==='Active')return !g.done;
+ if(filter==='Achieved')return Boolean(g.done);
+ if(filter==='Overdue')return !g.done&&g.targetDate&&g.targetDate<today;
+ if(filter==='Short-term'||filter==='Long-term')return (g.term||'Short-term')===filter;
+ return true
+}
+function goalCommit(action,message){
+ const prev=JSON.stringify(db);
+ try{gardenSyncRewards();const before=gardenState().earned;action();gardenSyncRewards();const gained=gardenState().earned-before;save();goalMessage=gained?'🌱 '+gained+' seed earned! '+message:message}
+ catch{db=JSON.parse(prev);goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='Unable to save. Your previous data was kept.';render();return false}
+ render();return true
+}
+function renderGoals(){
+ const today=dateKey(),items=list('Goals'),formCard=card(goalEdit?'Edit goal':'Add a goal',true),form=el('form',null,'goal-form');
+ if(!goalDraft)goalDraft={name:goalEdit?.values?.[0]||'',term:goalEdit?.term||'Short-term',date:goalEdit?.targetDate||'',notes:goalEdit?.notes||''};
+ function field(label,k,type,opts){
+  const wrap=el('label',null,'task-field goal-field-'+k);wrap.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');
+  if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;
+  input.value=goalDraft[k];input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>goalDraft[k]=input.value;wrap.append(input);form.append(wrap);return input;
+ }
+ const name=field('Goal name','name','text');name.required=true;name.maxLength=100;name.placeholder='What would you like to achieve?';
+ const term=field('Goal type','term','select',goalTerms),date=field('Target date (optional)','date','date'),notes=field('Motivation or notes (optional)','notes','textarea');notes.maxLength=600;notes.rows=2;
+ const actions=el('div',null,'task-form-actions'),submit=el('button',goalEdit?'Save changes':'Add goal','primary');submit.type='submit';actions.append(submit);
+ if(goalEdit){const cancel=btn('Cancel',()=>{goalEdit=null;goalDraft=null;goalMessage='';render()});cancel.type='button';actions.append(cancel)}form.append(actions);
+ form.onsubmit=e=>{
+  e.preventDefault();goalDraft={name:name.value,term:term.value,date:date.value,notes:notes.value};
+  const title=name.value.trim().slice(0,100);if(!title){goalMessage='Enter a goal name.';render();return}
+  if(date.value&&!/^\d{4}-\d{2}-\d{2}$/.test(date.value)){goalMessage='Enter a valid target date.';render();return}
+  const fields={term:goalTerms.includes(term.value)?term.value:'Short-term',targetDate:date.value,notes:notes.value.trim().slice(0,600)};
+  const editing=goalEdit;goalEdit=null;goalDraft=null;goalFilter='All';
+  goalCommit(()=>{if(editing){editing.values[0]=title;Object.assign(editing,fields)}else items.push({values:[title],done:false,createdAt:new Date().toISOString(),milestones:[],...fields})},editing?'Goal updated.':'Goal added. Add milestones below if you like.');
+ };
+ formCard.append(form);
+ if(goalMessage){const msg=el('p',goalMessage,'task-status');msg.setAttribute('role','status');formCard.append(msg)}
+ const panel=card('My goals',true),filters=el('div',null,'task-filters');filters.setAttribute('role','group');filters.setAttribute('aria-label','Filter goals');
+ for(const f of ['All','Active','Achieved','Overdue','Short-term','Long-term']){const b=btn(f+' ('+items.filter(g=>goalMatches(g,f,today)).length+')',()=>{goalFilter=f;goalMilestoneEdit=null;render()},'task-filter');b.setAttribute('aria-label','Filter '+f+' goals');b.setAttribute('aria-pressed',String(f===goalFilter));filters.append(b)}
+ panel.append(filters);
+ const visible=items.filter(g=>goalMatches(g,goalFilter,today)).sort((a,b)=>Number(Boolean(a.done))-Number(Boolean(b.done))||(a.targetDate||'9999-12-31').localeCompare(b.targetDate||'9999-12-31'));
+ if(!visible.length)panel.append(el('p',goalFilter==='All'?'No goals yet. Start with something meaningful.':'No matching goals.','task-empty'));
+ for(const g of visible){
+  const row=el('article',null,'goal-card'),head=el('div',null,'goal-head'),copy=el('div',null,'goal-copy');copy.append(el('strong',g.values[0]));
+  const meta=el('div',null,'task-meta');meta.append(el('span',g.term||'Short-term'),el('span',g.targetDate?g.targetDate===today?'Due today':'Target: '+g.targetDate:'No target date'));
+  if(!g.done&&g.targetDate&&g.targetDate<today)meta.append(el('span','Overdue','task-overdue'));if(g.done)meta.append(el('span','🏆 Achieved','goal-achieved-badge'));copy.append(meta);
+  if(g.notes)copy.append(el('p',g.notes,'task-note'));head.append(copy);row.append(head);
+  const steps=goalMilestones(g),n=steps.filter(x=>x.done).length,percentage=steps.length?Math.round(n/steps.length*100):g.done?100:0;
+  const progress=el('div',null,'goal-meter'),caption=el('div',null,'goal-meter-label');caption.append(el('span',steps.length?n+' / '+steps.length+' milestones':'Goal progress'),el('strong',percentage+'%'));
+  const meter=el('progress');meter.max=100;meter.value=percentage;meter.setAttribute('aria-label','Progress for '+g.values[0]);progress.append(caption,meter);row.append(progress);
+  if(steps.length){
+   const listBox=el('div',null,'goal-milestones');
+   for(const step of steps){
+    const line=el('div',null,'goal-milestone'),label=el('label'),check=el('input');check.type='checkbox';check.checked=Boolean(step.done);check.setAttribute('aria-label','Complete milestone '+step.title);
+    check.onchange=()=>goalCommit(()=>{step.done=check.checked;if(!step.done&&g.done)setGoalDone(g,false)},check.checked?'Milestone completed!':'Milestone reopened.');
+    label.append(check,el('span',step.title,step.done?'task-done':''));line.append(label);
+    const edit=btn('✎',()=>{goalMilestoneEdit={goal:g,step};render()},'goal-mini');edit.setAttribute('aria-label','Edit milestone '+step.title);
+    const remove=btn('×',()=>{if(!confirm('Delete this milestone?'))return;goalMilestoneEdit=null;goalCommit(()=>{g.milestones=steps.filter(x=>x!==step)},'Milestone deleted.')},'goal-mini');remove.setAttribute('aria-label','Delete milestone '+step.title);line.append(edit,remove);listBox.append(line)
+   }
+   row.append(listBox)
+  }
+  const msForm=el('form',null,'goal-milestone-form'),msInput=el('input');msInput.type='text';msInput.required=true;msInput.maxLength=100;
+  const active=goalMilestoneEdit?.goal===g?goalMilestoneEdit.step:null;msInput.value=active?.title||'';msInput.placeholder=active?'Edit milestone…':'Add a milestone…';msInput.setAttribute('aria-label','Milestone for '+g.values[0]);const plus=el('button',active?'Save':'+');plus.type='submit';plus.setAttribute('aria-label',active?'Save milestone':'Add milestone');msForm.append(msInput,plus);
+  if(active){const cancel=btn('Cancel',()=>{goalMilestoneEdit=null;render()});cancel.type='button';msForm.append(cancel)}
+  msForm.onsubmit=e=>{e.preventDefault();const title=msInput.value.trim().slice(0,100);if(!title)return;goalMilestoneEdit=null;goalCommit(()=>{if(active)active.title=title;else{if(!Array.isArray(g.milestones))g.milestones=[];g.milestones.push({title,done:false});if(g.done)setGoalDone(g,false)}},active?'Milestone updated.':'Milestone added.')};
+  row.append(msForm);
+  const buttons=el('div',null,'goal-actions'),achieve=btn(g.done?'Reopen goal':'🏆 Mark achieved',()=>{if(!g.done&&!goalCanAchieve(g))return;const done=!g.done;goalCommit(()=>setGoalDone(g,done),done?'Goal achieved! Celebrate your progress. ♡':'Goal reopened.')},g.done?'':'primary');
+  achieve.disabled=!g.done&&!goalCanAchieve(g);achieve.setAttribute('aria-label',(g.done?'Reopen ':'Achieve ')+g.values[0]);buttons.append(achieve);
+  if(!g.done&&!goalCanAchieve(g))row.append(el('p','Complete every milestone to mark the goal achieved.','goal-hint'));
+  const edit=btn('Edit',()=>{goalEdit=g;goalDraft=null;goalMessage='';render();window.scrollTo(0,0)});edit.setAttribute('aria-label','Edit '+g.values[0]);
+  const remove=btn('Delete',()=>{if(!confirm('Delete this goal and its milestones? Earned seeds will be kept.'))return;if(goalEdit===g){goalEdit=null;goalDraft=null}goalMilestoneEdit=null;goalCommit(()=>{db.Goals=db.Goals.filter(x=>x!==g)},'Goal deleted.')});remove.setAttribute('aria-label','Delete '+g.values[0]);buttons.append(edit,remove);row.append(buttons);
+  if(g.done&&g.achievedAt){const d=new Date(g.achievedAt);if(!isNaN(d))row.append(el('small','Achieved '+d.toLocaleDateString(),'task-completed-date'))}
+  panel.append(row)
+ }
+}
+// V2.9.8: dated planning and a unified agenda, without duplicating source records.
+let plannerDate='',plannerView='Day',plannerEdit=null,plannerDraft=null,plannerMessage='',plannerBack='My Day',calendarBack='My Day';
+const plannerPriorities=['Low','Normal','High'];
+function plannerDateLabel(key){return new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric'})}
+function plannerWeekStart(key){return habitShift(key,-((habitWeekday(key)+6)%7))}
+function plannerRows(key){
+ const plans=(Array.isArray(db.Planner)?db.Planner:[]).filter(p=>(p.planDate||'')===key).map(p=>({item:p,kind:'Plan',time:p.planTime||''}));
+ const tasks=(Array.isArray(db.Tasks)?db.Tasks:[]).filter(t=>(t.dayKey||'')===key).map(t=>({item:t,kind:'Task',time:t.planTime||''}));
+ const events=calendarEventsFor(key).map(e=>({item:e,kind:'Event',time:e.planTime||''}));
+ const schedules=scheduleDue(key).map(s=>({item:{...s,done:scheduleChecked(s,key)},kind:'Schedule',time:scheduleStart(s)}));
+ const debts=debtDueOn(key).map(d=>({item:d,kind:'Debt',time:''}));
+ const holidays=holidaysFor(key).map(h=>({item:{values:[h.name],holidayType:h.type},kind:'Holiday',time:''}));
+ return [...holidays,...plans,...tasks,...events,...schedules,...debts].sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')||Number(Boolean(a.item.done))-Number(Boolean(b.item.done))||plannerPriorities.indexOf(b.item.priority||'Normal')-plannerPriorities.indexOf(a.item.priority||'Normal'))
+}
+function plannerCommit(action,message){
+ const prev=JSON.stringify(db);
+ try{gardenSyncRewards();const before=gardenState().earned;action();gardenSyncRewards();const gained=gardenState().earned-before;save();plannerMessage=gained?'🌱 '+gained+' seed earned! '+message:message}
+ catch{db=JSON.parse(prev);plannerEdit=null;plannerDraft=null;plannerMessage='Unable to save. Your previous data was kept.';render();return false}
+ render();return true
+}
+function plannerSetDate(key){if(!key||!/^\d{4}-\d{2}-\d{2}$/.test(key))return;plannerDate=key;if(!plannerEdit&&!plannerDraft?.name)plannerDraft=null;render()}
+function renderPlanner(){
+ const today=dateKey();if(!plannerDate)plannerDate=today;
+ const formCard=card(plannerEdit?'Edit plan':'Add a plan',true),form=el('form',null,'planner-form');
+ if(!plannerDraft)plannerDraft={name:plannerEdit?.values?.[0]||'',date:plannerEdit?(plannerEdit.planDate||''):plannerDate,time:plannerEdit?.planTime||'',priority:plannerEdit?.priority||'Normal',notes:plannerEdit?.notes||''};
+ function field(label,k,type,opts){
+  const wrap=el('label',null,'task-field planner-field-'+k);wrap.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');
+  if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;
+  input.value=plannerDraft[k];input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>plannerDraft[k]=input.value;wrap.append(input);form.append(wrap);return input;
+ }
+ const name=field('Plan name','name','text');name.required=true;name.maxLength=100;name.placeholder='What are you planning?';
+ const date=field('Plan date (optional)','date','date'),time=field('Time (optional)','time','time'),priority=field('Priority','priority','select',plannerPriorities),notes=field('Plan notes (optional)','notes','textarea');notes.maxLength=600;notes.rows=2;
+ const actions=el('div',null,'task-form-actions'),submit=el('button',plannerEdit?'Save changes':'Add plan','primary');submit.type='submit';actions.append(submit);
+ if(plannerEdit){const cancel=btn('Cancel',()=>{plannerEdit=null;plannerDraft=null;plannerMessage='';render()});cancel.type='button';actions.append(cancel)}
+ form.append(actions);
+ function readPlan(){
+  plannerDraft={name:name.value,date:date.value,time:time.value,priority:priority.value,notes:notes.value};
+  const title=name.value.trim().slice(0,100),d=date.value,t=time.value;
+  if(!title){plannerMessage='Enter a plan name.';render();return null}
+  if(d&&!/^\d{4}-\d{2}-\d{2}$/.test(d)){plannerMessage='Enter a valid date.';render();return null}
+  if(t&&!d){plannerMessage='Choose a date before adding a time.';render();return null}
+  if(t&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(t)){plannerMessage='Enter a valid time.';render();return null}
+  return {title,planDate:d,planTime:t,priority:plannerPriorities.includes(priority.value)?priority.value:'Normal',notes:notes.value.trim().slice(0,600)}
+ }
+ form.onsubmit=e=>{
+  e.preventDefault();const data=readPlan();if(!data)return;const editing=plannerEdit;plannerEdit=null;plannerDraft=null;if(data.planDate)plannerDate=data.planDate;
+  plannerCommit(()=>{if(editing){editing.values[0]=data.title;Object.assign(editing,data);delete editing.title}else list('Planner').push({values:[data.title],done:false,planDate:data.planDate,planTime:data.planTime,priority:data.priority,notes:data.notes,createdAt:new Date().toISOString()})},editing?'Plan updated.':'Plan added.');
+ };
+ if(plannerEdit&&!plannerEdit.done){
+  const convert=el('div',null,'planner-convert');convert.append(el('p','Move this plan to another tool without duplicating it.'));
+  for(const to of ['Tasks','Calendar']){const b=btn(to==='Tasks'?'Move to Tasks':'Move to Calendar',()=>{
+   const data=readPlan();if(!data)return;if(to==='Calendar'&&!data.planDate){plannerMessage='Choose a date before moving to Calendar.';render();return}
+   if(!confirm('Move this plan to '+to+'? It will no longer be a standalone plan.'))return;
+   const editing=plannerEdit;plannerEdit=null;plannerDraft=null;if(data.planDate)plannerDate=data.planDate;
+   plannerCommit(()=>{if(to==='Tasks')list('Tasks').push({values:[data.title],done:false,dayKey:data.planDate,period:data.planTime?(+data.planTime.slice(0,2)<12?'Morning':+data.planTime.slice(0,2)<18?'Afternoon':'Evening'):'',planTime:data.planTime,priority:data.priority,notes:data.notes,createdAt:new Date().toISOString()});
+    else list('Calendar').push({values:[data.title,data.planDate],done:false,planTime:data.planTime,priority:data.priority,notes:data.notes});
+    db.Planner=db.Planner.filter(x=>x!==editing)},'Plan moved to '+to+'.');
+  });b.type='button';convert.append(b)}form.append(convert)
+ }
+ formCard.append(form);
+ if(plannerMessage){const msg=el('p',plannerMessage,'task-status');msg.setAttribute('role','status');formCard.append(msg)}
+ const agenda=card('My agenda',true),controls=el('div',null,'planner-controls'),views=el('div',null,'planner-views');
+ for(const view of ['Day','Week']){const b=btn(view,()=>{plannerView=view;render()},'task-filter');b.setAttribute('aria-label',view+' view');b.setAttribute('aria-pressed',String(view===plannerView));views.append(b)}
+ const jump=btn('Today',()=>plannerSetDate(today),'task-filter');views.append(jump);controls.append(views);
+ const nav=el('div',null,'planner-nav'),prev=btn('‹',()=>plannerSetDate(habitShift(plannerDate,plannerView==='Week'?-7:-1))),next=btn('›',()=>plannerSetDate(habitShift(plannerDate,plannerView==='Week'?7:1)));prev.setAttribute('aria-label','Previous '+plannerView.toLowerCase());next.setAttribute('aria-label','Next '+plannerView.toLowerCase());
+ const picker=el('input');picker.type='date';picker.value=plannerDate;picker.setAttribute('aria-label','Agenda date');picker.onchange=()=>plannerSetDate(picker.value);nav.append(prev,picker,next);controls.append(nav);agenda.append(controls);
+ const dates=plannerView==='Week'?Array.from({length:7},(_,i)=>habitShift(plannerWeekStart(plannerDate),i)):[plannerDate];
+ function renderGroup(key,rows){
+  const group=el('section',null,'planner-date-group'),heading=el('h3',key?(key===today?'Today · ':'')+plannerDateLabel(key):'Unscheduled');group.append(heading);
+  if(!rows.length)group.append(el('p','Nothing planned.','task-empty'));
+  for(const {item,kind,time} of rows){
+   const row=el('article',null,'planner-row'),main=el('div',null,'planner-row-main'),copy=el('div',null,'planner-copy');
+   if(kind==='Task'||kind==='Plan'){const check=el('input');check.type='checkbox';check.checked=Boolean(item.done);check.setAttribute('aria-label','Complete '+kind.toLowerCase()+' '+item.values[0]);
+    check.onchange=()=>plannerCommit(()=>{if(kind==='Task')setTaskDone(item,check.checked);else item.done=check.checked},check.checked?kind+' completed.':kind+' reopened.');main.append(check)}
+   copy.append(el('strong',item.values[0],item.done?'task-done':''));
+   const meta=el('div',null,'task-meta');meta.append(el('span',kind,'planner-kind planner-kind-'+kind.toLowerCase()));if(time)meta.append(el('span',time));if(kind==='Schedule')meta.append(el('span',scheduleRange(item)));if(kind==='Debt')meta.append(el('span','Payment due'));if(kind==='Holiday')meta.append(el('span',holidayTypes[item.holidayType]));if(kind==='Task'&&item.period)meta.append(el('span',item.period));if(item.priority)meta.append(el('span',item.priority+' priority','task-priority task-priority-'+item.priority.toLowerCase()));copy.append(meta);
+   if(item.notes)copy.append(el('p',item.notes,'task-note'));main.append(copy);row.append(main);
+   const buttons=el('div',null,'task-row-actions');
+   if(kind==='Plan'){const edit=btn('Edit',()=>{plannerEdit=item;plannerDraft=null;plannerMessage='';render();window.scrollTo(0,0)});edit.setAttribute('aria-label','Edit plan '+item.values[0]);const del=btn('Delete',()=>{if(!confirm('Delete this plan?'))return;if(plannerEdit===item){plannerEdit=null;plannerDraft=null}plannerCommit(()=>{db.Planner=db.Planner.filter(p=>p!==item)},'Plan deleted.')});del.setAttribute('aria-label','Delete plan '+item.values[0]);buttons.append(edit,del)}
+   else{const open=btn(kind==='Task'?'Open Tasks':kind==='Schedule'?'Open Schedules':kind==='Debt'?'Open Debt Tracker':'Open Calendar',()=>{if(kind==='Debt'){plannerDate=key;go('Debt Tracker')}else if(kind==='Schedule'){plannerDate=key;go('Schedules')}else{if(kind!=='Task')calendarDate=key;go(kind==='Task'?'Tasks':'Calendar')}});open.setAttribute('aria-label','Open '+kind.toLowerCase()+' '+item.values[0]);buttons.append(open)}
+   row.append(buttons);group.append(row)
+  }
+  agenda.append(group);
+ }
+ for(const key of dates)renderGroup(key,plannerRows(key));
+ const unscheduled=plannerRows('');if(unscheduled.length)renderGroup('',unscheduled);
+}
+// Philippine nationwide holidays: official annual proclamations, plus a provisional online fallback for other years.
+const phHolidayDates={
+ 2026:{regular:{'01-01':'New Year’s Day','03-20':'Eid al-Fitr','04-02':'Maundy Thursday','04-03':'Good Friday','04-09':'Araw ng Kagitingan','05-01':'Labor Day','05-27':'Eid al-Adha','06-12':'Independence Day','08-31':'National Heroes Day','11-30':'Bonifacio Day','12-25':'Christmas Day','12-30':'Rizal Day'},special:{'02-17':'Chinese New Year','04-04':'Black Saturday','08-21':'Ninoy Aquino Day','11-01':'All Saints’ Day','11-02':'All Souls’ Day','12-08':'Feast of the Immaculate Conception','12-24':'Christmas Eve','12-31':'Last Day of the Year'},working:{'02-25':'EDSA People Power Revolution Anniversary'}},
+ 2027:{regular:{'01-01':'New Year’s Day','03-25':'Maundy Thursday','03-26':'Good Friday','04-09':'Araw ng Kagitingan','05-01':'Labor Day','06-12':'Independence Day','08-30':'National Heroes Day','11-30':'Bonifacio Day','12-25':'Christmas Day','12-30':'Rizal Day'},special:{'02-06':'Chinese New Year','03-27':'Black Saturday','08-21':'Ninoy Aquino Day','11-01':'All Saints’ Day','11-02':'All Souls’ Day','12-08':'Feast of the Immaculate Conception','12-24':'Christmas Eve','12-31':'Last Day of the Year'},working:{'02-25':'EDSA People Power Revolution Anniversary'}}
+};
+const holidayTypes={regular:'Regular holiday',special:'Special non-working day',working:'Special working day',provisional:'Unverified holiday'};
+let calendarDate='',calendarEdit=null,calendarDraft=null,calendarMessage='',holidayCache={},holidayRequests={};
+try{holidayCache=JSON.parse(localStorage.getItem('alpha-ph-holiday-cache'))||{}}catch{}
+function validCalendarDate(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&!isNaN(new Date(key+'T12:00:00').getTime())&&dateKey(new Date(key+'T12:00:00'))===key}
+function phHolidays(year){
+ if(phHolidayDates[year])return Object.entries(phHolidayDates[year]).flatMap(([type,dates])=>Object.entries(dates).map(([day,name])=>({date:year+'-'+day,name,type}))).sort((a,b)=>a.date.localeCompare(b.date));
+ return Array.isArray(holidayCache[year]?.rows)?holidayCache[year].rows.filter(h=>validCalendarDate(h.date)&&h.date.startsWith(year+'-')&&typeof h.name==='string').map(h=>({...h,type:'provisional'})):[];
+}
+function holidaysFor(key){return key?phHolidays(+key.slice(0,4)).filter(h=>h.date===key):[]}
+function parseHolidayFeed(payload,year){
+ if(!Array.isArray(payload))throw Error('Invalid holiday response');
+ return payload.filter(h=>h&&validCalendarDate(h.date)&&h.date.startsWith(year+'-')&&h.nationalHoliday===true&&h.countryCode==='PH'&&!(Array.isArray(h.subdivisionCodes)&&h.subdivisionCodes.length)&&typeof (h.localName||h.name)==='string')
+ .map(h=>({date:h.date,name:(h.localName||h.name).trim().slice(0,160),type:'provisional'})).filter(h=>h.name)
+}
+async function syncHolidayYear(year,force=false){
+ if(phHolidayDates[year]||holidayRequests[year]==='loading')return;
+ if(!force&&(holidayRequests[year]||Date.now()-(holidayCache[year]?.saved||0)<86400000))return;
+ if(typeof fetch!=='function'){holidayRequests[year]='unavailable';return}
+ holidayRequests[year]='loading';
+ try{const response=await fetch('https://nagerholidays.com/api/v4/Holidays/PH/'+year,{cache:'no-store'});if(!response.ok)throw Error('Holiday service unavailable');const rows=parseHolidayFeed(await response.json(),year);holidayCache[year]={saved:Date.now(),rows};try{localStorage.setItem('alpha-ph-holiday-cache',JSON.stringify(holidayCache))}catch{}holidayRequests[year]='ready'}catch{holidayRequests[year]='unavailable'}
+ if(page==='Calendar'&&+calendarDate.slice(0,4)===year)render();
+}
+function calendarEventsFor(key){return key?(Array.isArray(db.Calendar)?db.Calendar:[]).filter(e=>e.values?.[1]===key||(e.repeatYearly===true&&validCalendarDate(e.values?.[1])&&key>=e.values[1]&&key.slice(5)===e.values[1].slice(5))):[]}
+function calendarEntries(key){return [...holidaysFor(key).map(h=>({name:h.name,kind:h.type,holiday:h})),...calendarEventsFor(key).map(e=>({name:e.values[0],kind:e.eventType==='Birthday'?'birthday':'event',event:e})),...(db.Tasks||[]).filter(t=>t.dayKey===key).map(t=>({name:t.values[0],kind:'task',item:t})),...(db.Planner||[]).filter(p=>p.planDate===key).map(p=>({name:p.values[0],kind:'plan',item:p})),...scheduleDue(key).map(s=>({name:s.values[0],kind:'schedule',item:s})),...debtDueOn(key).map(d=>({name:d.values[0],kind:'debt',item:d}))]}
+function calendarChoose(key){if(!validCalendarDate(key))return;calendarDate=key;if(!calendarEdit){if(calendarDraft)calendarDraft.date=key}calendarMessage='';render()}
+function renderCalendar(){
+ if(!validCalendarDate(calendarDate))calendarDate=dateKey();
+ const today=dateKey(),d=new Date(calendarDate+'T12:00:00'),year=d.getFullYear(),month=d.getMonth(),monthText=d.toLocaleDateString(undefined,{month:'long',year:'numeric'}),monthKey=calendarDate.slice(0,7);
+ const c=card('Philippine calendar 🇵🇭',true),nav=el('div',null,'calendar-nav');
+ function monthShift(delta){let date=new Date(year,month+delta,1,12),last=new Date(date.getFullYear(),date.getMonth()+1,0,12).getDate();date.setDate(Math.min(d.getDate(),last));calendarChoose(dateKey(date))}
+ const prev=btn('‹',()=>monthShift(-1)),next=btn('›',()=>monthShift(1));prev.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');nav.append(prev,el('strong',monthText),next);c.append(nav);
+ const jump=el('div',null,'calendar-jump'),picker=el('input');picker.type='date';picker.value=calendarDate;picker.setAttribute('aria-label','Calendar date');picker.onchange=()=>calendarChoose(picker.value);jump.append(btn('Today',()=>calendarChoose(today)),picker);c.append(jump);
+ const grid=el('div',null,'calendar-grid');for(const w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])grid.append(el('span',w,'calendar-weekday'));
+ const offset=(new Date(year,month,1,12).getDay()+6)%7,days=new Date(year,month+1,0,12).getDate();
+ for(let i=0;i<offset;i++)grid.append(el('span',null,'calendar-blank'));
+ for(let i=1;i<=days;i++){const key=dateKey(new Date(year,month,i,12)),entries=calendarEntries(key),b=btn(String(i),()=>calendarChoose(key),'calendar-cell'+(key===today?' calendar-today':'')+(key===calendarDate?' calendar-selected':''));b.setAttribute('aria-label','Select '+key+(entries.length?' · '+entries.map(e=>e.name).join(', '):''));b.setAttribute('aria-pressed',String(key===calendarDate));if(entries.length){const dots=el('span',null,'calendar-dots');for(const k of [...new Set(entries.map(e=>e.kind))])dots.append(el('i',null,'calendar-dot cal-'+k));b.append(dots)}grid.append(b)}
+ c.append(grid);const legend=el('div',null,'calendar-legend');
+ for(const [k,label] of [...Object.entries(holidayTypes),['event','Event'],['birthday','Birthday'],['task','Task'],['plan','Plan'],['schedule','Schedule'],['debt','Debt due']]){if(k==='provisional'&&phHolidayDates[year])continue;const x=el('span',null,'calendar-key');x.append(el('i',null,'calendar-dot cal-'+k),el('span',label));legend.append(x)}c.append(legend);
+ const holidays=card('National holidays · '+monthText,true),monthHolidays=phHolidays(year).filter(h=>h.date.startsWith(monthKey));
+ for(const h of monthHolidays){const b=btn('',()=>calendarChoose(h.date),'calendar-holiday-row');b.append(el('strong',h.date.slice(-2)),el('span',h.name),el('span',holidayTypes[h.type],'calendar-tag cal-'+h.type));holidays.append(b)}
+ if(!monthHolidays.length)holidays.append(el('p','No listed nationwide holidays this month.','task-empty'));
+ if(phHolidayDates[year])holidays.append(el('p',year===2026?'Official: Proclamations 1006, 1189 and 1264. Nationwide dates only.':'Official: Proclamation 1427. Eid dates will be declared separately; local holidays are not included.','calendar-source'));
+ else{syncHolidayYear(year);const state=holidayRequests[year];holidays.append(el('p',state==='loading'?'Checking online holiday service…':state==='unavailable'?'Online holiday service unavailable. Any cached dates are provisional.':'Third-party dates (Nager.Date); verify official Philippine proclamations. Some holidays may be missing.','calendar-source'));const refresh=btn('Refresh holiday dates',()=>{syncHolidayYear(year,true);render()});refresh.disabled=state==='loading';holidays.append(refresh)}
+ const agenda=card('Selected day · '+plannerDateLabel(calendarDate),true);
+ const entries=calendarEntries(calendarDate);if(!entries.length)agenda.append(el('p','Nothing scheduled.','task-empty'));
+ for(const e of entries){const r=el('article',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',e.name),el('span',e.holiday?holidayTypes[e.kind]:e.event?(e.event.eventType||'Event')+(e.event.repeatYearly?' · Every year':'')+(e.event.planTime?' · '+e.event.planTime:''):e.kind==='task'?'Task':e.kind==='schedule'?'Schedule · '+scheduleRange(e.item):e.kind==='debt'?'Debt payment due':'Plan','calendar-tag cal-'+e.kind));if(e.event?.notes)copy.append(el('p',e.event.notes,'task-note'));r.append(copy);
+ if(e.event){const edit=btn('Edit',()=>{calendarEdit=e.event;calendarDraft=null;calendarMessage='';render()});edit.setAttribute('aria-label','Edit event '+e.name);const del=btn('Delete',()=>{if(!confirm('Delete this event (including recurring dates)?'))return;db.Calendar=db.Calendar.filter(x=>x!==e.event);if(calendarEdit===e.event){calendarEdit=null;calendarDraft=null}save();calendarMessage='Event deleted.';render()});del.setAttribute('aria-label','Delete event '+e.name);r.append(edit,del)}
+ else if(e.item)r.append(btn(e.kind==='task'?'Open Tasks':e.kind==='schedule'?'Open Schedules':e.kind==='debt'?'Open Debt Tracker':'Open Planner',()=>{if(e.kind==='plan')plannerDate=calendarDate;go(e.kind==='task'?'Tasks':e.kind==='schedule'?'Schedules':e.kind==='debt'?'Debt Tracker':'Planner')}));agenda.append(r)}
+ const fcard=card(calendarEdit?'Edit event':'Add personal event',true),f=el('form',null,'calendar-form');
+ if(!calendarDraft)calendarDraft={name:calendarEdit?.values?.[0]||'',date:calendarEdit?.values?.[1]||calendarDate,time:calendarEdit?.planTime||'',type:calendarEdit?.eventType||'Event',notes:calendarEdit?.notes||'',repeat:calendarEdit?.repeatYearly===true};
+ function field(label,k,type,opts){const w=el('label',null,'task-field');w.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;input.value=calendarDraft[k];input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>calendarDraft[k]=input.value;w.append(input);f.append(w);return input}
+ const name=field('Event name','name','text'),date=field('Event date','date','date'),time=field('Time (optional)','time','time'),type=field('Event type','type','select',['Event','Birthday','Appointment','Reminder','Anniversary']),notes=field('Notes (optional)','notes','textarea');name.required=date.required=true;name.maxLength=100;notes.maxLength=600;notes.rows=2;
+ const repeatLabel=el('label',null,'calendar-repeat'),repeat=el('input');repeat.type='checkbox';repeat.checked=calendarDraft.repeat;repeat.setAttribute('aria-label','Repeat every year');repeat.onchange=()=>calendarDraft.repeat=repeat.checked;repeatLabel.append(repeat,el('span','Repeat every year'));f.append(repeatLabel);type.onchange=()=>{calendarDraft.type=type.value;repeat.checked=calendarDraft.repeat=['Birthday','Anniversary'].includes(type.value)};
+ const actions=el('div',null,'task-form-actions'),submit=el('button',calendarEdit?'Save changes':'Add event','primary');submit.type='submit';actions.append(submit);if(calendarEdit){const cancel=btn('Cancel',()=>{calendarEdit=null;calendarDraft=null;calendarMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
+ f.onsubmit=e=>{e.preventDefault();const title=name.value.trim().slice(0,100);if(!title||!validCalendarDate(date.value)||time.value&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time.value)){calendarMessage='Enter a valid name, date and time.';render();return}const item={values:[title,date.value],planTime:time.value,eventType:type.value,notes:notes.value.trim().slice(0,600),repeatYearly:repeat.checked,done:false};const old=JSON.stringify(db);try{if(calendarEdit)Object.assign(calendarEdit,item);else list('Calendar').push(item);save();calendarMessage=calendarEdit?'Event updated.':'Event added.';calendarDate=date.value;calendarEdit=null;calendarDraft=null}catch{db=JSON.parse(old);calendarEdit=null;calendarDraft=null;calendarMessage='Unable to save. Please try again.'}render()};
+ fcard.append(f);if(calendarMessage){const msg=el('p',calendarMessage,'task-status');msg.setAttribute('role','status');fcard.append(msg)}
+}
+
+// V2.10.0 — recurring schedules and independent per-day activity history.
+let scheduleDate='',scheduleView='Day',scheduleEdit=null,scheduleDraft=null,scheduleMessage='',scheduleBack='My Day';
+const scheduleRepeats=['Once','Daily','Weekdays','Weekly','Custom'];
+const scheduleCategories=['Personal','Work','Study','Home','Wellness','Other'];
+const scheduleDayNames=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function scheduleTimeValid(t){return typeof t==='string'&&/^([01]\d|2[0-3]):[0-5]\d$/.test(t)}
+function scheduleRecords(){return Array.isArray(db.Schedules)?db.Schedules:[]}
+function scheduleOccurs(s,key){
+ if(!validCalendarDate(key))return false;
+ // Legacy time-only entries represented recurring daily activities.
+ if(!s.scheduleDate)return true;
+ if(key<s.scheduleDate||s.scheduleEndDate&&key>s.scheduleEndDate)return false;
+ const day=habitWeekday(key);
+ switch(s.scheduleRepeat){case 'Daily':return true;case 'Weekdays':return day>=1&&day<=5;case 'Weekly':return day===habitWeekday(s.scheduleDate);case 'Custom':return Array.isArray(s.scheduleDays)&&s.scheduleDays.includes(day);default:return key===s.scheduleDate}
+}
+function scheduleChecked(s,key){return !!(s.scheduleHistory?.[key]||(!s.scheduleDate&&s.done&&key===dateKey()))}
+function scheduleStart(s){return scheduleTimeValid(s.scheduleStart)?s.scheduleStart:scheduleTimeValid(s.values?.[1])?s.values[1]:''}
+function scheduleDue(key){return scheduleRecords().filter(s=>scheduleOccurs(s,key)).sort((a,b)=>(scheduleStart(a)||'99:99').localeCompare(scheduleStart(b)||'99:99'))}
+function scheduleRepeatLabel(s){return !s.scheduleDate?'Daily (legacy)':s.scheduleRepeat==='Custom'?s.scheduleDays.map(d=>scheduleDayNames[d]).join(', '):s.scheduleRepeat||'Once'}
+function scheduleRange(s){return scheduleStart(s)?scheduleStart(s)+(s.scheduleEnd?' – '+s.scheduleEnd:''):'Anytime'}
+function scheduleMigrate(s){
+ if(!s.scheduleDate){s.scheduleDate=dateKey();s.scheduleRepeat='Daily';s.scheduleStart=scheduleStart(s);s.scheduleEnd='';s.scheduleHistory=s.done?{[dateKey()]:true}:{};s.done=false}
+}
+function scheduleCommit(action,message){
+ const previous=JSON.stringify(db);
+ try{action();save();scheduleMessage=message;render()}catch{db=JSON.parse(previous);scheduleEdit=null;scheduleDraft=null;scheduleMessage='Unable to save. Your previous data was kept.';render()}
+}
+function scheduleToggle(s,key,checked){
+ if(!scheduleOccurs(s,key))return;
+ scheduleCommit(()=>{if(!s.scheduleDate){scheduleMigrate(s);if(key<s.scheduleDate)s.scheduleDate=key}if(!s.scheduleHistory||typeof s.scheduleHistory!=='object')s.scheduleHistory={};if(checked)s.scheduleHistory[key]=true;else delete s.scheduleHistory[key]},checked?'Activity completed.':'Activity reopened.')
+}
+function scheduleSelect(key){if(!validCalendarDate(key))return;scheduleDate=key;if(!scheduleEdit&&scheduleDraft)scheduleDraft.date=key;scheduleMessage='';render()}
+function scheduleOverlap(a,b){const x=scheduleStart(a),y=scheduleStart(b);return !!(x&&y&&a.scheduleEnd&&b.scheduleEnd&&x<b.scheduleEnd&&y<a.scheduleEnd)}
+function renderSchedules(){
+ if(!validCalendarDate(scheduleDate))scheduleDate=dateKey();
+ const today=dateKey(),agenda=card('My timetable',true),controls=el('div',null,'planner-controls'),views=el('div',null,'planner-views');
+ for(const view of ['Day','Week']){const b=btn(view,()=>{scheduleView=view;render()},'task-filter');b.setAttribute('aria-label',view+' timetable');b.setAttribute('aria-pressed',String(view===scheduleView));views.append(b)}
+ views.append(btn('Today',()=>scheduleSelect(today),'task-filter'),btn('+ Add activity',()=>{scheduleEdit=null;scheduleDraft=null;scheduleMessage='';render();$('schedule-editor')?.scrollIntoView?.({block:'start'})},'task-filter'));controls.append(views);
+ const nav=el('div',null,'planner-nav'),prev=btn('‹',()=>scheduleSelect(habitShift(scheduleDate,scheduleView==='Week'?-7:-1))),next=btn('›',()=>scheduleSelect(habitShift(scheduleDate,scheduleView==='Week'?7:1))),picker=el('input');
+ prev.setAttribute('aria-label','Previous timetable '+scheduleView.toLowerCase());next.setAttribute('aria-label','Next timetable '+scheduleView.toLowerCase());picker.type='date';picker.value=scheduleDate;picker.setAttribute('aria-label','Timetable date');picker.onchange=()=>scheduleSelect(picker.value);nav.append(prev,picker,next);controls.append(nav);agenda.append(controls);
+ const dates=scheduleView==='Week'?Array.from({length:7},(_,i)=>habitShift(plannerWeekStart(scheduleDate),i)):[scheduleDate];
+ for(const key of dates){
+  const group=el('section',null,'planner-date-group schedule-day'),activities=scheduleDue(key);
+  const heading=el('div',null,'schedule-heading');heading.append(el('h3',(key===today?'Today · ':'')+plannerDateLabel(key)),el('span',activities.filter(s=>scheduleChecked(s,key)).length+' / '+activities.length,'schedule-count'));group.append(heading);
+  for(const h of holidaysFor(key))group.append(el('p',h.name+' · '+holidayTypes[h.type],'schedule-holiday'));
+  if(!activities.length)group.append(el('p','No scheduled activities.','task-empty'));
+  for(const item of activities){
+   const r=el('article',null,'schedule-row'),main=el('div',null,'schedule-main'),ch=el('input');ch.type='checkbox';ch.checked=scheduleChecked(item,key);ch.setAttribute('aria-label','Complete '+item.values[0]+' on '+key);ch.onchange=()=>scheduleToggle(item,key,ch.checked);
+   const copy=el('div',null,'schedule-copy'),time=el('span',scheduleRange(item),'schedule-time');copy.append(time,el('strong',item.values[0],ch.checked?'task-done':''));
+   const meta=el('div',null,'task-meta');meta.append(el('span',item.scheduleCategory||'Personal','schedule-category'),el('span',scheduleRepeatLabel(item)));copy.append(meta);
+   if(item.notes)copy.append(el('p',item.notes,'task-note'));
+   if(activities.some(o=>o!==item&&scheduleOverlap(item,o)))copy.append(el('p','Time overlaps another activity.','schedule-warning'));
+   main.append(ch,copy);r.append(main);
+   const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{scheduleEdit=item;scheduleDraft=null;scheduleMessage='';render();$('schedule-editor')?.scrollIntoView?.({block:'start'})}),del=btn('Delete',()=>{if(!confirm('Delete this activity and its recurring instances?'))return;if(scheduleEdit===item){scheduleEdit=null;scheduleDraft=null}scheduleCommit(()=>{db.Schedules=scheduleRecords().filter(x=>x!==item)},'Activity deleted.')});
+   edit.setAttribute('aria-label','Edit schedule '+item.values[0]);del.setAttribute('aria-label','Delete schedule '+item.values[0]);actions.append(edit,del);r.append(actions);group.append(r)
+  }
+  agenda.append(group)
+ }
+ const fcard=card(scheduleEdit?'Edit scheduled activity':'Add scheduled activity',true),f=el('form',null,'schedule-form');fcard.id='schedule-editor';
+ if(!scheduleDraft)scheduleDraft={name:scheduleEdit?.values?.[0]||'',date:scheduleEdit?.scheduleDate||scheduleDate,start:scheduleEdit?scheduleStart(scheduleEdit):'',end:scheduleEdit?.scheduleEnd||'',until:scheduleEdit?.scheduleEndDate||'',repeat:scheduleEdit?(scheduleEdit.scheduleRepeat||'Daily'):'Once',days:scheduleEdit?.scheduleDays||[],category:scheduleEdit?.scheduleCategory||'Personal',notes:scheduleEdit?.notes||''};
+ function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=scheduleDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>scheduleDraft[k]=v.value;w.append(v);f.append(w);return v}
+ const name=field('Activity name','name','text'),date=field('Start date','date','date'),start=field('Start time (optional)','start','time'),end=field('End time (optional)','end','time'),repeat=field('Repeat','repeat','select',scheduleRepeats),until=field('Repeat until (optional)','until','date'),category=field('Category','category','select',scheduleCategories),notes=field('Activity notes (optional)','notes','textarea');
+ name.required=date.required=true;name.maxLength=100;notes.maxLength=600;notes.rows=2;
+ const days=el('div',null,'schedule-days');days.append(el('strong','Repeat on'));
+ for(const day of [1,2,3,4,5,6,0]){const w=el('label',null,'schedule-day-option'),ch=el('input');ch.type='checkbox';ch.checked=scheduleDraft.days.includes(day);ch.setAttribute('aria-label','Repeat '+scheduleDayNames[day]);ch.onchange=()=>{scheduleDraft.days=scheduleDraft.days.filter(d=>d!==day);if(ch.checked)scheduleDraft.days.push(day)};w.append(ch,el('span',scheduleDayNames[day]));days.append(w)}
+ days.hidden=repeat.value!=='Custom';until.disabled=repeat.value==='Once';repeat.onchange=()=>{scheduleDraft.repeat=repeat.value;days.hidden=repeat.value!=='Custom';until.disabled=repeat.value==='Once'};f.append(days);
+ const actions=el('div',null,'task-form-actions'),submit=el('button',scheduleEdit?'Save changes':'Add activity','primary');submit.type='submit';actions.append(submit);
+ if(scheduleEdit){const cancel=btn('Cancel',()=>{scheduleEdit=null;scheduleDraft=null;scheduleMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
+ f.onsubmit=e=>{
+  e.preventDefault();
+  Object.assign(scheduleDraft,{name:name.value,date:date.value,start:start.value,end:end.value,until:until.value,repeat:repeat.value,category:category.value,notes:notes.value});
+  const title=name.value.trim().slice(0,100),key=date.value,from=start.value,to=end.value,rep=repeat.value,stop=rep==='Once'?'':until.value;
+  if(!title||!validCalendarDate(key)||!scheduleRepeats.includes(rep)||(from&&!scheduleTimeValid(from))||(to&&(!from||!scheduleTimeValid(to)||to<=from))||(stop&&(!validCalendarDate(stop)||stop<key))||(rep==='Custom'&&!scheduleDraft.days.length)){scheduleMessage='Enter a valid name, date, same-day time range, and repeat days.';render();return}
+  const data={values:[title,from],scheduleDate:key,scheduleStart:from,scheduleEnd:to,scheduleRepeat:rep,scheduleDays:rep==='Custom'?[...new Set(scheduleDraft.days)].sort():[],scheduleEndDate:stop,scheduleCategory:scheduleCategories.includes(category.value)?category.value:'Other',notes:notes.value.trim().slice(0,600)};
+  const editing=scheduleEdit;scheduleEdit=null;scheduleDraft=null;scheduleDate=key;
+  scheduleCommit(()=>{if(editing){scheduleMigrate(editing);Object.assign(editing,data)}else list('Schedules').push({...data,done:false,scheduleHistory:{}})},editing?'Activity updated.':'Activity added.')
+ };
+ fcard.append(f);if(scheduleMessage){const msg=el('p',scheduleMessage,'task-status');msg.setAttribute('role','status');fcard.append(msg)}
+ // Show saved templates independently so future/expired activities can still be edited.
+ const templatesCard=card('All saved activities',true),templates=el('details',null,'schedule-template-list');templates.append(el('summary','Manage '+scheduleRecords().length+' saved activities'));templatesCard.append(templates);
+ for(const item of scheduleRecords()){const r=el('div',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',item.values[0]),el('span',scheduleRange(item)+' · '+scheduleRepeatLabel(item)+(item.scheduleDate?' · From '+item.scheduleDate:'')+(item.scheduleEndDate?' until '+item.scheduleEndDate:''),'schedule-time'));const edit=btn('Edit',()=>{scheduleEdit=item;scheduleDraft=null;scheduleMessage='';render();$('schedule-editor')?.scrollIntoView?.({block:'start'})});edit.setAttribute('aria-label','Manage schedule '+item.values[0]);const del=btn('Delete',()=>{if(!confirm('Delete this activity and its recurring instances?'))return;if(scheduleEdit===item){scheduleEdit=null;scheduleDraft=null}scheduleCommit(()=>{db.Schedules=scheduleRecords().filter(x=>x!==item)},'Activity deleted.')});del.setAttribute('aria-label','Remove saved schedule '+item.values[0]);r.append(copy,edit,del);templates.append(r)}
+ if(!scheduleRecords().length)templates.append(el('p','No saved activities yet.','task-empty'));
+}
+
+// V2.10.1 — deadline-based Pomodoro, persisted locally across navigation/reloads.
+const focusModes=['Focus','Short break','Long break'];
+const focusDefaults={focus:25,short:5,long:15,cycle:4,goal:60};
+let focusNotice='',focusInterval=null,focusBack='My Day';
+function focusConfig(){
+ if(!db.focusSettings||typeof db.focusSettings!=='object'||Array.isArray(db.focusSettings))db.focusSettings={};
+ const cfg=db.focusSettings;
+ for(const [key,max] of Object.entries({focus:180,short:60,long:90,cycle:10,goal:720})){
+  const n=Number(cfg[key]);cfg[key]=Number.isInteger(n)&&n>=1&&n<=max?n:focusDefaults[key];
+ }return cfg
+}
+function focusDuration(phase){const c=focusConfig();return (phase==='Short break'?c.short:phase==='Long break'?c.long:c.focus)*60000}
+function focusState(){
+ const s=db.focusTimer;
+ if(!s||!focusModes.includes(s.phase)||!['idle','running','paused'].includes(s.status)||!Number.isFinite(s.duration)||s.duration<60000||s.duration>10800000||!Number.isFinite(s.remaining)||s.remaining<0||s.remaining>s.duration||(s.status==='running'&&!Number.isFinite(s.endAt))){
+  db.focusTimer={phase:'Focus',status:'idle',duration:focusDuration('Focus'),remaining:focusDuration('Focus'),endAt:null,cycleCount:0,label:'',id:''};
+ }
+ const t=db.focusTimer;t.cycleCount=Math.max(0,Math.floor(Number(t.cycleCount)||0));t.label=typeof t.label==='string'?t.label.slice(0,100):'';return t
+}
+function focusHistory(){return Array.isArray(db.focusHistory)?db.focusHistory:[]}
+function focusStats(key){const rows=focusHistory().filter(h=>h.date===key);return {count:rows.length,minutes:rows.reduce((n,h)=>n+(Number(h.minutes)||0),0)}}
+function focusRemaining(t=focusState(),now=Date.now()){return t.status==='running'?Math.max(0,Math.min(t.duration,t.endAt-now)):t.remaining}
+function focusClock(ms){const sec=Math.ceil(ms/1000);return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0')}
+function focusFresh(phase,count=0,label=''){const duration=focusDuration(phase);db.focusTimer={phase,status:'idle',duration,remaining:duration,endAt:null,cycleCount:count,label,id:''};return db.focusTimer}
+function focusSave(action,message){
+ const old=JSON.stringify(db);
+ try{action();save();focusNotice=message;focusEnsureInterval();render();return true}catch{db=JSON.parse(old);focusNotice='Unable to save. Your previous timer data was kept.';focusEnsureInterval();render();return false}
+}
+function focusFinish(now=Date.now()){
+ const s=focusState();if(s.status!=='running'||now<s.endAt)return false;
+ const old=JSON.stringify(db);
+ try{
+  const completed=s.phase==='Focus',count=s.cycleCount+(completed?1:0),cfg=focusConfig(),finished=new Date(s.endAt);
+  if(completed){
+   if(!Array.isArray(db.focusHistory))db.focusHistory=[];
+   if(!db.focusHistory.some(h=>h.id===s.id)){
+    db.focusHistory.push({id:s.id,date:dateKey(finished),finishedAt:finished.toISOString(),minutes:s.duration/60000,label:s.label||'Focus session'});
+    db.focus=(Number(db.focus)||0)+1;
+   }
+  }
+  const next=completed?(count%cfg.cycle===0?'Long break':'Short break'):'Focus';
+  focusFresh(next,count,s.label);save();
+  focusNotice=completed?'Wonderful work! Your focus session was saved. Time for a '+next.toLowerCase()+'.':'Break complete. Ready for another focus session?';
+  return true
+ }catch{db=JSON.parse(old);focusNotice='Session finished, but saving failed. The timer will retry.';return false}
+}
+function focusEnsureInterval(){
+ const running=focusState().status==='running';
+ if(running&&focusInterval===null)focusInterval=setInterval(focusTick,250);
+ else if(!running&&focusInterval!==null){clearInterval(focusInterval);focusInterval=null}
+}
+function focusTick(){
+ const finished=focusFinish();focusEnsureInterval();
+ if(finished&&page==='Focus'){render();return}
+ if(page==='Focus'){
+  const s=focusState(),remaining=focusRemaining(s),clock=$('focus-clock'),meter=$('focus-meter');
+  if(clock)clock.textContent=focusClock(remaining);if(meter)meter.value=Math.max(0,s.duration-remaining)
+ }
+}
+function focusSelect(phase){
+ if(!focusModes.includes(phase))return;const s=focusState();if(s.phase===phase)return;
+ if(s.status!=='idle'&&!confirm('Switch modes and discard this unfinished session?'))return;
+ focusSave(()=>focusFresh(phase,s.cycleCount,s.label),'')
+}
+function focusStart(label){
+ const s=focusState();if(s.status==='running')return;
+ focusSave(()=>{const t=focusState();if(t.status==='idle'){t.label=String(label||'').trim().slice(0,100);t.id='f'+(db.focusSequence=(Number(db.focusSequence)||0)+1)+'-'+Date.now()}t.status='running';t.endAt=Date.now()+t.remaining},'Timer running.')
+}
+function focusPause(){
+ const t=focusState();if(t.status!=='running')return;if(focusFinish()){focusEnsureInterval();render();return}
+ focusSave(()=>{t.remaining=focusRemaining(t);t.endAt=null;t.status='paused'},'Timer paused.')
+}
+function renderFocus(){
+ focusFinish();focusEnsureInterval();const s=focusState(),config=focusConfig(),today=dateKey(),stats=focusStats(today);
+ const c=card('Pomodoro timer',true),tabs=el('div',null,'focus-modes');
+ for(const phase of focusModes){const b=btn(phase,()=>focusSelect(phase),'focus-mode');b.setAttribute('aria-pressed',String(s.phase===phase));tabs.append(b)}c.append(tabs);
+ const ring=el('div',null,'focus-timer-face'),label=el('p',s.phase==='Focus'?'Time to focus 🌿':s.phase==='Short break'?'A little breather ☕':'Take a longer break 🌸','focus-phase-label'),clock=el('div',focusClock(focusRemaining(s)),'focus-clock');clock.id='focus-clock';clock.setAttribute('aria-label','Time remaining');
+ const meter=el('progress');meter.id='focus-meter';meter.max=s.duration;meter.value=s.duration-focusRemaining(s);meter.setAttribute('aria-label','Session progress');ring.append(label,clock,meter,el('p',s.status==='running'?'In progress':s.status==='paused'?'Paused':'Ready when you are','focus-state'));c.append(ring);
+ const input=el('input');input.type='text';input.placeholder='What are you focusing on?';input.maxLength=100;input.value=s.label;input.disabled=s.status!=='idle';input.setAttribute('aria-label','Focus activity (optional)');
+ const activity=el('label',null,'task-field focus-activity');activity.append(el('span','Focus activity (optional)'),input);c.append(activity);
+ const tasks=(db.Tasks||[]).filter(t=>!t.done);if(s.phase==='Focus'&&s.status==='idle'&&tasks.length){const w=el('label',null,'task-field');w.append(el('span','Choose an open task (optional)'));const select=el('select');select.setAttribute('aria-label','Choose a focus task');select.append(el('option','Choose a task'));tasks.forEach(t=>{const o=el('option',t.values[0]);o.value=t.values[0];select.append(o)});select.onchange=()=>{if(select.value!=='Choose a task')input.value=select.value};w.append(select);c.append(w)}
+ // Persist edited activity when leaving the field; starting also reads the current input.
+ input.onchange=()=>{if(s.status==='idle'){s.label=input.value.trim().slice(0,100);try{save()}catch{focusNotice='Unable to save activity.'}}};
+ const controls=el('div',null,'focus-controls'),startBtn=btn(s.status==='paused'?'Resume':'Start',()=>focusStart(input.value),'primary'),pause=btn('Pause',focusPause),reset=btn('Reset',()=>{if(s.status!=='idle'&&!confirm('Reset this unfinished session?'))return;focusSave(()=>focusFresh(s.phase,s.cycleCount,input.value.trim().slice(0,100)),'Timer reset.')});
+ startBtn.disabled=s.status==='running';pause.disabled=s.status!=='running';controls.append(startBtn,pause,reset);c.append(controls);
+ const cycle=el('p','Completed in this cycle: '+(s.phase==='Long break'&&s.cycleCount%config.cycle===0?config.cycle:s.cycleCount%config.cycle)+' / '+config.cycle,'focus-cycle');c.append(cycle);
+ if(focusNotice){const feedback=el('p',focusNotice,'task-status focus-feedback');feedback.setAttribute('role','status');c.append(feedback)}
+ const summary=card('Today’s focus',true),weekDays=Array.from({length:7},(_,i)=>habitShift(today,-6+i)),weekMinutes=weekDays.reduce((n,k)=>n+focusStats(k).minutes,0);
+ const grid=el('div',null,'focus-stat-grid');for(const [value,title] of [[stats.minutes+' min','Focused today'],[String(stats.count),'Completed sessions'],[weekMinutes+' min','Last 7 days']]){const box=el('div',null,'focus-stat-box');box.append(el('strong',value),el('span',title));grid.append(box)}summary.append(grid);
+ const goal=el('progress');goal.max=config.goal;goal.value=Math.min(config.goal,stats.minutes);goal.setAttribute('aria-label','Daily focus minutes goal');summary.append(el('p',stats.minutes+' / '+config.goal+' min daily goal','focus-goal-label'),goal);
+ const graph=el('div',null,'focus-week');for(const key of weekDays){const mins=focusStats(key).minutes,col=el('div',null,'focus-week-day'),bar=el('div',null,'focus-bar-track'),fill=el('div',null,'focus-bar-fill');fill.style.height=Math.min(100,100*mins/Math.max(config.goal,...weekDays.map(d=>focusStats(d).minutes)))+'%';bar.append(fill);col.append(el('span',String(mins)),bar,el('span',new Date(key+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})));col.setAttribute('aria-label',key+': '+mins+' focus minutes');graph.append(col)}summary.append(graph);
+ const settings=card('Timer settings',true),f=el('form',null,'focus-settings');const fields={};
+ for(const [k,title,max] of [['focus','Focus minutes',180],['short','Short break minutes',60],['long','Long break minutes',90],['cycle','Sessions before long break',10],['goal','Daily goal (minutes)',720]]){const w=el('label',null,'task-field'),n=el('input');n.type='number';n.min=1;n.max=max;n.step=1;n.required=true;n.value=String(config[k]);n.disabled=s.status!=='idle';n.setAttribute('aria-label',title);w.append(el('span',title),n);f.append(w);fields[k]={n,max}}
+ const saveBtn=el('button','Save timer settings','primary');saveBtn.type='submit';saveBtn.disabled=s.status!=='idle';f.append(saveBtn);
+ f.onsubmit=e=>{e.preventDefault();if(focusState().status!=='idle')return;const values={};for(const [k,{n,max}] of Object.entries(fields)){const v=Number(n.value);if(!Number.isInteger(v)||v<1||v>max){focusNotice='Enter valid whole numbers within the allowed ranges.';render();return}values[k]=v}focusSave(()=>{db.focusSettings=values;focusFresh(s.phase,s.cycleCount,input.value.trim().slice(0,100))},'Timer settings saved.')};
+ settings.append(f);if(s.status!=='idle')settings.append(el('p','Reset or finish the current timer to change durations.','hint'));
+ const history=card('Recent focus sessions',true),records=[...focusHistory()].sort((a,b)=>String(b.finishedAt).localeCompare(String(a.finishedAt))).slice(0,30);
+ if(!records.length)history.append(el('p','No timed sessions recorded yet.','task-empty'));
+ for(const rec of records){const r=el('div',null,'focus-history-row'),copy=el('div');copy.append(el('strong',rec.label||'Focus session'),el('span',plannerDateLabel(rec.date)+' · '+new Date(rec.finishedAt).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})));r.append(copy,el('strong',rec.minutes+' min'));history.append(r)}
+ const old=Math.max(0,(Number(db.focus)||0)-focusHistory().length);if(old)history.append(el('p',old+' earlier completed session'+(old===1?'':'s')+' preserved; no duration or date was recorded.','hint'));
+ history.append(el('p','Timers use your device clock. Completed sessions are recovered when you reopen the app; no background alarm or automatic session start.','hint'));
+}
+
+// V2.10.2 — local PHP transaction ledger and monthly spending budget.
+let financeMonth='',financeScope='Month',financeFilter='All',financeEdit=null,financeDraft=null,financeMessage='',financeBack='My Day';
+const financeCategories={Income:['Salary','Allowance','Business','Gift','Refund','Other income'],Expense:['Food','Transport','Groceries','Bills','Housing','Shopping','Education','Health','Entertainment','Other expense']};
+const financeMethods=['Cash','Bank','E-wallet','Card','Other'];
+const financeLimit=99999999999;
+const peso=cents=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(cents/100);
+function financeParse(raw){
+ const m=String(raw).trim().match(/^(\d{1,9})(?:\.(\d{1,2}))?$/);
+ if(!m)return null;const n=Number(m[1])*100+Number((m[2]||'').padEnd(2,'0'));return Number.isSafeInteger(n)&&n<=financeLimit?n:null
+}
+function financeRecords(){return Array.isArray(db.Finance)?db.Finance:[]}
+function financeCents(r){
+ if(Number.isSafeInteger(r.amountCents)&&r.amountCents>=0&&r.amountCents<=financeLimit&&['Income','Expense'].includes(r.financeType))return r.financeType==='Expense'?-r.amountCents:r.amountCents;
+ const raw=r.values?.[1];const v=raw===undefined||String(raw).trim()===''?NaN:Number(raw);return Number.isFinite(v)&&Math.abs(v)<=financeLimit/100?Math.round(v*100):null
+}
+function financeType(r){return r.financeType==='Income'||r.financeType==='Expense'?r.financeType:(financeCents(r)<0?'Expense':'Income')}
+function financeDate(r){return validCalendarDate(r.financeDate)?r.financeDate:''}
+function financeCategory(r){const type=financeType(r);return financeCategories[type].includes(r.financeCategory)?r.financeCategory:(type==='Income'?'Other income':'Other expense')}
+function financeTotals(rows){
+ let income=0,expense=0;for(const r of rows){const c=financeCents(r);if(c!==null){if(c>=0)income+=c;else expense-=c}}return {income,expense,net:income-expense}
+}
+function financeForMonth(key){return financeRecords().filter(r=>financeDate(r).slice(0,7)===key)}
+function financeBudget(key){const b=db.financeBudgets?.[key];return Number.isSafeInteger(b)&&b>0&&b<=financeLimit?b:0}
+function financeCommit(action,message){
+ const old=JSON.stringify(db);try{action();save();financeMessage=message;render();return true}catch{db=JSON.parse(old);financeEdit=null;financeDraft=null;financeMessage='Unable to save. Your previous finance data was kept.';render();return false}
+}
+function financeMonthLabel(key){return new Date(key+'-01T12:00:00').toLocaleDateString(undefined,{month:'long',year:'numeric'})}
+function financeSelectMonth(key){
+ if(!/^\d{4}-\d{2}$/.test(key)||!validCalendarDate(key+'-01'))return;financeMonth=key;financeScope='Month';if(!financeEdit&&financeDraft&&!financeDraft.description)financeDraft=null;financeMessage='';render()
+}
+function renderFinance(){
+ const today=dateKey();if(!financeMonth)financeMonth=today.slice(0,7);
+ const month=financeMonth,rows=financeForMonth(month),data=financeTotals(rows),all=financeTotals(financeRecords()),budget=financeBudget(month),undated=financeRecords().filter(r=>!financeDate(r));
+ const summary=card('My money overview',true),nav=el('div',null,'calendar-nav');
+ function shift(n){const d=new Date(month+'-01T12:00:00');d.setMonth(d.getMonth()+n);financeSelectMonth(dateKey(d).slice(0,7))}
+ const prev=btn('‹',()=>shift(-1)),next=btn('›',()=>shift(1));prev.setAttribute('aria-label','Previous finance month');next.setAttribute('aria-label','Next finance month');nav.append(prev,el('strong',financeMonthLabel(month)),next);summary.append(nav);
+ const jump=el('div',null,'calendar-jump'),picker=el('input');picker.type='month';picker.value=month;picker.setAttribute('aria-label','Finance month');picker.onchange=()=>financeSelectMonth(picker.value);jump.append(btn('This month',()=>financeSelectMonth(today.slice(0,7))),picker);summary.append(jump);
+ const overview=el('div',null,'finance-summary');for(const [label,value,cls] of [['Income',data.income,'positive'],['Expenses',data.expense,'negative'],['Monthly net',data.net,data.net<0?'negative':'positive']]){
+  const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',peso(value),cls));overview.append(box)
+ }summary.append(overview);
+ summary.append(el('p','All recorded net: '+peso(all.net),'finance-total'));
+ if(undated.length)summary.append(el('p',undated.length+' older undated transaction'+(undated.length===1?'':'s')+' included in all-time totals only. You can assign dates in All transactions.','hint'));
+ summary.append(el('p','Totals reflect your recorded entries, not a bank balance.','hint'));
+ const budgetCard=card('Monthly spending budget',true);
+ if(budget){const bar=el('progress');bar.max=budget;bar.value=Math.min(budget,data.expense);bar.setAttribute('aria-label','Monthly budget used');budgetCard.append(el('p',peso(data.expense)+' of '+peso(budget),'finance-budget-used'),bar,el('p',data.expense>budget?'Over budget by '+peso(data.expense-budget):peso(budget-data.expense)+' remaining',data.expense>budget?'finance-budget-over':'finance-budget-ok'))}
+ else budgetCard.append(el('p','No spending budget set for '+financeMonthLabel(month)+'.','task-empty'));
+ const budgetForm=el('form',null,'finance-budget-form'),bw=el('label',null,'task-field'),bi=el('input');bw.append(el('span','Budget amount (PHP)'));bi.type='number';bi.min='0.01';bi.step='0.01';bi.max='999999999.99';bi.required=true;bi.value=budget?String(budget/100):'';bi.setAttribute('aria-label','Monthly budget amount');bw.append(bi);
+ const bs=el('button','Save budget','primary');bs.type='submit';budgetForm.append(bw,bs);
+ budgetForm.onsubmit=e=>{e.preventDefault();const cents=financeParse(bi.value);if(!cents){financeMessage='Enter a positive budget amount (up to two decimal places).';render();return}financeCommit(()=>{if(!db.financeBudgets||typeof db.financeBudgets!=='object'||Array.isArray(db.financeBudgets))db.financeBudgets={};db.financeBudgets[month]=cents},'Budget saved for '+financeMonthLabel(month)+'.')};
+ if(budget){const clear=btn('Remove budget',()=>{if(confirm('Remove this month’s budget? Transactions will be kept.'))financeCommit(()=>delete db.financeBudgets[month],'Budget removed.')});clear.type='button';budgetForm.append(clear)}budgetCard.append(budgetForm);
+ const breakdown=card('Spending by category',true);const buckets={};for(const r of rows){const cents=financeCents(r);if(cents<0)buckets[financeCategory(r)]=(buckets[financeCategory(r)]||0)-cents}
+ const ordered=Object.entries(buckets).sort((a,b)=>b[1]-a[1]);
+ for(const [label,cents] of ordered){const item=el('div',null,'finance-breakdown-row'),head=el('div',null,'finance-category-head'),bar=el('progress');head.append(el('strong',label),el('span',peso(cents)));bar.max=data.expense;bar.value=cents;bar.setAttribute('aria-label',label+' share of expenses');item.append(head,bar);breakdown.append(item)}
+ if(!ordered.length)breakdown.append(el('p','No expenses recorded this month.','task-empty'));
+ const fcard=card(financeEdit?'Edit transaction':'Add transaction',true),f=el('form',null,'finance-form');fcard.id='finance-editor';
+ if(!financeDraft)financeDraft={description:financeEdit?.values?.[0]||'',type:financeEdit?financeType(financeEdit):'Expense',amount:financeEdit&&financeCents(financeEdit)!==null?String(Math.abs(financeCents(financeEdit))/100):'',date:financeEdit?financeDate(financeEdit):(month===today.slice(0,7)?today:month+'-01'),category:financeEdit?financeCategory(financeEdit):'Food',method:financeMethods.includes(financeEdit?.financeMethod)?financeEdit.financeMethod:'Cash',notes:financeEdit?.notes||''};
+ function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=financeDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>financeDraft[k]=v.value;w.append(v);f.append(w);return v}
+ const desc=field('Description','description','text'),type=field('Transaction type','type','select',['Expense','Income']),amount=field('Amount (PHP)','amount','number'),date=field('Transaction date','date','date'),category=field('Category','category','select',financeCategories[financeDraft.type]||financeCategories.Expense),method=field('Payment method','method','select',financeMethods),notes=field('Transaction notes (optional)','notes','textarea');
+ desc.required=amount.required=date.required=true;desc.maxLength=100;amount.min='0.01';amount.step='0.01';amount.max='999999999.99';notes.maxLength=600;notes.rows=2;
+ type.onchange=()=>{financeDraft.type=type.value;const options=financeCategories[type.value]||financeCategories.Expense;category.replaceChildren(...options.map(x=>el('option',x)));category.value=options[0];financeDraft.category=category.value};
+ const actions=el('div',null,'task-form-actions'),submit=el('button',financeEdit?'Save changes':'Add transaction','primary');submit.type='submit';actions.append(submit);
+ if(financeEdit){const cancel=btn('Cancel',()=>{financeEdit=null;financeDraft=null;financeMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
+ f.onsubmit=e=>{e.preventDefault();Object.assign(financeDraft,{description:desc.value,type:type.value,amount:amount.value,date:date.value,category:category.value,method:method.value,notes:notes.value});
+  const name=desc.value.trim().slice(0,100),cents=financeParse(amount.value),day=date.value,kind=type.value;
+  if(!name||!cents||!validCalendarDate(day)||!financeCategories[kind]){financeMessage='Enter a description, valid date, and positive amount (up to two decimal places).';render();return}
+  const newData={values:[name,String((kind==='Expense'?-cents:cents)/100)],amountCents:cents,financeType:kind,financeDate:day,financeCategory:financeCategories[kind].includes(category.value)?category.value:financeCategories[kind].at(-1),financeMethod:financeMethods.includes(method.value)?method.value:'Other',notes:notes.value.trim().slice(0,600)};
+  const editing=financeEdit;financeEdit=null;financeDraft=null;financeMonth=day.slice(0,7);
+  financeCommit(()=>{if(editing)Object.assign(editing,newData);else list('Finance').push({...newData,done:false})},editing?'Transaction updated.':'Transaction added.')
+ };fcard.append(f);
+ if(financeMessage){const msg=el('p',financeMessage,'task-status');msg.setAttribute('role','status');fcard.append(msg)}
+ const ledger=card('Transaction history',true),filters=el('div',null,'finance-filters');
+ for(const scope of ['Month','All dates']){const b=btn(scope==='Month'?'This month':'All transactions',()=>{financeScope=scope;render()},'task-filter');b.setAttribute('aria-label','Show '+scope+' transactions');b.setAttribute('aria-pressed',String(financeScope===scope));filters.append(b)}
+ ledger.append(filters);const types=el('div',null,'finance-filters');
+ for(const kind of ['All','Income','Expense']){const b=btn(kind,()=>{financeFilter=kind;render()},'task-filter');b.setAttribute('aria-label','Filter '+kind+' transactions');b.setAttribute('aria-pressed',String(financeFilter===kind));types.append(b)}ledger.append(types);
+ const shown=(financeScope==='Month'?rows:financeRecords()).filter(r=>financeFilter==='All'||financeType(r)===financeFilter).slice().reverse().sort((a,b)=>financeDate(b).localeCompare(financeDate(a)));
+ ledger.append(el('p',shown.length+' transaction'+(shown.length===1?'':'s'),'finance-ledger-count'));
+ for(const r of shown){const entry=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy'),cents=financeCents(r);copy.append(el('strong',r.values[0]||'Untitled transaction'),el('span',(financeDate(r)||'Undated')+' · '+financeCategory(r)+(r.financeMethod?' · '+r.financeMethod:''),'finance-entry-meta'));if(r.notes)copy.append(el('p',r.notes,'task-note'));top.append(copy,el('strong',cents===null?'Check amount':(cents>=0?'+':'−')+peso(Math.abs(cents)),cents===null?'':cents<0?'negative':'positive'));entry.append(top);
+ const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{financeEdit=r;financeDraft=null;financeMessage='';render();$('finance-editor')?.scrollIntoView?.({block:'start'})}),del=btn('Delete',()=>{if(!confirm('Delete this transaction?'))return;if(financeEdit===r){financeEdit=null;financeDraft=null}financeCommit(()=>{db.Finance=financeRecords().filter(x=>x!==r)},'Transaction deleted.')});edit.setAttribute('aria-label','Edit transaction '+r.values[0]);del.setAttribute('aria-label','Delete transaction '+r.values[0]);actions.append(edit,del);entry.append(actions);ledger.append(entry)}
+ if(!shown.length)ledger.append(el('p','No matching transactions.','task-empty'));
+}
+
+// V2.10.3 — separate savings envelopes, exact centavo ledger and target progress.
+let savingsSelected=null,savingsEdit=null,savingsDraft=null,savingsTxEdit=null,savingsTxDraft=null,savingsMessage='',savingsMessageAt='goal',savingsFilter='All',savingsBack='My Day';
+const savingsCategories=['Emergency','Travel','Education','Home','Purchase','Personal','Other'];
+function savingsRecords(){return Array.isArray(db.Savings)?db.Savings:[]}
+function savingsOpening(g){
+ if(Number.isSafeInteger(g.savingsOpening)&&g.savingsOpening>=0&&g.savingsOpening<=financeLimit)return g.savingsOpening;
+ const raw=g.values?.[1],n=raw===undefined||String(raw).trim()===''?NaN:Number(raw);
+ return Number.isFinite(n)&&n>=0&&n<=financeLimit/100?Math.round(n*100):null
+}
+function savingsHistory(g){return Array.isArray(g.savingsEntries)?g.savingsEntries:[]}
+function savingsBalance(g){const opening=savingsOpening(g);if(opening===null)return null;return savingsHistory(g).reduce((n,e)=>n+(e.kind==='Deposit'?e.cents:-e.cents),opening)}
+function savingsTarget(g){return Number.isSafeInteger(g.savingsTarget)&&g.savingsTarget>0&&g.savingsTarget<=financeLimit?g.savingsTarget:0}
+function savingsReached(g){return savingsTarget(g)>0&&savingsBalance(g)!==null&&savingsBalance(g)>=savingsTarget(g)}
+function savingsTotal(){return savingsRecords().reduce((n,g)=>n+(savingsBalance(g)||0),0)}
+function savingsValidLedger(opening,entries){
+ if(!Number.isSafeInteger(opening)||opening<0||opening>financeLimit)return false;
+ let balance=opening;for(const e of [...entries].sort((a,b)=>a.date.localeCompare(b.date))){if(!['Deposit','Withdrawal'].includes(e.kind)||!Number.isSafeInteger(e.cents)||e.cents<=0||e.cents>financeLimit||!validCalendarDate(e.date))return false;balance+=e.kind==='Deposit'?e.cents:-e.cents;if(balance<0||balance>financeLimit)return false}return true
+}
+function savingsCommit(action,message){
+ const old=JSON.stringify(db);
+ try{action();save();savingsMessage=message;render();return true}
+ catch{const idx=savingsRecords().indexOf(savingsSelected);db=JSON.parse(old);savingsSelected=savingsRecords()[idx]||null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='Unable to save. Your previous savings data was kept.';render();return false}
+}
+function savingsNormalize(g){if(!Number.isSafeInteger(g.savingsOpening))g.savingsOpening=savingsOpening(g);if(!Array.isArray(g.savingsEntries))g.savingsEntries=[]}
+function savingsUpdateBalance(g){g.values[1]=String(savingsBalance(g)/100);g.done=savingsReached(g)}
+function savingsOpen(g){savingsSelected=g;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';render();$('savings-detail')?.scrollIntoView?.({block:'start'})}
+function savingsEditGoal(g){savingsEdit=g;savingsDraft=null;savingsMessage='';render();$('savings-editor')?.scrollIntoView?.({block:'start'})}
+function renderSavings(){
+ const today=dateKey(),records=savingsRecords(),month=today.slice(0,7);
+ if(savingsSelected&&!records.includes(savingsSelected)){savingsSelected=null;savingsTxEdit=null;savingsTxDraft=null}
+ const overview=card('My savings overview',true),targets=records.filter(g=>savingsTarget(g)),reached=records.filter(savingsReached).length;
+ const monthAdded=records.flatMap(savingsHistory).filter(e=>e.kind==='Deposit'&&e.date.startsWith(month)).reduce((n,e)=>n+e.cents,0),monthTaken=records.flatMap(savingsHistory).filter(e=>e.kind==='Withdrawal'&&e.date.startsWith(month)).reduce((n,e)=>n+e.cents,0);
+ const boxes=el('div',null,'savings-summary');for(const [label,value] of [['Total saved',peso(savingsTotal())],['Goals reached',reached+' / '+targets.length],['Deposited this month',peso(monthAdded)],['Withdrawn this month',peso(monthTaken)]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',value));boxes.append(box)}overview.append(boxes);
+ overview.append(el('p','Savings are tracked separately from your Finance ledger.','hint'));
+ const goals=card('Savings goals',true),filters=el('div',null,'finance-filters');
+ for(const kind of ['All','In progress','Reached']){const b=btn(kind,()=>{savingsFilter=kind;render()},'task-filter');b.setAttribute('aria-label','Filter '+kind+' savings goals');b.setAttribute('aria-pressed',String(savingsFilter===kind));filters.append(b)}goals.append(filters);
+ const shown=records.filter(g=>savingsFilter==='All'||(savingsFilter==='Reached'?savingsReached(g):!savingsReached(g)));
+ for(const g of shown){
+  const balance=savingsBalance(g),target=savingsTarget(g),done=savingsReached(g),r=el('article',null,'savings-goal-card'),head=el('div',null,'savings-goal-head'),title=el('div');
+  title.append(el('strong',g.values[0]||'Untitled goal'),el('span',(g.savingsCategory||'Personal')+(g.savingsDue?' · '+plannerDateLabel(g.savingsDue):''),'finance-entry-meta'));head.append(title,el('span',done?'Reached ♡':target&&g.savingsDue&&g.savingsDue<today?'Past target date':'In progress',done?'savings-reached':'savings-status'));r.append(head);
+  r.append(el('p',balance===null?'Previous amount needs correction':peso(balance)+(target?' of '+peso(target):' saved'),'savings-goal-amount'));
+  if(target&&balance!==null){const meter=el('progress');meter.max=target;meter.value=Math.min(target,balance);meter.setAttribute('aria-label','Savings progress '+g.values[0]);r.append(meter,el('p',Math.round(100*balance/target)+'% · '+(done?'Target reached!':peso(target-balance)+' to go'),'finance-entry-meta'))}
+  else r.append(el('p','Edit this goal to set a target amount.','hint'));
+  if(g.notes)r.append(el('p',g.notes,'task-note'));
+  const buttons=el('div',null,'task-row-actions'),manage=btn('Open goal',()=>savingsOpen(g),'primary'),edit=btn('Edit',()=>savingsEditGoal(g)),del=btn('Delete',()=>{if(!confirm('Delete this goal and all its deposit/withdrawal history?'))return;if(savingsSelected===g){savingsSelected=null;savingsTxEdit=null;savingsTxDraft=null}if(savingsEdit===g){savingsEdit=null;savingsDraft=null}savingsCommit(()=>db.Savings=savingsRecords().filter(x=>x!==g),'Goal deleted.')});
+  manage.setAttribute('aria-label','Open savings goal '+g.values[0]);edit.setAttribute('aria-label','Edit savings goal '+g.values[0]);del.setAttribute('aria-label','Delete savings goal '+g.values[0]);buttons.append(manage,edit,del);r.append(buttons);goals.append(r)
+ }
+ if(!shown.length)goals.append(el('p','No matching savings goals.','task-empty'));
+ const fresh=btn('+ Add savings goal',()=>{savingsEdit=null;savingsDraft=null;savingsMessage='';render();$('savings-editor')?.scrollIntoView?.({block:'start'})});goals.append(fresh);
+ if(savingsSelected){
+  const g=savingsSelected,dc=card(g.values[0]+' · savings activity',true);dc.id='savings-detail';
+  dc.append(el('p','Current savings: '+(savingsBalance(g)===null?'Check previous amount':peso(savingsBalance(g))),'finance-total'),btn('Close goal',()=>{savingsSelected=null;savingsTxEdit=null;savingsTxDraft=null;render()}));
+  if(savingsOpening(g)!==null){
+   const f=el('form',null,'savings-transaction-form');
+   if(!savingsTxDraft)savingsTxDraft={kind:savingsTxEdit?.kind||'Deposit',amount:savingsTxEdit?String(savingsTxEdit.cents/100):'',date:savingsTxEdit?.date||today,note:savingsTxEdit?.note||''};
+   function txField(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=savingsTxDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>savingsTxDraft[k]=v.value;w.append(v);f.append(w);return v}
+   const kind=txField('Savings transaction type','kind','select',['Deposit','Withdrawal']),amount=txField('Savings transaction amount (PHP)','amount','number'),date=txField('Savings transaction date','date','date'),note=txField('Savings transaction note (optional)','note','textarea');amount.required=date.required=true;amount.min='0.01';amount.max='999999999.99';amount.step='0.01';date.max=today;note.maxLength=300;note.rows=2;
+   const controls=el('div',null,'task-form-actions'),submit=el('button',savingsTxEdit?'Save activity':'Record activity','primary');submit.type='submit';controls.append(submit);
+   if(savingsTxEdit){const cancel=btn('Cancel activity edit',()=>{savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';render()});cancel.type='button';controls.append(cancel)}f.append(controls);
+   f.onsubmit=e=>{e.preventDefault();savingsMessageAt='activity';Object.assign(savingsTxDraft,{kind:kind.value,amount:amount.value,date:date.value,note:note.value});
+    const cents=financeParse(amount.value),key=date.value;if(!cents||!validCalendarDate(key)||key>today||!['Deposit','Withdrawal'].includes(kind.value)){savingsMessage='Enter a positive amount and a valid date that is not in the future.';render();return}
+    const entry={kind:kind.value,cents,date:key,note:note.value.trim().slice(0,300)},history=savingsHistory(g),updated=savingsTxEdit?history.map(x=>x===savingsTxEdit?entry:x):[...history,entry];
+    if(!savingsValidLedger(savingsOpening(g),updated)){savingsMessage='This activity would create a negative balance or exceed the supported amount. Check the dates and amounts.';render();return}
+    const editing=!!savingsTxEdit;savingsTxEdit=null;savingsTxDraft=null;savingsCommit(()=>{savingsNormalize(g);g.savingsEntries=updated;savingsUpdateBalance(g)},editing?'Savings activity updated.':kind.value+' recorded.')
+   };dc.append(f)
+  }else dc.append(el('p','Edit this goal and correct its starting amount before recording activity.','hint'));
+  dc.append(el('h3','Activity history'),el('p','Starting savings: '+(savingsOpening(g)===null?'Needs correction':peso(savingsOpening(g)))+' (before recorded activity)','finance-entry-meta'));
+  const history=[...savingsHistory(g)].reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  for(const e of history){const row=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy');copy.append(el('strong',e.kind),el('span',plannerDateLabel(e.date),'finance-entry-meta'));if(e.note)copy.append(el('p',e.note,'task-note'));top.append(copy,el('strong',(e.kind==='Deposit'?'+':'−')+peso(e.cents),e.kind==='Deposit'?'positive':'negative'));row.append(top);
+   const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{savingsTxEdit=e;savingsTxDraft=null;savingsMessage='';render();$('savings-detail')?.scrollIntoView?.({block:'start'})}),remove=btn('Delete',()=>{if(!confirm('Delete this savings activity?'))return;savingsMessageAt='activity';const updated=savingsHistory(g).filter(x=>x!==e);if(!savingsValidLedger(savingsOpening(g),updated)){savingsMessage='Cannot remove this activity because a later balance would become negative.';render();return}if(savingsTxEdit===e){savingsTxEdit=null;savingsTxDraft=null}savingsCommit(()=>{savingsNormalize(g);g.savingsEntries=updated;savingsUpdateBalance(g)},'Savings activity deleted.')});edit.setAttribute('aria-label','Edit '+e.kind+' '+e.date+' '+peso(e.cents));remove.setAttribute('aria-label','Delete '+e.kind+' '+e.date+' '+peso(e.cents));actions.append(edit,remove);row.append(actions);dc.append(row)
+  }if(!history.length)dc.append(el('p','No activity yet.','task-empty'))
+ }
+ const editor=card(savingsEdit?'Edit savings goal':'Create savings goal',true),form=el('form',null,'savings-goal-form');editor.id='savings-editor';
+ if(!savingsDraft)savingsDraft={name:savingsEdit?.values?.[0]||'',target:savingsEdit&&savingsTarget(savingsEdit)?String(savingsTarget(savingsEdit)/100):'',opening:savingsEdit?(savingsOpening(savingsEdit)===null?'':String(savingsOpening(savingsEdit)/100)):'0',due:savingsEdit?.savingsDue||'',category:savingsEdit?.savingsCategory||'Personal',notes:savingsEdit?.notes||''};
+ function field(label,k,type,opts){const wrap=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');wrap.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=savingsDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>savingsDraft[k]=v.value;wrap.append(v);form.append(wrap);return v}
+ const name=field('Savings goal name','name','text'),target=field('Target amount (PHP)','target','number'),opening=field('Starting savings (PHP)','opening','number'),due=field('Target date (optional)','due','date'),category=field('Savings category','category','select',savingsCategories),notes=field('Savings goal notes (optional)','notes','textarea');name.required=target.required=opening.required=true;name.maxLength=100;for(const [v,min] of [[target,'0.01'],[opening,'0']]){v.min=min;v.max='999999999.99';v.step='0.01'}notes.maxLength=600;notes.rows=2;
+ const actions=el('div',null,'task-form-actions'),submit=el('button',savingsEdit?'Save goal':'Create goal','primary');submit.type='submit';actions.append(submit);if(savingsEdit){const cancel=btn('Cancel goal edit',()=>{savingsEdit=null;savingsDraft=null;savingsMessage='';render()});cancel.type='button';actions.append(cancel)}form.append(actions);
+ form.onsubmit=e=>{e.preventDefault();savingsMessageAt='goal';Object.assign(savingsDraft,{name:name.value,target:target.value,opening:opening.value,due:due.value,category:category.value,notes:notes.value});const label=name.value.trim().slice(0,100),goal=financeParse(target.value),start=financeParse(opening.value),end=due.value;
+  if(!label||!goal||start===null||end&&!validCalendarDate(end)||!savingsValidLedger(start,savingsEdit?savingsHistory(savingsEdit):[])){savingsMessage='Enter a name, positive target, valid starting amount and optional date. The activity history must remain nonnegative.';render();return}
+  const editing=savingsEdit,record=editing||{values:[label,'0'],done:false,savingsEntries:[]};savingsEdit=null;savingsDraft=null;savingsSelected=record;savingsTxEdit=null;savingsTxDraft=null;
+  savingsCommit(()=>{record.values[0]=label;record.savingsOpening=start;record.savingsTarget=goal;record.savingsDue=end;record.savingsCategory=savingsCategories.includes(category.value)?category.value:'Other';record.notes=notes.value.trim().slice(0,600);savingsNormalize(record);savingsUpdateBalance(record);if(!editing)list('Savings').push(record)},editing?'Savings goal updated.':'Savings goal created.')
+ };editor.append(form);
+ if(savingsMessage){const status=el('p',savingsMessage,'task-status');status.setAttribute('role','status');(savingsMessageAt==='activity'&&savingsSelected?$('savings-detail')||editor:editor).append(status)}
+}
+
+// V2.10.4 — manual debt ledger; no automatic interest or bank transfers.
+let debtSelected=null,debtEdit=null,debtDraft=null,debtTxEdit=null,debtTxDraft=null,debtMessage='',debtMessageAt='goal',debtFilter='All',debtBack='My Day';
+const debtTypes=['Personal loan','Credit card','Installment','Family / friend','Other'];
+function debtRecords(){return Array.isArray(db['Debt Tracker'])?db['Debt Tracker']:[]}
+function debtOpening(g){
+ if(Number.isSafeInteger(g.debtOpening)&&g.debtOpening>=0&&g.debtOpening<=financeLimit)return g.debtOpening;
+ const raw=g.values?.[1],n=raw===undefined||String(raw).trim()===''?NaN:Number(raw);return Number.isFinite(n)&&n>=0&&n<=financeLimit/100?Math.round(n*100):null
+}
+function debtHistory(g){return Array.isArray(g.debtEntries)?g.debtEntries:[]}
+function debtBalance(g){const start=debtOpening(g);if(start===null)return null;return debtHistory(g).reduce((n,e)=>n+(e.kind==='Charge'?e.cents:-e.cents),start)}
+function debtPaid(g){return debtHistory(g).filter(e=>e.kind==='Payment').reduce((n,e)=>n+e.cents,0)}
+function debtCharges(g){return debtHistory(g).filter(e=>e.kind==='Charge').reduce((n,e)=>n+e.cents,0)}
+function debtClosed(g){return debtBalance(g)===0}
+function debtTotal(){return debtRecords().reduce((n,g)=>n+(debtBalance(g)||0),0)}
+function debtDueOn(key){return key?debtRecords().filter(g=>g.debtDue===key&&debtBalance(g)>0):[]}
+function debtReminderGroups(today){const due=debtRecords().filter(g=>debtBalance(g)>0&&validCalendarDate(g.debtDue));return {overdue:due.filter(g=>g.debtDue<today),today:due.filter(g=>g.debtDue===today),soon:due.filter(g=>g.debtDue>today&&g.debtDue<=habitShift(today,7))}}
+function debtValidLedger(start,entries){
+ if(!Number.isSafeInteger(start)||start<0||start>financeLimit)return false;
+ if(!Array.isArray(entries)||entries.some(e=>!e||!['Charge','Payment'].includes(e.kind)||!Number.isSafeInteger(e.cents)||e.cents<=0||e.cents>financeLimit||!validCalendarDate(e.date)))return false;
+ let balance=start,charges=start;for(const e of [...entries].sort((a,b)=>a.date.localeCompare(b.date))){balance+=e.kind==='Charge'?e.cents:-e.cents;if(e.kind==='Charge')charges+=e.cents;if(balance<0||balance>financeLimit||!Number.isSafeInteger(charges))return false}return true
+}
+function debtNormalize(g){if(!Number.isSafeInteger(g.debtOpening))g.debtOpening=debtOpening(g);if(!Array.isArray(g.debtEntries))g.debtEntries=[]}
+function debtSync(g){g.values[1]=String(debtBalance(g)/100);g.done=debtClosed(g)}
+function debtCommit(action,message){
+ const old=JSON.stringify(db),idx=debtRecords().indexOf(debtSelected);
+ try{action();save();debtMessage=message;render();return true}catch{db=JSON.parse(old);debtSelected=debtRecords()[idx]||null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='Unable to save. Your previous debt data was kept.';render();return false}
+}
+function debtOpen(g){debtSelected=g;debtTxEdit=null;debtTxDraft=null;debtMessage='';render();$('debt-detail')?.scrollIntoView?.({block:'start'})}
+function debtEditRecord(g){debtEdit=g;debtDraft=null;debtMessage='';render();$('debt-editor')?.scrollIntoView?.({block:'start'})}
+function renderDebt(){
+ const today=dateKey(),records=debtRecords(),groups=debtReminderGroups(today);
+ if(debtSelected&&!records.includes(debtSelected)){debtSelected=null;debtTxEdit=null;debtTxDraft=null}
+ const summary=card('My debt overview',true),boxes=el('div',null,'debt-summary'),paid=records.reduce((n,g)=>n+debtPaid(g),0);
+ for(const [label,value] of [['Outstanding',peso(debtTotal())],['Payments recorded',peso(paid)],['Active debts',String(records.filter(g=>debtBalance(g)>0).length)],['Fully paid',String(records.filter(debtClosed).length)]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',value));boxes.append(box)}summary.append(boxes);
+ summary.append(el('p','Manual tracker of recorded balances; verify actual amounts with your lender.','hint'));
+ const alerts=card('Payment reminders',true);
+ for(const [key,label] of [['overdue','Overdue'],['today','Due today'],['soon','Due in the next 7 days']]){
+  const rs=groups[key].slice().sort((a,b)=>a.debtDue.localeCompare(b.debtDue));if(!rs.length)continue;const block=el('section',null,'debt-reminder-group');block.append(el('strong',label,key==='overdue'?'debt-overdue':''));
+  for(const g of rs){const b=btn(g.values[0]+' · '+plannerDateLabel(g.debtDue),()=>debtOpen(g),'debt-reminder');b.setAttribute('aria-label','Open due debt '+g.values[0]);block.append(b)}alerts.append(block)
+ }
+ if(!groups.overdue.length&&!groups.today.length&&!groups.soon.length)alerts.append(el('p','No upcoming or overdue due dates.','task-empty'));
+ const ledger=card('My debts',true),filters=el('div',null,'finance-filters');
+ for(const filter of ['All','Active','Overdue','Fully paid']){const b=btn(filter,()=>{debtFilter=filter;render()},'task-filter');b.setAttribute('aria-label','Filter '+filter+' debts');b.setAttribute('aria-pressed',String(debtFilter===filter));filters.append(b)}ledger.append(filters);
+ const visible=records.filter(g=>debtFilter==='All'||(debtFilter==='Active'?debtBalance(g)>0:debtFilter==='Overdue'?groups.overdue.includes(g):debtClosed(g))).slice().sort((a,b)=>Number(debtClosed(a))-Number(debtClosed(b))||(a.debtDue||'9999').localeCompare(b.debtDue||'9999'));
+ for(const g of visible){const bal=debtBalance(g),start=debtOpening(g),full=start===null?0:start+debtCharges(g),paid=debtPaid(g),closed=debtClosed(g),entry=el('article',null,'debt-card'),head=el('div',null,'savings-goal-head'),copy=el('div');
+  copy.append(el('strong',g.values[0]||'Untitled debt'),el('span',(g.debtType||'Other')+(g.debtLender?' · '+g.debtLender:''),'finance-entry-meta'));const status=closed?'Fully paid ♡':groups.overdue.includes(g)?'Overdue':groups.today.includes(g)?'Due today':'Active';head.append(copy,el('span',status,closed?'savings-reached':groups.overdue.includes(g)?'debt-overdue':'savings-status'));entry.append(head);
+  entry.append(el('p',bal===null?'Previous amount needs correction':peso(bal)+' outstanding','debt-amount'));if(start!==null&&full>0){const progress=el('progress');progress.max=full;progress.value=Math.min(full,paid);progress.setAttribute('aria-label','Repayment progress '+g.values[0]);entry.append(progress,el('p',Math.round(100*paid/full)+'% repaid · '+peso(paid)+' of '+peso(full),'finance-entry-meta'))}
+  if(g.debtDue&&!closed)entry.append(el('p','Next due: '+plannerDateLabel(g.debtDue),'finance-entry-meta'));if(g.notes)entry.append(el('p',g.notes,'task-note'));
+  const buttons=el('div',null,'task-row-actions'),open=btn('Open debt',()=>debtOpen(g),'primary'),edit=btn('Edit',()=>debtEditRecord(g)),del=btn('Delete',()=>{if(!confirm('Delete this debt and all its history?'))return;if(debtSelected===g){debtSelected=null;debtTxEdit=null;debtTxDraft=null}if(debtEdit===g){debtEdit=null;debtDraft=null}debtMessageAt='goal';debtCommit(()=>db['Debt Tracker']=debtRecords().filter(x=>x!==g),'Debt deleted.')});
+  open.setAttribute('aria-label','Open debt '+g.values[0]);edit.setAttribute('aria-label','Edit debt '+g.values[0]);del.setAttribute('aria-label','Delete debt '+g.values[0]);buttons.append(open,edit,del);entry.append(buttons);ledger.append(entry)
+ }
+ if(!visible.length)ledger.append(el('p','No matching debts.','task-empty'));
+ ledger.append(btn('+ Add debt',()=>{debtEdit=null;debtDraft=null;debtMessage='';render();$('debt-editor')?.scrollIntoView?.({block:'start'})}));
+ if(debtSelected){
+  const g=debtSelected,c=card(g.values[0]+' · payment activity',true);c.id='debt-detail';c.append(el('p','Outstanding: '+(debtBalance(g)===null?'Needs correction':peso(debtBalance(g))),'finance-total'),btn('Close debt',()=>{debtSelected=null;debtTxEdit=null;debtTxDraft=null;render()}));
+  if(debtOpening(g)!==null){
+   const f=el('form',null,'debt-transaction-form');if(!debtTxDraft)debtTxDraft={kind:debtTxEdit?.kind||'Payment',amount:debtTxEdit?String(debtTxEdit.cents/100):'',date:debtTxEdit?.date||today,note:debtTxEdit?.note||''};
+   function txField(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=debtTxDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>debtTxDraft[k]=v.value;w.append(v);f.append(w);return v}
+   const kind=txField('Debt activity type','kind','select',['Payment','Charge']),amount=txField('Debt activity amount (PHP)','amount','number'),date=txField('Debt activity date','date','date'),notes=txField('Debt activity note (optional)','note','textarea');amount.required=date.required=true;amount.min='0.01';amount.max='999999999.99';amount.step='0.01';date.max=today;notes.maxLength=300;notes.rows=2;
+   const actions=el('div',null,'task-form-actions'),submit=el('button',debtTxEdit?'Save activity':'Record activity','primary');submit.type='submit';actions.append(submit);if(debtTxEdit){const cancel=btn('Cancel activity edit',()=>{debtTxEdit=null;debtTxDraft=null;debtMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
+   f.onsubmit=e=>{e.preventDefault();debtMessageAt='activity';Object.assign(debtTxDraft,{kind:kind.value,amount:amount.value,date:date.value,note:notes.value});const cents=financeParse(amount.value),key=date.value;if(!cents||!validCalendarDate(key)||key>today||!['Payment','Charge'].includes(kind.value)){debtMessage='Enter a positive amount and valid date through today.';render();return}
+    const entry={kind:kind.value,cents,date:key,note:notes.value.trim().slice(0,300)},oldHistory=debtHistory(g),updated=debtTxEdit?oldHistory.map(x=>x===debtTxEdit?entry:x):[...oldHistory,entry];
+    if(!debtValidLedger(debtOpening(g),updated)){debtMessage='This activity would overpay the debt, create a negative historical balance, or exceed the supported amount.';render();return}
+    const editing=!!debtTxEdit;debtTxEdit=null;debtTxDraft=null;debtCommit(()=>{debtNormalize(g);g.debtEntries=updated;debtSync(g)},editing?'Debt activity updated.':kind.value+' recorded.')
+   };c.append(f,el('p','Charge means an actual additional amount owed, such as a confirmed fee. No interest is calculated automatically.','hint'));
+  }else c.append(el('p','Edit the debt and correct its starting balance first.','hint'));
+  if(debtBalance(g)>0)c.append(btn('Update next due date',()=>debtEditRecord(g)));
+  c.append(el('h3','Activity history'),el('p','Starting balance: '+(debtOpening(g)===null?'Needs correction':peso(debtOpening(g)))+' (before recorded payments)','finance-entry-meta'));
+  const history=[...debtHistory(g)].reverse().sort((a,b)=>b.date.localeCompare(a.date));
+  for(const e of history){const row=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy');copy.append(el('strong',e.kind),el('span',plannerDateLabel(e.date),'finance-entry-meta'));if(e.note)copy.append(el('p',e.note,'task-note'));top.append(copy,el('strong',(e.kind==='Charge'?'+':'−')+peso(e.cents),e.kind==='Charge'?'negative':'positive'));row.append(top);
+   const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{debtTxEdit=e;debtTxDraft=null;debtMessage='';render();$('debt-detail')?.scrollIntoView?.({block:'start'})}),remove=btn('Delete',()=>{if(!confirm('Delete this debt activity?'))return;debtMessageAt='activity';const updated=debtHistory(g).filter(x=>x!==e);if(!debtValidLedger(debtOpening(g),updated)){debtMessage='Cannot remove this activity because it would create a negative balance.';render();return}if(debtTxEdit===e){debtTxEdit=null;debtTxDraft=null}debtCommit(()=>{debtNormalize(g);g.debtEntries=updated;debtSync(g)},'Activity deleted.')});edit.setAttribute('aria-label','Edit '+e.kind+' '+e.date+' '+peso(e.cents));remove.setAttribute('aria-label','Delete '+e.kind+' '+e.date+' '+peso(e.cents));actions.append(edit,remove);row.append(actions);c.append(row)
+  }if(!history.length)c.append(el('p','No recorded activity yet.','task-empty'))
+ }
+ const editor=card(debtEdit?'Edit debt':'Add debt',true),form=el('form',null,'debt-form');editor.id='debt-editor';
+ if(!debtDraft)debtDraft={name:debtEdit?.values?.[0]||'',opening:debtEdit&&debtOpening(debtEdit)!==null?String(debtOpening(debtEdit)/100):'',due:debtEdit?.debtDue||'',lender:debtEdit?.debtLender||'',type:debtEdit?.debtType||'Other',notes:debtEdit?.notes||''};
+ function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=debtDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>debtDraft[k]=v.value;w.append(v);form.append(w);return v}
+ const name=field('Debt name','name','text'),opening=field('Starting balance (PHP)','opening','number'),due=field('Next due date (optional)','due','date'),lender=field('Lender (optional)','lender','text'),type=field('Debt type','type','select',debtTypes),notes=field('Debt notes (optional)','notes','textarea');name.required=opening.required=true;name.maxLength=100;lender.maxLength=100;opening.min='0';opening.max='999999999.99';opening.step='0.01';notes.maxLength=600;notes.rows=2;
+ const actions=el('div',null,'task-form-actions'),submit=el('button',debtEdit?'Save debt':'Add debt','primary');submit.type='submit';actions.append(submit);if(debtEdit){const cancel=btn('Cancel debt edit',()=>{debtEdit=null;debtDraft=null;debtMessage='';render()});cancel.type='button';actions.append(cancel)}form.append(actions);
+ form.onsubmit=e=>{e.preventDefault();debtMessageAt='goal';Object.assign(debtDraft,{name:name.value,opening:opening.value,due:due.value,lender:lender.value,type:type.value,notes:notes.value});const title=name.value.trim().slice(0,100),start=financeParse(opening.value),key=due.value;
+  if(!title||start===null||(!debtEdit&&start===0)||key&&!validCalendarDate(key)||!debtValidLedger(start,debtEdit?debtHistory(debtEdit):[])){debtMessage='Enter a valid debt name, starting balance and optional due date. The recorded history must stay nonnegative.';render();return}
+  const editing=debtEdit,record=editing||{values:[title,'0'],done:false,debtEntries:[]};debtEdit=null;debtDraft=null;debtSelected=record;debtTxEdit=null;debtTxDraft=null;
+  debtCommit(()=>{record.values[0]=title;record.debtOpening=start;record.debtDue=key;record.debtLender=lender.value.trim().slice(0,100);record.debtType=debtTypes.includes(type.value)?type.value:'Other';record.notes=notes.value.trim().slice(0,600);debtNormalize(record);debtSync(record);if(!editing)list('Debt Tracker').push(record)},editing?'Debt updated.':'Debt added.')
+ };editor.append(form,el('p','Enter the amount currently owed at the start of tracking. Update the next due date manually after a payment if needed.','hint'));
+ if(debtMessage){const status=el('p',debtMessage,'task-status');status.setAttribute('role','status');(debtMessageAt==='activity'&&debtSelected?$('debt-detail')||editor:editor).append(status)}
+}
+
+// V2.10.5 — personal, non-diagnostic wellness journaling.
+let wellnessDate='',wellnessDraft=null,wellnessActivityEdit=null,wellnessActivityDraft='',wellnessMessage='',wellnessMessageAt='checkin',wellnessBack='My Day';
+const wellnessEnergy=['Not recorded','Low','Medium','High'];
+function wellnessDay(key){const r=db.wellnessDays?.[key];return r&&typeof r==='object'&&!Array.isArray(r)?r:{}}
+function wellnessMood(key){const r=(Array.isArray(db.Mood)?db.Mood:[]).find(e=>e.date===key);return journalMoodOptions.some(x=>x[0]===r?.values?.[0])?r.values[0]:''}
+function wellnessActivities(){return Array.isArray(db.Wellness)?db.Wellness:[]}
+function wellnessDue(key){return wellnessActivities().filter(a=>!a.wellnessStart||a.wellnessStart<=key)}
+function wellnessChecked(a,key){return a.wellnessHistory?.[key]===true||(!a.wellnessStart&&a.done&&key===dateKey())}
+function wellnessNumber(value,max,whole=false){if(value==='')return null;const v=Number(value);return Number.isFinite(v)&&v>=0&&v<=max&&(!whole||Number.isInteger(v))?v:NaN}
+function wellnessHasDay(r){return Object.keys(r).some(k=>['energy','sleep','water','movement','note'].includes(k)&&r[k]!==null&&r[k]!=='')}
+function wellnessCommit(action,message){
+ const old=JSON.stringify(db);
+ try{action();save();wellnessMessage=message;render();return true}catch{db=JSON.parse(old);wellnessActivityEdit=null;wellnessActivityDraft='';wellnessDraft=null;wellnessMessage='Unable to save. Your previous wellness data was kept.';render();return false}
+}
+function wellnessSelect(key){if(!validCalendarDate(key)||key>dateKey())return;wellnessDate=key;wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';render()}
+function wellnessToggle(a,key,checked){
+ if(!wellnessDue(key).includes(a))return;wellnessMessageAt='activity';wellnessCommit(()=>{if(!a.wellnessStart){a.wellnessStart=key<dateKey()?key:dateKey();a.wellnessHistory=a.done?{[dateKey()]:true}:{};a.done=false}if(!a.wellnessHistory||typeof a.wellnessHistory!=='object')a.wellnessHistory={};if(checked)a.wellnessHistory[key]=true;else delete a.wellnessHistory[key]},checked?'Self-care activity recorded.':'Activity reopened.')
+}
+function renderWellness(){
+ const today=dateKey();if(!validCalendarDate(wellnessDate)||wellnessDate>today)wellnessDate=today;
+ const key=wellnessDate,record=wellnessDay(key),mood=wellnessMood(key);
+ const c=card('Daily wellness check-in',true),nav=el('div',null,'planner-nav'),prev=btn('‹',()=>wellnessSelect(habitShift(key,-1))),next=btn('›',()=>wellnessSelect(habitShift(key,1))),picker=el('input');
+ prev.setAttribute('aria-label','Previous wellness day');next.setAttribute('aria-label','Next wellness day');next.disabled=key>=today;picker.type='date';picker.max=today;picker.value=key;picker.setAttribute('aria-label','Wellness date');picker.onchange=()=>wellnessSelect(picker.value);nav.append(prev,picker,next);c.append(nav,btn('Today',()=>wellnessSelect(today),'task-filter'));
+ if(!wellnessDraft)wellnessDraft={mood:mood||'No change',energy:record.energy||'Not recorded',sleep:record.sleep??'',water:record.water??'',movement:record.movement??'',note:record.note||''};
+ const form=el('form',null,'wellness-form');
+ const moodWrap=el('div',null,'wellness-mood-wrap');moodWrap.append(el('strong','How are you feeling?'));const moods=el('div',null,'wellness-moods');
+ for(const [label,icon] of journalMoodOptions){const b=btn('',()=>{wellnessDraft.mood=label;for(const it of moods.children)it.setAttribute('aria-pressed',String(it===b))},'wellness-mood');b.type='button';b.setAttribute('aria-label','Wellness mood '+label);b.setAttribute('aria-pressed',String(wellnessDraft.mood===label));b.append(el('span',icon),el('span',label));moods.append(b)}
+ moodWrap.append(moods,el('p','Mood is shared with My Journal for this date.','finance-entry-meta'));form.append(moodWrap);
+ function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=String(wellnessDraft[k]??'');v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>wellnessDraft[k]=v.value;w.append(v);form.append(w);return v}
+ const energy=field('Energy','energy','select',wellnessEnergy),sleep=field('Sleep hours (optional)','sleep','number'),water=field('Water glasses (optional)','water','number'),movement=field('Movement minutes (optional)','movement','number'),note=field('Wellness note (optional)','note','textarea');
+ for(const [v,max,step] of [[sleep,24,.25],[water,100,1],[movement,1440,1]]){v.min=0;v.max=max;v.step=step;v.placeholder='Not recorded'}note.maxLength=1000;note.rows=3;
+ const actions=el('div',null,'task-form-actions'),submit=el('button','Save check-in','primary');submit.type='submit';actions.append(submit);
+ if(wellnessHasDay(record)){const clear=btn('Clear wellness entry',()=>{if(!confirm('Clear wellness details for this date? Your journal mood will be kept.'))return;wellnessMessageAt='checkin';wellnessDraft=null;wellnessCommit(()=>{delete db.wellnessDays[key]},'Wellness details cleared. Journal mood kept.')});clear.type='button';actions.append(clear)}form.append(actions);
+ form.onsubmit=e=>{e.preventDefault();wellnessMessageAt='checkin';Object.assign(wellnessDraft,{energy:energy.value,sleep:sleep.value,water:water.value,movement:movement.value,note:note.value});const sh=wellnessNumber(sleep.value,24),wg=wellnessNumber(water.value,100,true),mv=wellnessNumber(movement.value,1440,true);
+  if([sh,wg,mv].some(Number.isNaN)||!wellnessEnergy.includes(energy.value)){wellnessMessage='Enter valid nonnegative values within the displayed limits.';render();return}
+  const nextRecord={};if(energy.value!=='Not recorded')nextRecord.energy=energy.value;if(sh!==null)nextRecord.sleep=sh;if(wg!==null)nextRecord.water=wg;if(mv!==null)nextRecord.movement=mv;if(note.value.trim())nextRecord.note=note.value.trim().slice(0,1000);
+  const selected=wellnessDraft.mood;if(!wellnessHasDay(nextRecord)&&!journalMoodOptions.some(x=>x[0]===selected)){wellnessMessage='Add at least one detail or choose a mood.';render();return}
+  wellnessDraft=null;wellnessCommit(()=>{if(!db.wellnessDays||typeof db.wellnessDays!=='object'||Array.isArray(db.wellnessDays))db.wellnessDays={};if(wellnessHasDay(nextRecord))db.wellnessDays[key]=nextRecord;else delete db.wellnessDays[key];if(journalMoodOptions.some(x=>x[0]===selected)){const old=journalList('Mood'),existing=old.find(e=>e.date===key);db.Mood=[...old.filter(e=>e.date!==key),{...(existing||{}),values:[selected,existing?.values?.[1]||''],date:key}]}},'Wellness check-in saved.')
+ };c.append(form,el('p','Record only what you want to track. These are personal observations, not health assessments.','hint'));
+ if(db.energy&&db.energy!=='Not logged'||db.sleep)c.append(el('p','Earlier undated entry: '+(db.energy&&db.energy!=='Not logged'?'Energy '+db.energy:'')+(db.sleep?' · Sleep '+db.sleep:'')+'. Kept separately from dated records.','hint'));
+ if(wellnessMessage&&wellnessMessageAt==='checkin'){const status=el('p',wellnessMessage,'task-status');status.setAttribute('role','status');c.append(status)}
+ const tasks=card('My self-care activities',true),due=wellnessDue(key),completed=due.filter(a=>wellnessChecked(a,key)).length,bar=el('progress');bar.max=Math.max(1,due.length);bar.value=completed;bar.setAttribute('aria-label','Self-care activity progress');tasks.append(el('p',completed+' / '+due.length+' activities recorded'),bar);
+ const all=wellnessActivities();for(const a of all){
+  const row=el('article',null,'wellness-activity'),main=el('div',null,'wellness-activity-main'),checkbox=el('input');checkbox.type='checkbox';checkbox.checked=wellnessChecked(a,key);checkbox.disabled=!due.includes(a);checkbox.setAttribute('aria-label','Complete wellness '+a.values[0]+' on '+key);checkbox.onchange=()=>wellnessToggle(a,key,checkbox.checked);
+  const copy=el('div');copy.append(el('strong',a.values[0],checkbox.checked?'task-done':''));if(!due.includes(a))copy.append(el('p','Starts '+plannerDateLabel(a.wellnessStart),'finance-entry-meta'));main.append(checkbox,copy);row.append(main);
+  const controls=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{wellnessActivityEdit=a;wellnessActivityDraft=a.values[0];wellnessMessage='';render()}),del=btn('Delete',()=>{if(!confirm('Delete this self-care activity and its completion history?'))return;if(wellnessActivityEdit===a){wellnessActivityEdit=null;wellnessActivityDraft=''}wellnessMessageAt='activity';wellnessCommit(()=>{db.Wellness=wellnessActivities().filter(x=>x!==a)},'Activity deleted.')});
+  edit.setAttribute('aria-label','Edit wellness activity '+a.values[0]);del.setAttribute('aria-label','Delete wellness activity '+a.values[0]);controls.append(edit,del);row.append(controls);tasks.append(row)
+ }
+ if(!all.length)tasks.append(el('p','Add a self-care activity that feels meaningful to you.','task-empty'));
+ const af=el('form',null,'wellness-activity-form'),label=el('label',null,'task-field'),input=el('input');label.append(el('span',wellnessActivityEdit?'Edit activity':'New activity'));input.type='text';input.required=true;input.maxLength=100;input.value=wellnessActivityDraft;input.setAttribute('aria-label','Wellness activity name');input.oninput=()=>wellnessActivityDraft=input.value;label.append(input);const add=el('button',wellnessActivityEdit?'Save activity':'Add activity','primary');add.type='submit';af.append(label,add);
+ if(wellnessActivityEdit){const cancel=btn('Cancel activity edit',()=>{wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';render()});cancel.type='button';af.append(cancel)}
+ af.onsubmit=e=>{e.preventDefault();wellnessMessageAt='activity';const title=input.value.trim().slice(0,100);if(!title)return;const existing=wellnessActivityEdit;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessCommit(()=>{if(existing)existing.values[0]=title;else list('Wellness').push({values:[title],done:false,wellnessStart:key,wellnessHistory:{}})},existing?'Activity updated.':'Daily self-care activity added.')};tasks.append(af);
+ if(wellnessMessage&&wellnessMessageAt==='activity'){const status=el('p',wellnessMessage,'task-status');status.setAttribute('role','status');tasks.append(status)}
+ const history=card('Recent wellness check-ins',true),days=Array.from({length:7},(_,i)=>habitShift(key,-6+i));
+ const moodGrid=el('div',null,'wellness-week');for(const day of days){const rec=wellnessDay(day),m=wellnessMood(day),icon=journalMoodOptions.find(x=>x[0]===m)?.[1]||'—',b=btn('',()=>wellnessSelect(day),'wellness-week-day');b.setAttribute('aria-label','View wellness '+day+(m?' '+m:''));b.setAttribute('aria-pressed',String(day===key));b.append(el('span',new Date(day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})),el('strong',icon),el('span',rec.sleep===undefined?'—':rec.sleep+'h'));moodGrid.append(b)}history.append(moodGrid,el('p','Mood and recorded sleep hours for seven days. A dash means not recorded.','finance-entry-meta'));
+ const dated=[...new Set([...Object.keys(db.wellnessDays||{}),...(Array.isArray(db.Mood)?db.Mood:[]).map(x=>x.date)])].filter(d=>validCalendarDate(d)&&d<=today).sort((a,b)=>b.localeCompare(a)).slice(0,30);
+ if(!dated.length)history.append(el('p','No dated check-ins yet.','task-empty'));
+ for(const d of dated){const rec=wellnessDay(d),m=wellnessMood(d),row=el('article',null,'wellness-history-row'),head=el('div',null,'wellness-history-head');head.append(el('strong',plannerDateLabel(d)),btn('View',()=>wellnessSelect(d)));row.append(head);const parts=[m?'Mood: '+m:'',rec.energy?'Energy: '+rec.energy:'',rec.sleep!==undefined?'Sleep: '+rec.sleep+' h':'',rec.water!==undefined?'Water: '+rec.water+' glasses':'',rec.movement!==undefined?'Movement: '+rec.movement+' min':''].filter(Boolean);if(parts.length)row.append(el('p',parts.join(' · '),'finance-entry-meta'));if(rec.note)row.append(el('p',rec.note,'task-note'));history.append(row)}
+}
+
+function decorateToolPage(p,m){
+ const root=$('content'),cards=Array.from(root.children),info=toolVisuals[p];
+ document.body.dataset.dayPhase=dayPhase||m;
+ const dashboard=el('section',null,'day-dashboard feature-dashboard');
+ const scene=el('div',null,'day-scene feature-garden');
+ const top=el('div',null,'tools-header');
+ top.append(btn('‹ Back',()=>go(p==='Tasks'?taskBack:p==='Habits'?habitBack:p==='Goals'?goalBack:p==='Planner'?plannerBack:p==='Calendar'?calendarBack:p==='Schedules'?scheduleBack:p==='Focus'?focusBack:p==='Finance'?financeBack:p==='Savings'?savingsBack:p==='Debt Tracker'?debtBack:p==='Wellness'?wellnessBack:dayToolReturn===p?'Everyday Tools':'My Day'),'day-wood tools-back'),el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));
+ scene.append(top,el('h1',p,'day-wood day-title tools-title'));
+ const banner=el('section',null,'day-paper feature-banner');
+ const art=el('div',null,'feature-art');art.setAttribute('role','img');art.setAttribute('aria-label',info.alt);
+ art.style.setProperty('--sprite-x',(info.cell%4)*100/3+'%');art.style.setProperty('--sprite-y',Math.floor(info.cell/4)*50+'%');
+ const stats=el('div',null,'feature-stats');stats.append(el('h2',info.label,'feature-stat-label'));
+ const items=p==='Focus'?[]:list(p);const completed=items.filter(x=>x.done).length;
+ const money=n=>Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+ if(p==='Habits'){
+  const due=habitDueList(dateKey()),n=due.filter(h=>habitChecked(h,dateKey())).length;
+  stats.append(el('strong',n+' / '+due.length,'feature-stat-value'));const meter=el('progress');meter.max=Math.max(due.length,1);meter.value=n;meter.setAttribute('aria-label','Today’s habits completed');stats.append(meter);stats.append(el('p',due.length?n===due.length?'All done today! ♡':'Little steps build lasting habits.':'No habits scheduled today.'))
+ }else if(p==='Schedules'){const due=scheduleDue(dateKey()),n=due.filter(s=>scheduleChecked(s,dateKey())).length;stats.append(el('strong',n+' / '+due.length,'feature-stat-value'));const meter=el('progress');meter.max=Math.max(due.length,1);meter.value=n;meter.setAttribute('aria-label','Today’s scheduled activities completed');stats.append(meter,el('p',due.length?'Today’s timetable':'No activities scheduled today.'))
+ }else if(['Tasks','Goals'].includes(p)){
+  stats.append(el('strong',completed+' / '+items.length,'feature-stat-value'));
+  const meter=el('progress');meter.max=Math.max(items.length,1);meter.value=completed;meter.setAttribute('aria-label',info.label);stats.append(meter);if(p==='Tasks'){const today=dateKey();stats.append(el('p',items.filter(t=>!t.done).length+' open · '+items.filter(t=>taskMatches(t,'Overdue',today)).length+' overdue'))}if(p==='Goals'){const today=dateKey();stats.append(el('p',items.filter(g=>!g.done).length+' active · '+items.filter(g=>goalMatches(g,'Overdue',today)).length+' overdue'))}
+ }else if(p==='Finance'){const data=financeTotals(financeRecords());stats.append(el('strong',peso(data.net),'feature-stat-value finance-banner-value'),el('p','Income: '+peso(data.income)),el('p','Expenses: '+peso(data.expense)))
+ }else if(p==='Savings'){stats.append(el('strong',peso(savingsTotal()),'feature-stat-value finance-banner-value'),el('p',savingsRecords().filter(savingsReached).length+' goals reached'))
+ }else if(p==='Debt Tracker'){stats.append(el('strong',peso(debtTotal()),'feature-stat-value finance-banner-value'),el('p',debtRecords().filter(debtClosed).length+' debts fully paid'))
+ }else if(p==='Focus'){const f=focusStats(dateKey());stats.append(el('strong',String(f.count),'feature-stat-value'),el('p',f.minutes+' min focused today'))}
+ else if(p==='Wellness'){const d=wellnessDay(dateKey()),m=wellnessMood(dateKey());stats.append(el('strong',m||d.energy||'Not recorded','feature-stat-value'));if(d.sleep!==undefined)stats.append(el('p','Sleep: '+d.sleep+' h'));if(d.water!==undefined)stats.append(el('p','Water: '+d.water+' glasses'))}
+ else if(p==='Calendar'){const today=dateKey();stats.append(el('strong',String(calendarEventsFor(today).length),'feature-stat-value'),el('p',holidaysFor(today).map(h=>h.name).join(' · ')||'Philippine national holidays'))}
+ else if(p==='Planner'){const today=dateKey(),rows=plannerRows(today);stats.append(el('strong',String(rows.length),'feature-stat-value'),el('p',rows.filter(r=>r.kind==='Event').length+' events · '+rows.filter(r=>['Task','Plan','Schedule'].includes(r.kind)&&!r.item.done).length+' open activities today'))}
+ else{stats.append(el('strong',String(items.length),'feature-stat-value'))}
+ const motionToggle=addToolMotion(art,p);const artWrap=el('div',null,'feature-art-wrap');artWrap.append(art,motionToggle);banner.append(artWrap,stats);scene.append(banner);
+ const panels=el('div',null,'feature-panels');panels.append(...cards);scene.append(panels);dashboard.append(scene);root.replaceChildren(dashboard);
+}
+// V2.10.6 — persistent interactive garden, rewards and collection.
+let gardenSelected=0,gardenPanel='',gardenSpecies='pink',gardenAnimation='idle',gardenAnimTimer=null,gardenMessage='',settingsFromGarden=false;
+const gardenAsset='assets/my-garden/';
+const gardenFlowers={pink:'Pink cosmos',daisy:'Golden daisy',lavender:'Lavender'};
+const gardenCount=v=>Number.isSafeInteger(Number(v))&&Number(v)>=0?Number(v):0;
+const gardenHarvested=g=>Object.values(g.harvested).reduce((a,b)=>a+b,0);
+const gardenLifetime=g=>gardenHarvested(g)+g.plots.filter(p=>p&&p.stage===3).length;
+const gardenSeeds=g=>Math.max(0,3+g.earned+gardenHarvested(g)-g.spent);
+function gardenState(){
+ if(!db.livingGarden||typeof db.livingGarden!=='object'||Array.isArray(db.livingGarden))db.livingGarden={};
+ const g=db.livingGarden;
+ if(!Array.isArray(g.plots))g.plots=Array.from({length:6},()=>null);
+ g.plots=Array.from({length:6},(_,i)=>{const p=g.plots[i];return p&&Object.prototype.hasOwnProperty.call(gardenFlowers,p.type)?{type:p.type,stage:Math.max(1,Math.min(3,Math.floor(Number(p.stage)||1))),lastWater:validCalendarDate(p.lastWater)?p.lastWater:'',plantedAt:validCalendarDate(p.plantedAt)?p.plantedAt:''}:null});
+ g.earned=gardenCount(g.earned);
+ g.spent=gardenCount(g.spent);
+ g.harvested=Object.fromEntries(Object.keys(gardenFlowers).map(id=>[id,gardenCount(g.harvested?.[id])]));
+ g.decor=Array.isArray(g.decor)?[...new Set(g.decor.filter(x=>['bench','lantern'].includes(x)))]:[];
+ g.unlocked=Array.isArray(g.unlocked)?[...new Set(g.unlocked.filter(x=>['bench','lantern'].includes(x)))]:[];
+ for(const [id,required] of [['bench',1],['lantern',2]])if((gardenLifetime(g)>=required||g.decor.includes(id))&&!g.unlocked.includes(id))g.unlocked.push(id);
+ return g;
+}
+function gardenCompletedKeys(){
+ const keys=[];
+ for(const k of ['Tasks','Habits','Goals'])for(const item of Array.isArray(db[k])?db[k]:[]){
+  if(!item.rewardId)item.rewardId='r'+(db.gardenRewardSeq=(Number(db.gardenRewardSeq)||0)+1);
+  if(item.done)keys.push(k+':'+item.rewardId);
+  if(k==='Habits')for(const [date,value] of Object.entries(item.history||{}))if(value===true)keys.push('HabitDay:'+item.rewardId+':'+date)
+ }
+ for(const [date,day] of Object.entries(db.dayRoutines||{}))for(const [phase,steps] of Object.entries(day||{}))for(const [i,v] of Object.entries(steps||{}))if(v===true)keys.push('Routine:'+date+':'+phase+':'+i);
+ for(const [date,day] of Object.entries(db.dayGoals||{}))for(const [i,v] of Object.entries(day||{}))if(v===true)keys.push('DailyGoal:'+date+':'+i);
+ return keys;
+}
+function gardenSyncRewards(){
+ const g=gardenState(),keys=gardenCompletedKeys();
+ if(!db.gardenRewards||typeof db.gardenRewards!=='object'||Array.isArray(db.gardenRewards)){
+  db.gardenRewards={};g.earned=Math.max(g.earned,keys.length);for(const k of keys)db.gardenRewards[k]=true;return;
+ }
+ for(const key of keys)if(!Object.prototype.hasOwnProperty.call(db.gardenRewards,key)){db.gardenRewards[key]=true;g.earned++}
+}
+function renderGarden(m){
+ gardenSyncRewards();const g=gardenState();try{save()}catch{gardenMessage='Storage is full or unavailable. Export a backup before making changes.'}
+ const mature=g.plots.filter(p=>p&&p.stage===3).length, planted=g.plots.filter(Boolean).length, seeds=gardenSeeds(g), lifetime=gardenLifetime(g), harvested=gardenHarvested(g);
+ const root=$('content'),scene=el('section',null,'living-garden');scene.dataset.phase=m.toLowerCase();
+ const top=el('div',null,'garden-top');const gear=btn('⚙',()=>{settingsFromGarden=true;go('Settings')},'day-wood garden-gear');gear.setAttribute('aria-label','Garden settings');top.append(btn('‹ Home',()=>go('Home'),'day-wood garden-home'),el('div','The AlphaLifaLounge','day-wood garden-brand'),gear);
+ scene.append(top,el('h1','My Garden','day-wood garden-title'));
+ const resources=el('div',null,'garden-resources');resources.append(el('span','🌱 '+seeds+' seeds'),el('span','🌸 '+mature+' blooming'),el('span','🧺 '+harvested+' collected'));scene.append(resources);
+ const field=el('div',null,'garden-field');const char=el('img');char.className='garden-companions';char.alt='Bubu and Dudu '+({idle:'in their garden',water:'watering',plant:'planting',celebrate:'celebrating'}[gardenAnimation]);char.src=gardenAsset+gardenAnimation+(matchMedia('(prefers-reduced-motion: reduce)').matches?'-still.png':'.webp');char.onerror=()=>{char.onerror=null;char.src=gardenAsset+gardenAnimation+'-still.png'};field.append(char);
+ if(g.decor.includes('bench')){const img=el('img');img.src=gardenAsset+'bench.png';img.alt='Wooden garden bench';img.className='garden-decor garden-bench';field.append(img)}
+ if(g.decor.includes('lantern')){const img=el('img');img.src=gardenAsset+'lantern.png';img.alt='Flowerpot and lantern';img.className='garden-decor garden-lantern';field.append(img)}
+ const grid=el('div',null,'garden-plots');grid.setAttribute('role','group');grid.setAttribute('aria-label','Six garden plots');
+ g.plots.forEach((p,i)=>{const b=btn('',()=>{gardenSelected=i;gardenMessage='';if(gardenPanel==='plant'&&p)gardenPanel='';render()},'garden-plot');b.setAttribute('aria-pressed',String(i===gardenSelected));const label=p?(gardenFlowers[p.type]+' · '+['','Sprout','Growing','Blooming'][p.stage]):'Empty plot';b.setAttribute('aria-label','Plot '+(i+1)+': '+label);const image=el('img');image.alt='';image.src=gardenAsset+(p?(p.stage===1?'sprout':p.stage===2?'leafy':p.type):'empty')+'.png';b.append(image,el('span',p?['','Sprout','Growing','Bloom'][p.stage]:'Empty','garden-plot-label'));grid.append(b)});
+ field.append(grid);scene.append(field);
+ const action=el('div',null,'garden-actions');
+ function play(kind,msg){gardenAnimation=kind;gardenMessage=msg;window.clearTimeout(gardenAnimTimer);render();gardenAnimTimer=setTimeout(()=>{gardenAnimation='idle';if(page==='My Garden'||page==='Garden')render()},2400)}
+ function notice(msg){gardenMessage=msg;render()}
+ function commit(action,kind,msg){const before=JSON.stringify(db);try{action();save()}catch{db=JSON.parse(before);notice('Could not save your garden changes. Previous garden data was kept.');return}if(kind)play(kind,msg);else notice(msg)}
+ action.append(btn('💧 Water',()=>{const p=g.plots[gardenSelected];if(!p)return notice('Choose a planted plot first.');if(p.stage===3)return notice('This flower is already blooming!');if(p.lastWater===dateKey())return notice('Already watered today. Come back tomorrow.');commit(()=>{p.lastWater=dateKey();p.stage++;db.gardenWatered=(Number(db.gardenWatered)||0)+1},p.stage===2?'celebrate':'water',p.stage===2?'Your flower has bloomed! ♡':'A little water, a little growth!')},'day-wood'),btn('🌱 Plant',()=>{if(g.plots[gardenSelected])return notice('Choose an empty plot to plant a seed.');gardenPanel=gardenPanel==='plant'?'':'plant';gardenMessage='';render()},'day-wood'),btn('🪴 Decorate',()=>{gardenPanel=gardenPanel==='decorate'?'':'decorate';gardenMessage='';render()},'day-wood'));scene.append(action);
+ const selected=g.plots[gardenSelected],details=el('section',null,'garden-bed-details day-paper');
+ details.append(el('strong','Plot '+(gardenSelected+1)+' · '+(selected?gardenFlowers[selected.type]:'Empty bed')));
+ if(selected){details.append(el('span',selected.stage===3?'Ready to harvest or keep blooming.':selected.lastWater===dateKey()?'Watered today · next watering tomorrow.':(3-selected.stage)+' watering day'+(selected.stage===1?'s':'')+' until bloom.'));if(selected.plantedAt)details.append(el('small','Planted '+plannerDateLabel(selected.plantedAt)));
+  if(selected.stage===3){details.append(btn('🧺 Harvest bloom',()=>{const p=g.plots[gardenSelected];if(!p||p.stage!==3)return;if(!confirm('Harvest this flower? It will join your collection and return one seed.'))return;commit(()=>{g.harvested[p.type]++;g.plots[gardenSelected]=null;gardenPanel=''},'celebrate','Flower collected! One seed returned.')},'day-wood garden-harvest'))}
+  else details.append(btn('Clear bed',()=>{if(!confirm('Remove this growing plant? The seed will not be returned.'))return;commit(()=>{g.plots[gardenSelected]=null;gardenPanel=''},null,'The bed is ready for a new seed.')},'garden-clear'));
+ }else details.append(el('span','Choose Plant to grow a flower here.'));
+ scene.append(details);
+ const status=el('p',gardenMessage||'Choose a bed to tend your garden.','garden-status');status.setAttribute('role','status');scene.append(status);
+ if(gardenPanel){
+  const panel=el('section',null,'day-paper garden-panel');const close=btn('✕',()=>{gardenPanel='';render()},'garden-close');close.setAttribute('aria-label','Close garden panel');panel.append(close);
+  if(gardenPanel==='plant'){
+   panel.append(el('h2','Choose your seed'));const choices=el('div',null,'garden-seed-choices');
+   for(const [id,name] of Object.entries(gardenFlowers)){const b=btn('',()=>{gardenSpecies=id;render()},'garden-choice');b.setAttribute('aria-pressed',String(gardenSpecies===id));const img=el('img');img.src=gardenAsset+id+'.png';img.alt='';b.append(img,el('span',name));choices.append(b)}panel.append(choices);
+   const add=btn('Plant selected seed · 1 seed',()=>{if(g.plots[gardenSelected])return notice('Choose an empty plot.');if(seeds<1)return notice('Complete activities in My Day to earn seeds.');commit(()=>{g.plots[gardenSelected]={type:gardenSpecies,stage:1,lastWater:'',plantedAt:dateKey()};g.spent++;gardenPanel=''},'plant','A new seed is planted!')},'day-wood garden-confirm');add.disabled=seeds<1||Boolean(g.plots[gardenSelected]);panel.append(add);
+  }else if(gardenPanel==='decorate'){
+   panel.append(el('h2','Garden decorations'));
+   for(const [id,name,required] of [['bench','Wooden bench',1],['lantern','Flowerpot and lantern',2]]){const row=el('div',null,'garden-decor-option');const img=el('img');img.src=gardenAsset+id+'.png';img.alt='';const b=btn(g.decor.includes(id)?'Remove':g.unlocked.includes(id)?'Place':'Unlock at '+required+' blooms',()=>{commit(()=>{g.decor=g.decor.includes(id)?g.decor.filter(x=>x!==id):[...g.decor,id]},null,'Garden decoration updated.')},'day-wood');b.disabled=!g.unlocked.includes(id)&&!g.decor.includes(id);row.append(img,el('span',name),b);panel.append(row)}
+  }else if(gardenPanel==='rewards'){
+   panel.append(el('h2','Seed inventory'),el('strong',seeds+' seeds available','garden-inventory-total'));
+   const rows=[['Starter seeds',3],['Earned from My Day',g.earned],['Returned from harvests',harvested],['Used for planting',g.spent]];
+   for(const [label,n] of rows){const row=el('div',null,'garden-inventory-row');row.append(el('span',label),el('strong',String(n)));panel.append(row)}
+   panel.append(el('p','Complete tasks, habits, goals and daily routine steps to earn seeds. Each completion reward is granted once.'),btn('Go to My Day',()=>go('My Day'),'day-wood garden-confirm'));
+  }else{
+   panel.append(el('h2','Garden Collection'));const choices=el('div',null,'garden-seed-choices');
+   for(const [id,name] of Object.entries(gardenFlowers)){const div=el('div',null,'garden-choice');const img=el('img');img.src=gardenAsset+id+'.png';img.alt='';const live=g.plots.filter(p=>p&&p.type===id&&p.stage===3).length,n=live+g.harvested[id];div.append(img,el('strong',name),el('span',n?'Bloomed × '+n:'Not yet bloomed'),el('small',g.harvested[id]+' collected · '+live+' in garden'));choices.append(div)}panel.append(choices);
+  }scene.append(panel);
+ }
+ const progress=el('section',null,'day-paper garden-progress');progress.append(el('h2','🌿 Garden Progress'),el('p','Level '+(1+Math.floor(lifetime/2))+' · '+planted+' / 6 planted · '+lifetime+' lifetime blooms'));
+ const meter=el('progress');meter.max=2;meter.value=lifetime%2;meter.setAttribute('aria-label','Progress to next garden level');progress.append(meter,btn('🪴 Garden Collection',()=>{gardenPanel=gardenPanel==='collection'?'':'collection';render()},'day-wood garden-collection'));
+ progress.append(el('small',(2-lifetime%2)+' more blooms to next level'));
+ const links=el('div',null,'garden-extra-links');links.append(btn('🌱 Seed inventory',()=>{gardenPanel=gardenPanel==='rewards'?'':'rewards';render()}),btn('Achievements',()=>go('Achievements')),btn('Reports',()=>go('Reports')));progress.append(links);scene.append(progress);root.replaceChildren(scene);
+}
+// V2.10.7 — journal organization, dated mood history and personal reflections.
+const journalPages=['Journal','Notes','Mood','Memories','Bible'];
+const journalArt={Journal:'journal',Notes:'notes',Mood:'mood',Memories:'memories',Bible:'bible'};
+const journalMoodOptions=[['Happy','😊'],['Calm','😌'],['Okay','😐'],['Sad','😟'],['Upset','😢']];
+const journalCategories={Journal:['Reflection','Gratitude','Milestone','Personal'],Notes:['Idea','Personal','Work','Study','Reminder'],Memories:['Family','Friends','Travel','Celebration','Everyday'],Bible:['Faith','Prayer','Gratitude','Hope','Study']};
+const journalFields={Journal:['Title','Your reflection'],Notes:['Title','Your note'],Memories:['Memory title','Caption or description'],Bible:['Verse or passage','My reflection']};
+let journalEditor=null,journalMoodChoice='',journalMoodDraft=null,journalMessage='',journalSettingsReturn='',journalSavedOnly=false,journalCelebrating=false,journalTimer=null,journalMoodDate=null,journalFilterOpen=false,journalQuery='',journalCategoryFilter='All',journalSort='Newest',journalExpanded=null;
+function journalList(p){if(!Array.isArray(db[p]))db[p]=[];return db[p]}
+function journalCommit(p,next){const prev=db[p];db[p]=next;try{save();return true}catch(e){db[p]=prev;journalMessage='Storage is full or unavailable. Your changes were not saved.';return false}}
+function journalDate(value){if(!value)return 'Date not recorded';const d=new Date(value+'T12:00:00');return Number.isNaN(d.getTime())?'Date not recorded':d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function journalMoodAt(date){return journalList('Mood').find(e=>e&&e.date===date)}
+function journalPickMood(m){journalMoodChoice=m;journalMessage='';render()}
+function journalMoodSelect(date){if(!validCalendarDate(date)||date>dateKey())return;journalMoodDate=date;journalMoodChoice='';journalMoodDraft=null;journalMessage='';render()}
+function journalSaveMood(m,reflection,date=dateKey()){
+ if(!validCalendarDate(date)||date>dateKey()){journalMessage='Choose today or an earlier date.';render();return}
+ if(!journalMoodOptions.some(x=>x[0]===m)){journalMessage='Choose how you are feeling first.';render();return}
+ const old=journalList('Mood'),previous=old.find(e=>e.date===date);
+ const entry={...(previous||{}),values:[m,String(reflection||'').slice(0,4000)],date};
+ const next=[...old.filter(e=>e.date!==date),entry];
+ if(journalCommit('Mood',next)){journalMessage='Mood saved for '+(date===dateKey()?'today':journalDate(date))+'.';journalMoodChoice='';journalMoodDraft=null}
+ render()
+}
+function journalChooseIconRow(selected,onSelect){
+ const row=el('div',null,'journal-moods');row.setAttribute('role','group');row.setAttribute('aria-label','Select mood');
+ for(const [name,icon] of journalMoodOptions){const b=btn('',()=>onSelect(name),'journal-mood');b.setAttribute('aria-pressed',String(selected===name));b.setAttribute('aria-label',name);b.append(el('span',icon,'journal-face'),el('span',name));row.append(b)}return row
+}
+function journalStartEdit(p,i=-1){
+ const e=i>=0?journalList(p)[i]:null;
+ journalEditor={page:p,index:i,title:e?.values?.[0]||'',body:e?.values?.[1]||'',date:e?(e.date||''):dateKey(),category:journalCategories[p].includes(e?.category)?e.category:'',prayer:e?.prayer||'',photo:typeof e?.photo==='string'&&e.photo.startsWith('data:image/')?e.photo:''};
+ journalMessage='';render()
+}
+function journalCompressPhoto(file){
+ return new Promise((resolve,reject)=>{
+  if(!file||!/^image\/(jpeg|png|webp)$/i.test(file.type)||file.size>12*1024*1024){reject(Error('Choose a JPG, PNG or WebP image under 12 MB.'));return}
+  const reader=new FileReader();reader.onerror=()=>reject(Error('Could not read this photo.'));reader.onload=()=>{
+   const img=new Image();img.onerror=()=>reject(Error('Could not decode this photo.'));img.onload=()=>{
+    const ratio=Math.min(1,640/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*ratio));c.height=Math.max(1,Math.round(img.height*ratio));const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height);let url=c.toDataURL('image/jpeg',.76);if(url.length>450000)url=c.toDataURL('image/jpeg',.45);if(url.length>450000){reject(Error('Photo is too large after compression. Choose a smaller one.'));return}resolve(url)
+   };img.src=String(reader.result)
+  };reader.readAsDataURL(file)
+ })
+}
+function journalEditorPanel(p){
+ const e=journalEditor,labels=journalFields[p],panel=el('section',null,'day-paper journal-panel journal-editor');panel.append(el('h2',e.index<0?(p==='Bible'?'New Reflection':p==='Memories'?'Add Memory':p==='Notes'?'New Note':'New Entry'):'Edit '+(p==='Bible'?'Reflection':'Entry')));
+ const form=el('form',null,'journal-form'),title=el('input'),body=el('textarea'),date=el('input');
+ title.type='text';title.value=e.title;title.placeholder=labels[0];title.maxLength=120;title.required=true;title.setAttribute('aria-label',labels[0]);
+ body.value=e.body;body.placeholder=labels[1];body.maxLength=16000;body.setAttribute('aria-label',labels[1]);body.rows=5;
+ date.type='date';date.value=e.date;date.required=e.index<0;date.max=dateKey();date.setAttribute('aria-label','Entry date');title.oninput=()=>e.title=title.value;body.oninput=()=>e.body=body.value;date.onchange=()=>e.date=date.value;
+ function field(label,input){const l=el('label',label);l.append(input);return l}form.append(field(labels[0],title),field('Date',date),field(labels[1],body));
+ const category=el('select');category.setAttribute('aria-label','Entry category');for(const name of ['',...journalCategories[p]]){const o=el('option',name||'Uncategorized');o.value=name;category.append(o)}category.value=e.category;category.onchange=()=>e.category=category.value;form.append(field('Category (optional)',category));
+ if(e.index>=0&&!e.date)form.append(el('small','This older entry has no recorded date. You can leave it undated.','journal-note'));
+ let prayer=null;if(p==='Bible'){prayer=el('textarea');prayer.value=e.prayer;prayer.rows=3;prayer.maxLength=4000;prayer.placeholder='My prayer or action for today';prayer.setAttribute('aria-label','Prayer or action');prayer.oninput=()=>e.prayer=prayer.value;form.append(field('Prayer or action (optional)',prayer))}
+
+ let uploading=false;const submit=el('button',p==='Bible'?'Save Reflection':'Save Entry','journal-primary');submit.type='submit';
+ if(p==='Memories'){
+  const f=el('input');f.type='file';f.accept='image/jpeg,image/png,image/webp';f.setAttribute('aria-label','Choose memory photo');const holder=el('div',null,'journal-photo-preview');const photoStatus=el('p',null,'journal-note');photoStatus.setAttribute('role','status');
+  function refresh(){holder.replaceChildren();if(e.photo){const im=el('img');im.src=e.photo;im.alt='Memory photo preview';holder.append(im,btn('Remove photo',()=>{e.photo='';refresh()},'journal-small'));holder.children[1].type='button'}}refresh();
+  f.onchange=async()=>{if(!f.files?.[0])return;uploading=true;submit.disabled=true;f.disabled=true;photoStatus.textContent='Preparing photo…';try{e.photo=await journalCompressPhoto(f.files[0]);refresh();photoStatus.textContent='Photo ready.'}catch(err){photoStatus.textContent=err.message}finally{uploading=false;submit.disabled=false;f.disabled=false}};form.append(field('Photo (optional)',f),holder,photoStatus)
+ }
+ const cancel=btn('Cancel',()=>{journalEditor=null;journalMessage='';render()},'day-wood');cancel.type='button';const actions=el('div',null,'journal-editor-actions');actions.append(submit,cancel);form.append(actions);
+ form.onsubmit=ev=>{ev.preventDefault();if(uploading)return;const t=title.value.trim(),v=body.value.trim();if(!t||(!date.value&&e.index<0)||(date.value&&(!validCalendarDate(date.value)||date.value>dateKey()))){journalMessage='Enter a title and a valid date (today or earlier).';render();return}const old=journalList(p),prior=e.index>=0?old[e.index]:null;const entry={...(prior||{}),values:[t.slice(0,120),v.slice(0,16000)],date:date.value,category:journalCategories[p].includes(category.value)?category.value:'',prayer:p==='Bible'?(prayer?.value||'').trim().slice(0,4000):undefined,photo:p==='Memories'?e.photo:undefined};const next=[...old];if(e.index>=0)next[e.index]=entry;else next.push(entry);if(journalCommit(p,next)){journalEditor=null;journalSavedOnly=false;journalQuery='';journalCategoryFilter='All';journalExpanded=null;journalMessage='Saved successfully ♡';journalCelebrating=true;window.clearTimeout(journalTimer);journalTimer=setTimeout(()=>{journalCelebrating=false;if(journalPages.includes(page)&&!journalEditor)render()},2000)}render()};panel.append(form);return panel
+}
+function journalEntries(p,heading){
+ const panel=el('section',null,'day-paper journal-panel');const header=el('div',null,'journal-list-head');header.append(el('h2',heading));const filter=btn(journalSavedOnly?'All':'♡ Saved',()=>{journalSavedOnly=!journalSavedOnly;render()},'journal-small');filter.setAttribute('aria-pressed',String(journalSavedOnly));const toggle=btn('Filter',()=>{journalFilterOpen=!journalFilterOpen;render()},'journal-small');toggle.setAttribute('aria-expanded',String(journalFilterOpen));const controls=el('div',null,'journal-filter-buttons');controls.append(filter,toggle);header.append(controls);panel.append(header);
+ const all=journalList(p),query=journalQuery.trim().toLowerCase(),rows=all.map((item,i)=>({item,i})).filter(({item})=>(!journalSavedOnly||item.bookmarked)&&(journalCategoryFilter==='All'||(item.category||'Uncategorized')===journalCategoryFilter)&&(!query||[...(item.values||[]),item.category,item.prayer].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>{if(!a.item.date&&b.item.date)return 1;if(a.item.date&&!b.item.date)return -1;const d=String(b.item.date||'').localeCompare(String(a.item.date||''));return journalSort==='Oldest'?-d||a.i-b.i:d||b.i-a.i});
+ if(journalFilterOpen){const form=el('form',null,'journal-filters'),q=el('input'),category=el('select'),sort=el('select');q.type='search';q.placeholder='Find an entry';q.value=journalQuery;q.setAttribute('aria-label','Find an entry');category.setAttribute('aria-label','Filter category');sort.setAttribute('aria-label','Sort entries');for(const name of ['All',...journalCategories[p],'Uncategorized']){const o=el('option',name);o.value=name;category.append(o)}category.value=journalCategoryFilter;for(const name of ['Newest','Oldest']){const o=el('option',name+' first');o.value=name;sort.append(o)}sort.value=journalSort;function field(label,control){const l=el('label',label);l.append(control);return l}const apply=el('button','Apply','journal-small');apply.type='submit';const reset=btn('Reset',()=>{journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalSavedOnly=false;render()},'journal-small');reset.type='button';const actions=el('div',null,'journal-filter-buttons');actions.append(apply,reset);form.append(field('Find',q),field('Category',category),field('Order',sort),actions);form.onsubmit=e=>{e.preventDefault();journalQuery=q.value.slice(0,150);journalCategoryFilter=category.value;journalSort=sort.value;render()};panel.append(form)}
+ panel.append(el('p',rows.length+' of '+all.length+' entries','journal-note journal-count'));
+ if(!rows.length)panel.append(el('p',all.length?'No matching entries.':'No entries yet.','journal-note'));
+ for(const {item,i} of rows){const row=el('article',null,'journal-entry');const lead=el('div',null,'journal-entry-main');const expanded=journalExpanded===i,hasPhoto=p==='Memories'&&typeof item.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(item.photo);
+  if(hasPhoto){const im=el('img');im.className='journal-thumb';im.src=item.photo;im.alt='Memory photo';lead.append(im)}
+  else lead.append(el('span',p==='Notes'?'📝':p==='Memories'?'📷':p==='Bible'?'📖':'📔','journal-entry-icon'));
+  const words=el('div');words.append(el('strong',item.values?.[0]||'Untitled'),el('small',journalDate(item.date)+(item.category?' · '+item.category:'')));const body=String(item.values?.[1]||'');if(body)words.append(el('p',!expanded&&body.length>220?body.slice(0,220)+'…':body,'journal-entry-text'));lead.append(words);row.append(lead);
+  if(expanded&&hasPhoto){const im=el('img');im.className='journal-full-photo';im.src=item.photo;im.alt=item.values?.[0]?'Photo for '+item.values[0]:'Memory photo';row.append(im)}
+  if(expanded&&p==='Bible'&&item.prayer){const prayer=el('div',null,'journal-prayer');prayer.append(el('strong','Prayer or action'),el('p',item.prayer,'journal-entry-text'));row.append(prayer)}
+  const actions=el('div',null,'journal-row-actions');if(body.length>220||hasPhoto||item.prayer){const view=btn(expanded?'Close':'Read / View',()=>{journalExpanded=expanded?null:i;render()},'journal-small');view.setAttribute('aria-expanded',String(expanded));actions.append(view)}
+  const pin=btn(item.bookmarked?'♥':'♡',()=>{const n=journalList(p).map((x,j)=>j===i?{...x,bookmarked:!x.bookmarked}:x);journalCommit(p,n);render()},'journal-small');pin.setAttribute('aria-label',item.bookmarked?'Remove bookmark':'Bookmark entry');pin.setAttribute('aria-pressed',String(Boolean(item.bookmarked)));actions.append(pin,btn('Edit',()=>journalStartEdit(p,i),'journal-small'),btn('Delete',()=>{if(confirm('Delete this entry?')){journalCommit(p,journalList(p).filter((_,j)=>j!==i));journalExpanded=null;render()}},'journal-small'));row.append(actions);panel.append(row)
+ }return panel
+}
+function renderJournal(m){
+ const p=page,scene=el('section',null,'journal-scene');scene.dataset.phase=m.toLowerCase();
+ const top=el('div',null,'journal-top'),gear=btn('⚙',()=>{journalSettingsReturn=p;settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood journal-gear');gear.setAttribute('aria-label','Journal settings');const journalActions=el('div',null,'journal-header-actions');if(p!=='Journal')journalActions.append(btn('Home',()=>go('Home'),'day-wood journal-home'));journalActions.append(gear);top.append(btn(p==='Journal'?'‹ Home':'‹ Back',()=>go(p==='Journal'?'Home':'Journal'),'day-wood journal-back'),el('div','The AlphaLifaLounge','day-wood journal-brand'),journalActions);scene.append(top,el('h1',p==='Journal'?'My Journal':p,'day-wood journal-title'));
+ const art=el('div',null,'journal-art');const im=el('img');im.alt='Bubu and Dudu '+({Journal:'writing and reading',Notes:'writing notes',Mood:'comforting each other',Memories:'looking through memories',Bible:'reading the Bible'}[p]);const name=journalArt[p],still=matchMedia('(prefers-reduced-motion: reduce)').matches;im.src='assets/my-journal/'+name+(still?'-still.png':'.webp');im.onerror=()=>{im.onerror=null;im.src='assets/my-journal/'+name+'-still.png'};art.append(im);if(journalCelebrating)art.append(el('span','♡','journal-celebrate'));scene.append(art);
+ if(journalMessage){const status=el('p',journalMessage,'journal-status');status.setAttribute('role','status');scene.append(status)}
+ if(p==='Journal'){
+  const mood=el('section',null,'day-paper journal-panel');mood.append(el('h2','How are you feeling?'));const today=journalMoodAt(dateKey());mood.append(journalChooseIconRow(today?.values?.[0],v=>journalSaveMood(v,today?.values?.[1]||'')));if(today)mood.append(el('p','Today: '+today.values[0],'journal-note'));mood.append(btn('+ New Entry',()=>journalStartEdit(p),'journal-primary'));scene.append(mood);
+ }else if(p==='Mood'){
+  const key=journalMoodDate||dateKey(),todayKey=dateKey(),selected=journalMoodAt(key);
+  const panel=el('section',null,'day-paper journal-panel');panel.append(el('h2','How are you feeling?'));const date=el('input');date.type='date';date.max=todayKey;date.value=key;date.setAttribute('aria-label','Mood date');date.onchange=()=>journalMoodSelect(date.value);const chooser=el('div',null,'journal-mood-date');chooser.append(date,btn('Today',()=>journalMoodSelect(todayKey),'journal-small'));panel.append(chooser,journalChooseIconRow(journalMoodChoice||selected?.values?.[0],journalPickMood));
+  const note=el('textarea');note.placeholder='Optional reflection…';note.setAttribute('aria-label','Mood reflection');note.maxLength=4000;note.value=journalMoodDraft??selected?.values?.[1]??'';note.oninput=()=>journalMoodDraft=note.value;panel.append(note,btn('Save Mood',()=>journalSaveMood(journalMoodChoice||selected?.values?.[0],note.value,key),'journal-primary'),el('p','Mood entries are also shown in Wellness.','journal-note'));scene.append(panel);
+  const history=el('section',null,'day-paper journal-panel');history.append(el('h2','7-Day Mood History'));const grid=el('div',null,'journal-history');for(let i=6;i>=0;i--){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()-i);const k=dateKey(d),day=journalMoodAt(k),x=btn('',()=>journalMoodSelect(k),'journal-history-day journal-history-button');x.append(el('span',journalMoodOptions.find(v=>v[0]===day?.values?.[0])?.[1]||'○'),el('small',d.toLocaleDateString(undefined,{weekday:'short'})),el('small',String(d.getDate())));x.setAttribute('aria-label',k+': '+(day?.values?.[0]||'Not recorded'));x.setAttribute('aria-pressed',String(k===key));grid.append(x)}history.append(grid);scene.append(history);
+  const archive=el('section',null,'day-paper journal-panel');archive.append(el('h2','Mood Log'));const rows=journalList('Mood').map((e,i)=>({e,i})).sort((a,b)=>String(b.e.date||'').localeCompare(String(a.e.date||''))||b.i-a.i);if(!rows.length)archive.append(el('p','No moods recorded yet.','journal-note'));for(const {e,i} of rows){const row=el('div',null,'journal-log-row'),text=el('div');text.append(el('strong',(e.values?.[0]||'Mood')+' · '+journalDate(e.date)),el('p',e.values?.[1]||''));const actions=el('div',null,'journal-log-actions');if(validCalendarDate(e.date)&&e.date<=todayKey)actions.append(btn('Edit',()=>journalMoodSelect(e.date),'journal-small'));actions.append(btn('Delete',()=>{if(confirm('Delete this mood record from My Journal and Wellness? Other wellness details will be kept.')){if(journalCommit('Mood',journalList('Mood').filter((_,j)=>j!==i))){journalMoodChoice='';journalMoodDraft=null;journalMessage='Mood removed. Other wellness details are unchanged.'}render()}},'journal-small'));row.append(text,actions);archive.append(row)}scene.append(archive);
+ }else if(!journalEditor){const panel=el('section',null,'day-paper journal-panel');panel.append(btn(p==='Notes'?'+ New Note':p==='Memories'?'+ Add Memory':'+ New Reflection',()=>journalStartEdit(p),'journal-primary'));scene.append(panel)}
+ if(journalEditor?.page===p)scene.append(journalEditorPanel(p));
+ if(p==='Journal'){const nav=el('div',null,'journal-nav');for(const [key,icon] of [['Notes','📝'],['Mood','💗'],['Memories','📷'],['Bible','📖']]){const b=btn('',()=>go(key),'day-wood');b.append(el('span',icon),el('strong',key));nav.append(b)}scene.append(nav)}
+ if(p!=='Mood')scene.append(journalEntries(p,p==='Journal'?'Recent Entries':p==='Notes'?'My Notes':p==='Memories'?'My Memories':'Saved Reflections'));
+ $('content').replaceChildren(scene)
+}
+function render(){focusFinish();focusEnsureInterval();homeCleanup();homeCleanup=()=>{};let m=timeMode(),isEverydayTool=groups['My Day'].includes(page);if(journalPages.includes(page)){window.clearInterval(window.homeClockTimer);document.body.classList.toggle('home',false);document.body.classList.toggle('evening',m==='Evening');document.body.classList.toggle('afternoon',m==='Afternoon');document.body.dataset.page=page;document.body.dataset.tool='no';document.body.dataset.mode=m;document.body.dataset.journal='yes';$('hero').append($('mascot'));renderJournal(m);return}document.body.dataset.journal='no';window.clearInterval(window.homeClockTimer);document.body.classList.toggle('evening',m==='Evening');let bg={ 'My Life':'path',Journal:'journal',Habits:'habits',Finance:'finance',Wellness:'wellness',Tasks:'path',Calendar:'path',Schedules:'path',Notes:'journal',Memories:'journal',Mood:'wellness',Focus:'wellness',Savings:'finance','Debt Tracker':'finance',Bible:'journal',Goals:'habits','My Garden':'habits'}[page]||m.toLowerCase();document.body.style.setProperty('--garden',`url(assets/${bg}.webp)`);document.body.classList.toggle('home',page==='Home');document.body.classList.toggle('afternoon',m==='Afternoon');$('heading').textContent=page==='Home'?greeting(m):page;$('subtitle').textContent=page==='Home'?({Morning:'A fresh day is waiting. Make it lovely.',Afternoon:'Take a little moment to grow.',Evening:'Rest well. Tomorrow is a new beginning.'}[m]):'Small steps make lovely things happen.';let completedForPage=['Tasks','Habits','Goals'].includes(page)?list(page).filter(x=>x.done).length:0;
 let character=page==='Home'?'home_pair_wave':
   (page==='My Garden'||page==='Garden')?'gardening_together':
   page==='Achievements'?'goal_celebration':
@@ -36,12 +1398,12 @@ let character=page==='Home'?'home_pair_wave':
   page==='Tasks'||page==='Goals'?(completedForPage?'goal_celebration':'goal_encouragement'):
   page==='Habits'?'standing_smile':
   page==='My Day'?'standing_smile':'reading_garden';
-setCharacter($('mascot'),character);$('content').replaceChildren();
+const mascot=$('mascot');$('hero').append(mascot);setCharacter(mascot,character);$('content').replaceChildren();
 const characterStage=el('section',null,'character-stage');
 const stageCopy={Home:m==='Morning'?'Bubu and Dudu are ready to start the day.':m==='Afternoon'?'A little adventure together!':'Time to slow down and rest together.', 'My Garden':'Bubu and Dudu are tending the garden together.','My Day':'Little steps deserve a little celebration.','Journal':'A quiet moment to read and reflect.','Bible':'A peaceful moment for reading and reflection.',Achievements:'You did it! Bubu and Dudu are celebrating.',Reports:'Look how much your little garden has grown.'};
 $('mascot').alt='Bubu and Dudu: '+(stageCopy[page]||'spending time together');
-characterStage.append($('mascot'));if(page!=='Home')characterStage.append(el('p',stageCopy[page]||'Bubu and Dudu are here with you.'));
-if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.keys(groups).find(k=>groups[k].includes(page))||'Home'),'back');back.style.gridColumn='1/-1';$('content').append(back)}if(page!=='Home')$('content').append(characterStage);$('hero').querySelector('.landmarks')?.remove();document.body.dataset.page=page;document.body.dataset.mode=m;document.body.style.setProperty('--scene-tint',page==='Home'?'transparent':m==='Evening'?'#80508030':m==='Afternoon'?'#ffd88b18':'transparent');if(page==='Home'){
+if(!isEverydayTool&&page!=='Home'&&page!=='My Day'&&page!=='Everyday Tools'&&page!=='My Garden'&&page!=='Garden')characterStage.append(mascot);if(page!=='Home')characterStage.append(el('p',stageCopy[page]||'Bubu and Dudu are here with you.'));
+if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(dayToolReturn===page?'Everyday Tools':page==='Settings'?(journalSettingsReturn|| (settingsFromGarden?'My Garden':settingsFromDay?'My Day':'Home')):page==='About'?'Home':Object.keys(groups).find(k=>groups[k].includes(page))||'Home'),'back');const nav=el('div',null,'internal-header');back.className='day-wood back';nav.append(back,el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));$('content').append(nav,el('h1',page,'day-wood day-title internal-page-title'))}if(!isEverydayTool&&page!=='Home'&&page!=='My Day'&&page!=='Everyday Tools'&&page!=='My Garden'&&page!=='Garden')$('content').append(characterStage);$('hero').querySelector('.landmarks')?.remove();document.body.dataset.page=page;document.body.dataset.tool=isEverydayTool?'yes':'no';document.body.dataset.mode=m;document.body.style.setProperty('--scene-tint',page==='Home'?'transparent':m==='Evening'?'#80508030':m==='Afternoon'?'#ffd88b18':'transparent');if(page==='Home'){
   const story=el('section',null,'home-story');
   story.setAttribute('aria-label','Bubu and Dudu walk from their cottage to the garden signboard');
   const storyTop=el('div',null,'story-top');
@@ -49,7 +1411,7 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
 
   const walkers=el('div',null,'story-walkers');
   const speech=el('div',null,'character-greeting');
-  speech.append(el('strong',m==='Morning'?'Good morning! ♡':m==='Afternoon'?'Good afternoon! ♡':'Good evening! ♡'));
+  speech.append(el('strong',greeting(m)));
   speech.append(el('span',m==='Morning'?'Let’s make today lovely!':m==='Afternoon'?'Ready for a little adventure?':'You did well today. Let’s rest together!'));
   const walkerImg=el('img'); walkerImg.id='story-walk-cycle'; walkerImg.src='./assets/characters/bubu-dudu-walk-cycle.gif'; walkerImg.alt='Bubu and Dudu travelling together from their cottage';
   walkers.append(speech,walkerImg); story.append(walkers);
@@ -57,7 +1419,7 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
   const sign=el('nav',null,'garden-signpost');
   sign.setAttribute('aria-label','AlphaLifaLouge destinations');
   const signHeader=el('div',null,'signboard-header');
-  signHeader.append(el('strong','🌸 AlphaLifaLouge'));
+  signHeader.append(el('strong','The AlphaLifaLounge'));
   const signDate=el('div',null,'signboard-datetime');
   const dateLabel=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const timeLabel=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
@@ -71,12 +1433,164 @@ if(page!=='Home'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(Object.ke
     b.append(glyph,el('span',label),el('span','›','signboard-arrow'));
     sign.append(b);
   }
+  const settings=btn('⚙',()=>go('Settings'),'signboard-settings');
+  const reminders=btn('🔔',()=>openReminders(),'signboard-settings signboard-bell');
+  reminders.type='button';reminders.setAttribute('aria-label','Today’s reminders');reminders.title='Today’s reminders';
+  let reminderPanel=null;
+  function updateBell(){const n=homeReminders().length;reminders.textContent='🔔';if(n&&db.homeReminders!==false){const badge=el('span',String(Math.min(n,99)),'home-reminder-count');reminders.append(badge)}}
+  function closeReminders(){if(reminderPanel){reminderPanel.remove();reminderPanel=null;reminders.setAttribute('aria-expanded','false');reminders.focus?.()}}
+  function openReminders(){
+   if(reminderPanel){closeReminders();return}
+   reminderPanel=el('section',null,'home-reminders');reminderPanel.setAttribute('role','dialog');reminderPanel.setAttribute('aria-label','Today’s reminders');
+   const heading=el('div',null,'home-reminders-head'),close=btn('✕',closeReminders,'home-reminders-close');close.setAttribute('aria-label','Close reminders');heading.append(el('h2','Today’s reminders'),close);reminderPanel.append(heading);
+   const items=homeReminders();
+   if(!items.length)reminderPanel.append(el('p','You’re all caught up for today. ♡'));
+   for(const item of items)reminderPanel.append(btn(item.label+' ›',()=>go(item.page),'home-reminder-item'));
+   reminderPanel.append(btn('Open My Day',()=>go('My Day'),'home-reminder-item'));
+   reminderPanel.onkeydown=e=>{if(e.key==='Escape')closeReminders()};
+   story.append(reminderPanel);reminders.setAttribute('aria-expanded','true');close.focus?.();
+  }
+  reminders.setAttribute('aria-expanded','false');updateBell();
+
+  settings.type='button';settings.setAttribute('aria-label','Profile and settings');settings.title='Profile and settings';
+  sign.append(reminders,settings);
   story.append(sign);
+  const liveSpeech=speech.cloneNode(true);liveSpeech.className="phone-live-greeting";story.append(liveSpeech);
   $('content').append(story);
   // Let the CSS walking path finish naturally. Do not switch to an .arrived
   // position on a timer: that caused the visible teleport at the end of the walk.
   window.clearTimeout(window.homeWalkTimer);
   walkers.classList.remove('arrived');
-  const clockTick=()=>{const t=$('story-live-time');if(t)t.textContent=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+  const desktopPath=[[23,50,.38],[26,60,.48],[34,70,.62],[39,78,.78],[43,87,.96],[46,92,1.16]];
+  const phonePath=[[20,31,.15],[28,37,.21],[36,41,.28],[45,45,.36],[55,49,.44],[50,51,.49]];
+  const phone=matchMedia('(max-width:600px) and (orientation:portrait)');
+  let start=null, idleTimer=null, reactionTimer=null, idleIndex=0;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  // Idle scenes use the site's transparent loops plus the five user-supplied
+  // transparent GIFs. The filenames are explicit to prevent broken suffixes.
+  const idleAnimations={
+    morning:[
+      'morning-idle-transparent.gif',
+      'reference-relaxed-idle.gif',
+      'reference-sweet-moment.gif'
+    ],
+    afternoon:[
+      'afternoon-idle-transparent.gif',
+      'reference-playful-together.gif',
+      'reference-happy-reaction.gif'
+    ],
+    evening:[
+      'evening-idle-transparent.gif',
+      'reference-affectionate-pose.gif',
+      'reference-sweet-moment.gif'
+    ]
+  };
+  function swapCharacterAnimation(filename){
+    window.clearTimeout(window.homeIdleSwapTimer);
+    walkerImg.style.transition='opacity .18s ease';
+    walkerImg.style.opacity='0';
+    window.homeIdleSwapTimer=window.setTimeout(()=>{
+      if(!walkers.isConnected)return;
+      walkerImg.src='./assets/characters/'+filename;
+      requestAnimationFrame(()=>{walkerImg.style.opacity='1';});
+    },180);
+  }
+  function playNextIdle(){
+    if(!walkers.isConnected||!walkers.classList.contains('idle-active'))return;
+    const choices=idleAnimations[m.toLowerCase()]||idleAnimations.afternoon;
+    const filename=choices[idleIndex%choices.length];idleIndex++;
+    swapCharacterAnimation(filename);
+    idleTimer=window.setTimeout(playNextIdle,8000+Math.floor(Math.random()*3000));
+  }
+  function beginIdle(){
+    if(idleTimer)clearTimeout(idleTimer);
+    walkers.classList.add('idle-active');
+    walkers.dataset.idleMode=m.toLowerCase();
+    idleIndex=0;
+    if(reduced.matches){walkerImg.src='./assets/characters/'+({Morning:'reference-happy-reaction-still.png',Afternoon:'reference-playful-together-still.png',Evening:'reference-affectionate-pose-still.png'}[m]);return}
+    playNextIdle();
+  }
+  function step(now){
+    if(!walkers.isConnected)return;
+    if(start===null)start=now;
+    const path=phone.matches?phonePath:desktopPath;
+    const t=(reduced.matches||db.skipHomeWalk===true)?1:Math.min(1,(now-start)/12000);
+    const q=t*(path.length-1),i=Math.min(path.length-2,Math.floor(q)),f=q-i;
+    const [x,y,z]=path[i].map((v,j)=>v+(path[i+1][j]-v)*f);
+    const walkingSrc=phone.matches?'./assets/characters/phone-walk.webp':'./assets/characters/bubu-dudu-walk-cycle.gif';
+    walkers.dataset.idleMode=m.toLowerCase();
+    if(t<1){
+      if(walkerImg.getAttribute('src')!==walkingSrc)walkerImg.src=walkingSrc;
+      walkers.classList.remove('idle-active');
+    }else if(!walkers.classList.contains('idle-active')){
+      beginIdle();
+    }
+    if(phone.matches){
+      story.classList.add('phone-intro');
+      story.classList.toggle('phone-arrived',t===1);
+      walkers.style.visibility='visible';
+    }else{
+      story.classList.remove('phone-intro');
+      walkers.style.visibility='visible';
+    }
+    walkers.style.setProperty('left',x+'%','important');
+    walkers.style.setProperty('top',y+'%','important');
+    walkers.style.setProperty('transform','translate(-50%,-100%)','important');
+    walkerImg.style.setProperty('width',(z*100)+'%','important');
+    if(t<1)requestAnimationFrame(step);
+  }
+  walkerImg.tabIndex=0;walkerImg.setAttribute('role','button');walkerImg.setAttribute('aria-label','Say hello to Bubu and Dudu');
+  function react(){
+    if(!walkers.classList.contains('idle-active')||reduced.matches)return;
+    if(idleTimer)clearTimeout(idleTimer);
+    if(reactionTimer)clearTimeout(reactionTimer);
+    walkers.classList.remove('idle-react');void walkerImg.offsetWidth;walkers.classList.add('idle-react');
+    swapCharacterAnimation('reference-happy-reaction.gif');
+    const heart=el('span','♡','idle-heart');walkers.append(heart);
+    reactionTimer=window.setTimeout(()=>{
+      heart.remove();walkers.classList.remove('idle-react');playNextIdle();
+    },2400);
+  }
+  walkerImg.addEventListener('click',react);
+  walkerImg.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();react();}});
+  requestAnimationFrame(step);
+  const onPhoneChange=()=>{
+    if(walkers.isConnected){
+      if(idleTimer)clearTimeout(idleTimer);
+      walkers.classList.remove('idle-active');
+      start=null;requestAnimationFrame(step);
+    }
+  };
+  phone.addEventListener?.('change',onPhoneChange);
+  homeCleanup=()=>{phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);window.clearTimeout(window.homeIdleSwapTimer);};
+  const clockTick=()=>{updateBell();signDate.textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});};
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(clockTick,30000);
-}else if(groups[page]){if(page==='My Day'){let c=card('Daily check-in',true),d=new Date(),key=d.toISOString().slice(0,10);db.attendance=db.attendance||{};let rec=db.attendance[key]||{};let row=el('div',null,'attendance-row');row.append(btn(rec.in?'Time In · '+rec.in:'Time In',()=>{db.attendance[key]=db.attendance[key]||{};db.attendance[key].in=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()},'primary'),btn(rec.out?'Time Out · '+rec.out:'Time Out',()=>{if(!rec.in){alert('Please record Time In first.');return}db.attendance[key].out=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()}));c.append(row,el('p',rec.in?(rec.out?'Today: '+rec.in+' – '+rec.out:'Started at '+rec.in+'. Remember to check out later.'):'You have not checked in yet.'));}if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Focus'){let c=card('Focus timer',true),clock=el('h1',Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'));clock.id='focus-clock';c.append(clock,btn('Start',()=>{if(!timer)timer=setInterval(()=>{if(seconds>0)seconds--;if($('focus-clock'))$('focus-clock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');if(!seconds){clearInterval(timer);timer=null;db.focus=(db.focus||0)+1;save()}},1000)}),btn('Pause',()=>{clearInterval(timer);timer=null}),btn('Reset',()=>{clearInterval(timer);timer=null;seconds=1500;render()}))}else if(page==='Settings'){let c=card('Your data',true);c.append(btn('Export backup',()=>{let a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='garden-backup.json';a.click()}));let i=el('input');i.type='file';i.accept='.json';i.onchange=async()=>{try{let x=JSON.parse(await i.files[0].text());if(!x||typeof x!=='object'||Array.isArray(x))throw Error();if(confirm('Replace local data?')){db=x;save();render()}}catch{alert('Invalid backup')}};c.append(i)}else if(page==='Garden'){let c=card('Your little garden',true);c.append(el('p','Water a plant, watch it grow, and celebrate the little things.'));let pic=el('img');setCharacter(pic,'peeking_panda');pic.alt='Bubu and Dudu gardening';pic.className='page-mascot';c.append(pic,btn('Water my garden',()=>{db.gardenWatered=(db.gardenWatered||0)+1;save();render()},'primary'),el('p',(db.gardenWatered||0)+' watering moments · Every little step helps your garden bloom.'));}else if(['My Garden','Achievements','Reports'].includes(page)){let n=['Tasks','Habits','Goals','Wellness'].reduce((s,p)=>s+list(p).filter(x=>x.done).length,0);let c=card('Your growth',true);c.append(el('h1','🌱 '.repeat(Math.min(n,10))||'🌱'),el('p',n+' completed activities · '+(db.focus||0)+' focus sessions'))}else if(page==='About'){card('AlphaLifaLouge V2.1.0').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{if(page==='My Day'){let c=card('Daily check-in',true),d=new Date(),key=d.toISOString().slice(0,10);db.attendance=db.attendance||{};let rec=db.attendance[key]||{};c.append(el('p','Record your start and finish in one simple place.'));let row=el('div',null,'attendance-row');row.append(btn(rec.in?'Time In · '+rec.in:'Time In',()=>{db.attendance[key]=db.attendance[key]||{};db.attendance[key].in=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()},'primary'),btn(rec.out?'Time Out · '+rec.out:'Time Out',()=>{if(!rec.in){alert('Please record Time In first.');return}db.attendance[key].out=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});save();render()}));c.append(row,el('p',rec.in?(rec.out?'Today: '+rec.in+' – '+rec.out:'Started at '+rec.in+'. Remember to check out later.'):'You have not checked in yet.'));let links=card('Your everyday tools',true);for(let p of groups['My Day']){let b=btn(p,()=>go(p));links.append(b)} }if(page==='Wellness'){let c=card('Daily check-in',true);let energy=el('select');for(let v of ['Not logged','Low','Medium','High']){let o=el('option',v);energy.append(o)}energy.value=db.energy||'Not logged';energy.setAttribute('aria-label','Energy');let sleep=el('input');sleep.type='number';sleep.min=0;sleep.max=24;sleep.step=.5;sleep.placeholder='Hours of sleep';sleep.setAttribute('aria-label','Hours of sleep');sleep.value=db.sleep?parseFloat(db.sleep):'';c.append(el('p','Energy'),energy,el('p','Sleep (hours)'),sleep,btn('Save check-in',()=>{if(!sleep.checkValidity())return;db.energy=energy.value;db.sleep=sleep.value?sleep.value+' h':'';save();render()},'primary'))}if(page==='Calendar'){let c=card('Monthly calendar',true),d=new Date(),y=d.getFullYear(),m=d.getMonth(),g=el('div',null,'calendar-grid');c.append(el('p',d.toLocaleDateString(undefined,{month:'long',year:'numeric'})));['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(x=>g.append(el('span',x)));for(let j=0;j<new Date(y,m,1).getDay();j++)g.append(el('span'));for(let j=1;j<=new Date(y,m+1,0).getDate();j++){let date=y+'-'+String(m+1).padStart(2,'0')+'-'+String(j).padStart(2,'0');g.append(el('span',String(j),(j===d.getDate()?'today ':'')+(list('Calendar').some(x=>x.values[1]===date)?'event':'')))}c.append(g)}let fields={Finance:[['Description','text'],['Amount (negative for expense)','number']],Savings:[['Goal','text'],['Amount saved','number']], 'Debt Tracker':[['Debt name','text'],['Balance','number']],Calendar:[['Event','text'],['Date','date']],Schedules:[['Activity','text'],['Time','time']],Mood:[['Mood','text'],['Reflection','textarea']],Memories:[['Memory title','text'],['Description','textarea']],Notes:[['Title','text'],['Note','textarea']]}[page]||[['Name','text']];add(page,fields)}}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mode').onchange=e=>{mode=e.target.value;db.mode=mode;save();render()};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');$('profile').onclick=()=>go('Settings');$('alerts').onclick=()=>go('Calendar');render();let lastHour=new Date().getHours();setInterval(()=>{let h=new Date().getHours();if(h!==lastHour){lastHour=h;if(mode==='Auto')render()}},60000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){renderEverydayTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Settings'){
+  const profile=card('Your profile',true),f=el('form',null,'profile-form');
+  const nameLabel=el('label','Nickname');nameLabel.htmlFor='nickname';
+  const name=el('input');name.id='nickname';name.type='text';name.maxLength=24;name.placeholder='e.g. Sky';name.value=nickname();name.autocomplete='nickname';
+  const modeLabel=el('label','Garden mode');modeLabel.htmlFor='garden-mode';
+  const select=el('select');select.id='garden-mode';for(const v of validModes)select.append(el('option',v));select.value=mode;
+  const status=el('p',null,'profile-status');status.setAttribute('role','status');
+  const preview=el('p',greeting(timeMode()),'home-greeting-preview');preview.setAttribute('aria-live','polite');
+  const previewTick=()=>{const h=new Date().getHours(),phase=select.value==='Auto'?(h>=5&&h<12?'Morning':h>=12&&h<18?'Afternoon':'Evening'):select.value;preview.textContent='Good '+phase.toLowerCase()+(name.value.trim()?', '+name.value.trim().slice(0,24):'')+'! ♡'};
+  name.oninput=previewTick;select.onchange=previewTick;
+  const skip=el('input');skip.type='checkbox';skip.checked=db.skipHomeWalk===true;
+  const skipLabel=el('label',null,'home-pref');skipLabel.append(skip,el('span','Skip the walking introduction'));
+  const notify=el('input');notify.type='checkbox';notify.checked=db.homeReminders!==false;
+  const notifyLabel=el('label',null,'home-pref');notifyLabel.append(notify,el('span','Show reminder counts on Home and My Day'));
+  f.append(nameLabel,name,el('p','Bubu and Dudu will greet you by this name. Leave blank for a general greeting.','hint'),modeLabel,select,el('p','Auto follows your device’s local time.','hint'),preview,skipLabel,notifyLabel);
+  const submit=el('button','Save settings','primary');submit.type='submit';f.append(submit,status);
+  f.onsubmit=e=>{e.preventDefault();const prev={...db},oldMode=mode;db.nickname=name.value.trim().slice(0,24);mode=validModes.includes(select.value)?select.value:'Auto';db.mode=mode;db.skipHomeWalk=skip.checked;db.homeReminders=notify.checked;try{save();render();$('profile-saved').textContent='Settings saved.'}catch{db=prev;mode=oldMode;status.textContent='Unable to save settings. Your previous settings were kept.'}};
+  status.id='profile-saved';profile.append(f);
+  let c=card('Your data',true);
+  c.append(el('p','Your data stays in this browser. Export a backup before clearing site data or changing devices. Backups contain your personal entries and photos.','hint'));
+  const dataStatus=el('p',null,'profile-status');dataStatus.setAttribute('role','status');
+  c.append(btn('Export backup',()=>{try{let a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'AlphaLifaLounge-backup',version:1,exportedAt:new Date().toISOString(),data:db})],{type:'application/json'}));a.download='AlphaLifaLounge-backup-'+dateKey()+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);dataStatus.textContent='Backup prepared.'}catch{dataStatus.textContent='Could not export backup.'}},'primary'));
+  const label=el('label','Restore backup');label.htmlFor='restore-backup';
+  let i=el('input');i.id='restore-backup';i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files?.[0])return;try{if(i.files[0].size>25*1024*1024)throw Error('Backup is too large.');const x=validateBackup(JSON.parse(await i.files[0].text()));const entryCount=[...groups['My Day'],...groups.Journal,'Journal'].reduce((n,k)=>n+(Array.isArray(x[k])?x[k].length:0),0);
+ if(!confirm('Replace all local data with this backup?\nProfile: '+(x.nickname||'No nickname')+'\nSaved entries: '+entryCount+'\nExport your current data first if needed.'))return;const prev=db,oldMode=mode;db=x;mode=savedMode();try{save()}catch{db=prev;mode=oldMode;throw Error('Restore failed: storage is full or unavailable. Existing data was kept.')}render();$('restore-status').textContent='Backup restored.'}catch(e){dataStatus.textContent=e.message||'Invalid backup.'}finally{i.value=''}};
+  dataStatus.id='restore-status';c.append(label,i,dataStatus);
+}else if(['Achievements','Reports'].includes(page)){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card(page==='Achievements'?'Garden achievements':'Garden report',true);
+ if(page==='Achievements'){for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}}
+ else {for(const [label,value] of [['Garden level',1+Math.floor(blooms/2)],['Available seeds',gardenSeeds(g)],['Seeds earned',g.earned],['Seeds planted',g.spent],['Watering actions',gardenCount(db.gardenWatered)],['Lifetime blooms',blooms],['Flowers collected',collected],['Occupied beds',g.plots.filter(Boolean).length+' / 6']]){const r=el('div',null,'garden-inventory-row');r.append(el('span',label),el('strong',String(value)));c.append(r)}}}else if(page==='About'){card('AlphaLifaLounge V2.11.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
