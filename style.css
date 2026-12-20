@@ -1627,3 +1627,19 @@ body:has(.connection-status) .connection-status{color:#55724c}
 /* V3.0.1 — official AlphaLifaLounge brand icon. */
 .brand-icon{background:#f8e5ed}
 .brand:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:14px}
+
+/* V3.0.2 — recorded account transfers */
+body[data-page="Finance"] .feature-panels .finance-form .task-field[hidden]{display:none!important}
+body[data-page="Finance"] .feature-panels .finance-form .task-field:nth-child(7){grid-column:auto}
+body[data-page="Finance"] .feature-panels .finance-form .finance-notes-field{grid-column:1/-1}
+.finance-account-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}
+.finance-account-grid .finance-amount-box{grid-column:auto;background:#fff9ec;padding:8px}
+.finance-account-grid .positive{color:#477643}
+.finance-account-grid .negative{color:#9b4049}
+.finance-account-grid strong{font-size:clamp(13px,3.6vw,23px)}
+.finance-opening{margin-top:12px;border-top:1px dashed #d7b486;padding-top:10px}
+.finance-opening summary{cursor:pointer;font-weight:700;color:#775337;min-height:32px}
+.finance-opening-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.finance-opening-form button{grid-column:1/-1}
+.finance-entry .transfer-amount{color:#846333}
+#finance-editor{scroll-margin-top:100px}
