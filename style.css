@@ -2074,3 +2074,108 @@ body[data-character-season="spring"] .character-season-badge{background:#fff5e8e
  .memories-recap-stat small{font-size:9px}
  .memories-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* V3.0.9 — app PIN gate, privacy settings and private memory folder. */
+.privacy-lock-screen{
+ position:fixed;inset:0;z-index:100000;display:grid;place-items:center;
+ padding:clamp(16px,5vw,30px);
+ padding-top:max(20px,env(safe-area-inset-top));
+ padding-bottom:max(20px,env(safe-area-inset-bottom));
+ background:radial-gradient(circle at 18% 15%,#f8dce8 0,transparent 38%),radial-gradient(circle at 85% 82%,#e5edd9 0,transparent 40%),linear-gradient(145deg,#fff7e9,#f6e7ed 55%,#e9efdf);
+ overflow:auto;
+}
+.privacy-lock-card{
+ width:min(100%,390px);display:grid;justify-items:center;gap:14px;
+ padding:clamp(20px,5vw,30px);border:1px solid #e4c9cf;border-radius:25px;
+ background:#fffaf1f2;box-shadow:0 18px 55px #60445a24;text-align:center;
+}
+.privacy-lock-card>img{width:88px;height:88px;object-fit:cover;border-radius:22px;box-shadow:0 4px 14px #65454b20}
+.privacy-lock-card h1{margin:0;color:#704a5d;font-size:25px}
+.privacy-lock-card>.hint{margin:0;color:#846d78;line-height:1.45}
+.privacy-unlock-form{width:100%;display:grid;gap:11px}
+.privacy-unlock-form input{
+ width:100%;min-height:54px;border:1px solid #d9b9c7;border-radius:14px;
+ background:#fff;color:#543d4a;text-align:center;letter-spacing:.45em;
+ font-size:24px;font-weight:800;padding:10px;
+}
+.privacy-unlock-form .primary{width:100%;min-height:48px}
+.privacy-lock-status{min-height:20px;margin:0;color:#8b566e;font-size:12px}
+.privacy-lock-note{margin:0;color:#8a7b80;font-size:10px;line-height:1.45}
+.privacy-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.privacy-settings-form .task-field{min-width:0}
+.privacy-settings-form input{width:100%;min-width:0}
+.privacy-settings-form .task-field:nth-child(3){grid-column:1/-1}
+.privacy-settings-form .primary{grid-column:1/-1;justify-self:start}
+.privacy-security-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.privacy-security-actions button{flex:1 1 130px}
+.memory-private-toggle{padding:10px;border:1px solid #e1c7d1;border-radius:12px;background:#fff3f7}
+.journal-private-badge{display:inline-flex;width:max-content;margin-top:4px;padding:3px 7px;border-radius:99px;background:#f8e8ef;color:#8a4e68;font-size:10px;font-weight:800}
+@media(max-width:420px){
+ .privacy-settings-form{grid-template-columns:minmax(0,1fr)}
+ .privacy-settings-form .task-field:nth-child(3),.privacy-settings-form .primary{grid-column:auto}
+ .privacy-security-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+body.privacy-locked{overflow:hidden!important;overscroll-behavior:none}
+
+
+
+}
+
+
+/* V3.0.9.2 — homepage shows the selected seasonal theme name as a text badge only. */
+body.home .home-season-badge{
+ display:inline-flex!important;
+ position:absolute!important;
+ top:14%!important;
+ right:4%!important;
+ z-index:8!important;
+ max-width:min(52%,260px)!important;
+ padding:7px 12px!important;
+ border:1px solid #d8bd98!important;
+ border-radius:999px!important;
+ background:#fff7e9f2!important;
+ color:#755236!important;
+ box-shadow:0 3px 10px #4b33252b!important;
+ font-size:clamp(11px,2.7vw,14px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+@media(max-width:600px) and (orientation:portrait){
+ body.home .home-season-badge{top:17%!important;right:4%!important;max-width:55%!important}
+}
+
+
+/* V3.0.9.3 — put the existing seasonal wording inside the wooden signboard. */
+body.home .garden-signpost .home-season-badge{
+ display:inline-flex!important;
+ position:static!important;
+ inset:auto!important;
+ align-self:center!important;
+ justify-self:center!important;
+ width:max-content!important;
+ max-width:100%!important;
+ margin:3px auto 0!important;
+ padding:5px 11px!important;
+ border:1px solid #c9a778!important;
+ border-radius:999px!important;
+ background:#fff2d5!important;
+ color:#69482f!important;
+ box-shadow:inset 0 1px 0 #fff9e9,0 1px 3px #603f2722!important;
+ font-size:clamp(10px,2.8vw,13px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+body.home .home-story>.home-season-badge{display:none!important}
+body.home[data-character-season="christmas"] .garden-signpost .home-season-badge{
+ background:#edf5e8!important;
+ border-color:#b8d0b0!important;
+ color:#45664a!important;
+}
