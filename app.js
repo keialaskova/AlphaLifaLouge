@@ -165,6 +165,7 @@ function validateBackup(raw){
  const obj=raw&&raw.format==='AlphaLifaLounge-backup'?raw.data:raw;
  const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
  if(!record(obj)||Object.keys(obj).length===0)throw Error('Invalid or empty backup.');
+ const backupFinanceAccounts=[...financeAccounts,...(Array.isArray(obj.financeCustomAccounts)?obj.financeCustomAccounts.filter(a=>record(a)&&typeof a.name==='string').map(a=>a.name):[])];
  const pending=[[obj,0]];while(pending.length){const [value,depth]=pending.pop();if(depth>40)throw Error('Backup structure is too deeply nested.');for(const [k,v] of Object.entries(value)){if(k==='__proto__'||k==='prototype'||k==='constructor')throw Error('Invalid backup property.');if(v&&typeof v==='object')pending.push([v,depth+1])}}
  if(['skipHomeWalk','homeReminders'].some(k=>obj[k]!==undefined&&typeof obj[k]!=='boolean'))throw Error('Invalid profile preferences.');
  if(obj.gardenRewardSeq!==undefined&&(!Number.isSafeInteger(obj.gardenRewardSeq)||obj.gardenRewardSeq<0))throw Error('Invalid garden reward sequence.');
@@ -188,8 +189,12 @@ function validateBackup(raw){
  if(obj.focusTimer!==undefined&&!record(obj.focusTimer))throw Error('Invalid focus timer.');
  if(obj.focusSettings!==undefined&&!record(obj.focusSettings))throw Error('Invalid focus settings.');
  if(obj.Finance?.some(r=>(r.amountCents!==undefined&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<0||r.amountCents>financeLimit))||(r.financeType!==undefined&&!['Income','Expense','Transfer'].includes(r.financeType))||(r.financeDate!==undefined&&!validCalendarDate(r.financeDate))))throw Error('Invalid finance transaction.');
- if(obj.Finance?.some(r=>r.financeType==='Transfer'&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<=0||r.amountCents>financeLimit||!validCalendarDate(r.financeDate)||!financeAccounts.includes(r.financeFrom)||!financeAccounts.includes(r.financeTo)||r.financeFrom===r.financeTo)))throw Error('Invalid finance transfer.');
- if(obj.financeOpening!==undefined&&(!record(obj.financeOpening)||Object.entries(obj.financeOpening).some(([k,v])=>!financeAccounts.includes(k)||!Number.isSafeInteger(v)||v<0||v>financeLimit)))throw Error('Invalid starting balances.');
+ if(obj.Finance?.some(r=>r.financeType==='Transfer'&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<=0||r.amountCents>financeLimit||!validCalendarDate(r.financeDate)||!backupFinanceAccounts.includes(r.financeFrom)||!backupFinanceAccounts.includes(r.financeTo)||r.financeFrom===r.financeTo)))throw Error('Invalid finance transfer.');
+ if(obj.financeOpening!==undefined&&(!record(obj.financeOpening)||Object.entries(obj.financeOpening).some(([k,v])=>!backupFinanceAccounts.includes(k)||!Number.isSafeInteger(v)||v<0||v>financeLimit)))throw Error('Invalid starting balances.');
+ if(obj.financeCustomAccounts!==undefined&&(!Array.isArray(obj.financeCustomAccounts)||obj.financeCustomAccounts.length>30||obj.financeCustomAccounts.some(a=>!record(a)||typeof a.name!=='string'||!a.name.trim()||a.name.length>32||!['Bank','E-wallet'].includes(a.kind))||new Set(obj.financeCustomAccounts.map(a=>a.name.trim().toLowerCase())).size!==obj.financeCustomAccounts.length||obj.financeCustomAccounts.some(a=>financeAccounts.some(k=>k.toLowerCase()===a.name.trim().toLowerCase()))))throw Error('Invalid custom finance accounts.');
+ if(obj.Finance?.some(r=>r.feeCents!==undefined&&(!Number.isSafeInteger(r.feeCents)||r.feeCents<0||r.feeCents>financeLimit)))throw Error('Invalid transfer fee.');
+ if(obj.financeReconciliations!==undefined&&(!record(obj.financeReconciliations)||Object.entries(obj.financeReconciliations).some(([k,v])=>!backupFinanceAccounts.includes(k)||!record(v)||!validCalendarDate(v.date)||!Number.isSafeInteger(v.actualCents)||v.actualCents<0||v.actualCents>financeLimit||!Number.isSafeInteger(v.calculatedCents)||v.calculatedCents<0||v.calculatedCents>financeLimit)))throw Error('Invalid account reconciliation.');
+
  if(obj.financeBudgets!==undefined&&(!record(obj.financeBudgets)||Object.entries(obj.financeBudgets).some(([m,v])=>!validCalendarDate(m+'-01')||!Number.isSafeInteger(v)||v<=0||v>financeLimit)))throw Error('Invalid finance budgets.');
  if(obj.Savings?.some(g=>(g.savingsOpening!==undefined&&(!Number.isSafeInteger(g.savingsOpening)||g.savingsOpening<0||g.savingsOpening>financeLimit))||(g.savingsTarget!==undefined&&(!Number.isSafeInteger(g.savingsTarget)||g.savingsTarget<=0||g.savingsTarget>financeLimit))||(g.savingsDue!==undefined&&g.savingsDue!==''&&!validCalendarDate(g.savingsDue))||(g.savingsEntries!==undefined&&(!Array.isArray(g.savingsEntries)||g.savingsEntries.some(e=>!record(e)||typeof e.note!=='string')||!savingsValidLedger(savingsOpening(g),g.savingsEntries)))))throw Error('Invalid savings goal or activity.');
  if(obj['Debt Tracker']?.some(g=>(g.debtOpening!==undefined&&(!Number.isSafeInteger(g.debtOpening)||g.debtOpening<0||g.debtOpening>financeLimit))||(g.debtDue!==undefined&&g.debtDue!==''&&!validCalendarDate(g.debtDue))||(g.debtEntries!==undefined&&(!Array.isArray(g.debtEntries)||g.debtEntries.some(e=>!record(e)||typeof e.note!=='string')||!debtValidLedger(debtOpening(g),g.debtEntries)))))throw Error('Invalid debt or payment history.');
@@ -1080,9 +1085,13 @@ function renderFocus(){
 
 // V2.10.2 — local PHP transaction ledger and monthly spending budget.
 let financeMonth='',financeScope='Month',financeFilter='All',financeEdit=null,financeDraft=null,financeMessage='',financeBack='My Day';
-const financeCategories={Income:['Salary','Allowance','Business','Gift','Refund','Other income'],Expense:['Food','Transport','Groceries','Bills','Housing','Shopping','Education','Health','Entertainment','Other expense']};
+const financeCategories={Income:['Salary','Allowance','Business','Gift','Refund','Other income'],Expense:['Food','Transport','Groceries','Bills','Housing','Shopping','Education','Health','Entertainment','Bank fees','Other expense']};
 const financeMethods=['Cash','Bank','E-wallet','Card','Other'];
 const financeAccounts=['Cash','Bank','E-wallet'];
+function financeCustomAccounts(){return Array.isArray(db.financeCustomAccounts)?db.financeCustomAccounts.filter(a=>a&&typeof a.name==='string'&&a.name.trim()&&['Bank','E-wallet'].includes(a.kind)):[]}
+function financeAllAccounts(){return [...financeAccounts,...financeCustomAccounts().map(a=>a.name)]}
+function financePaymentMethods(){return [...financeAllAccounts(),'Card','Other']}
+
 const financeLimit=99999999999;
 const peso=cents=>new Intl.NumberFormat('en-PH',{style:'currency',currency:'PHP'}).format(cents/100);
 function financeParse(raw){
@@ -1099,14 +1108,28 @@ function financeType(r){return ['Income','Expense','Transfer'].includes(r.financ
 function financeDate(r){return validCalendarDate(r.financeDate)?r.financeDate:''}
 function financeCategory(r){const type=financeType(r);if(type==='Transfer')return 'Transfer';return financeCategories[type].includes(r.financeCategory)?r.financeCategory:(type==='Income'?'Other income':'Other expense')}
 function financeTotals(rows){
- let income=0,expense=0;for(const r of rows){const c=financeCents(r);if(c!==null){if(c>=0)income+=c;else expense-=c}}return {income,expense,net:income-expense}
+ let income=0,expense=0,transferFees=0,transfers=0;
+ for(const r of rows){
+  const c=financeCents(r);
+  if(c!==null){if(c>=0)income+=c;else expense-=c}
+  if(financeType(r)==='Transfer'){
+   transfers+=Number.isSafeInteger(r.amountCents)?r.amountCents:0;
+   const fee=Number.isSafeInteger(r.feeCents)&&r.feeCents>0?r.feeCents:0;
+   transferFees+=fee;expense+=fee;
+  }
+ }
+ return {income,expense,net:income-expense,transferFees,transfers}
 }
 function financeAccountBalances(){
- const balances=Object.fromEntries(financeAccounts.map(k=>[k,db.financeOpening?.[k]||0]));
+ const names=financeAllAccounts();
+ const balances=Object.fromEntries(names.map(k=>[k,db.financeOpening?.[k]||0]));
  for(const r of financeRecords()){
   if(financeType(r)==='Transfer'){
-   if(financeAccounts.includes(r.financeFrom)&&financeAccounts.includes(r.financeTo)&&r.financeFrom!==r.financeTo&&Number.isSafeInteger(r.amountCents)&&r.amountCents>0){balances[r.financeFrom]-=r.amountCents;balances[r.financeTo]+=r.amountCents}
-  }else{const c=financeCents(r);if(c!==null&&financeAccounts.includes(r.financeMethod))balances[r.financeMethod]+=c}
+   if(names.includes(r.financeFrom)&&names.includes(r.financeTo)&&r.financeFrom!==r.financeTo&&Number.isSafeInteger(r.amountCents)&&r.amountCents>0){
+    const fee=Number.isSafeInteger(r.feeCents)&&r.feeCents>0?r.feeCents:0;
+    balances[r.financeFrom]-=r.amountCents+fee;balances[r.financeTo]+=r.amountCents;
+   }
+  }else{const c=financeCents(r);if(c!==null&&names.includes(r.financeMethod))balances[r.financeMethod]+=c}
  }
  return balances
 }
@@ -1132,16 +1155,49 @@ function renderFinance(){
  summary.append(el('p','All recorded net: '+peso(all.net),'finance-total'));
  if(undated.length)summary.append(el('p',undated.length+' older undated transaction'+(undated.length===1?'':'s')+' included in all-time totals only. You can assign dates in All transactions.','hint'));
  summary.append(el('p','Totals reflect your recorded entries, not a bank balance.','hint'));
- const accounts=card('Where my money is',true),balanceGrid=el('div',null,'finance-account-grid'),balances=financeAccountBalances();
- for(const k of financeAccounts){const box=el('div',null,'finance-amount-box');box.append(el('span',k),el('strong',peso(balances[k]),balances[k]<0?'negative':'positive'));box.setAttribute('data-account',k);balanceGrid.append(box)}accounts.append(balanceGrid);
- accounts.append(el('p','Recorded balances across all dates, including starting balances. Card, Other and older entries without a payment method are not included here. Negative balances may mean missing records.','hint'));
- const transferButton=btn('⇄ Record transfer',()=>{financeEdit=null;financeDraft={description:'',type:'Transfer',amount:'',date:today,category:'Food',method:'Cash',from:'Cash',to:'Bank',notes:''};financeMessage='';render();$('finance-editor')?.scrollIntoView?.({block:'start'})},'primary');accounts.append(transferButton,el('p','Record transfers you have already made; this does not send money. Record any transfer fee as an Expense.','hint'));
- const opening=el('details',null,'finance-opening'),openingSummary=el('summary','Set starting balances');opening.append(openingSummary,el('p','Enter amounts held before your first recorded transaction in each account. Do not include money already recorded as income.','hint'));
+ const accounts=card('Where my money is',true),balanceGrid=el('div',null,'finance-account-grid'),balances=financeAccountBalances(),accountNames=financeAllAccounts();
+ for(const k of accountNames){
+  const box=el('div',null,'finance-amount-box');box.append(el('span',k),el('strong',peso(balances[k]),balances[k]<0?'negative':'positive'));box.setAttribute('data-account',k);balanceGrid.append(box)
+ }
+ accounts.append(balanceGrid);
+ accounts.append(el('p','Balances include starting amounts, recorded income and expenses, transfers and transfer fees. They are estimates based on the entries you record.','hint'));
+ const transferButton=btn('⇄ Record transfer',()=>{financeEdit=null;financeDraft={description:'',type:'Transfer',amount:'',fee:'0',date:today,category:'Food',method:'Cash',from:'Cash',to:'Bank',notes:''};financeMessage='';render();$('finance-editor')?.scrollIntoView?.({block:'start'})},'primary');
+ accounts.append(transferButton);
+ const customDetails=el('details',null,'finance-opening'),customSummary=el('summary','Add another bank account or e-wallet');
+ customDetails.append(customSummary,el('p','Add a named account such as BDO, BPI, GCash or Maya. These are manual tracking accounts, not live bank connections. Its opening balance can be used in income, expense and transfer entries.','hint'));
+ const customForm=el('form',null,'finance-custom-account-form'),customName=el('input'),customKind=el('select'),customOpening=el('input');
+ for(const [labelText,input] of [['Account name',customName],['Account type',customKind],['Starting balance (PHP)',customOpening]]){const w=el('label',null,'task-field');w.append(el('span',labelText));w.append(input);customForm.append(w)}
+ customName.type='text';customName.maxLength=32;customName.required=true;customName.placeholder='e.g. GCash or BDO';
+ customKind.append(el('option','Bank'),el('option','E-wallet'));
+ customOpening.type='number';customOpening.min='0';customOpening.max='999999999.99';customOpening.step='0.01';customOpening.required=true;customOpening.value='0';
+ const addAccount=el('button','Add account','primary');addAccount.type='submit';customForm.append(addAccount);
+ customForm.onsubmit=e=>{e.preventDefault();const name=customName.value.trim().replace(/\s+/g,' '),kind=customKind.value,openingCents=financeParse(customOpening.value);
+  if(!name||name.length>32||!['Bank','E-wallet'].includes(kind)||openingCents===null){financeMessage='Enter a name and valid non-negative opening balance.';render();return}
+  if(financeAllAccounts().some(x=>x.toLowerCase()===name.toLowerCase())){financeMessage='That account name already exists.';render();return}
+  financeCommit(()=>{if(!Array.isArray(db.financeCustomAccounts))db.financeCustomAccounts=[];db.financeCustomAccounts.push({name,kind});if(!db.financeOpening||typeof db.financeOpening!=='object'||Array.isArray(db.financeOpening))db.financeOpening={};db.financeOpening[name]=openingCents},name+' account added.')
+ };
+ customDetails.append(customForm);accounts.append(customDetails);
+ const opening=el('details',null,'finance-opening'),openingSummary=el('summary','Edit starting balances');
+ opening.append(openingSummary,el('p','Enter amounts held before your first recorded transaction in each account. Do not include money already recorded as income.','hint'));
  const openingForm=el('form',null,'finance-opening-form'),fields={};
- for(const k of financeAccounts){const w=el('label',null,'task-field'),v=el('input');w.append(el('span',k+' (PHP)'));v.type='number';v.min='0';v.max='999999999.99';v.step='0.01';v.required=true;v.value=String((db.financeOpening?.[k]||0)/100);v.setAttribute('aria-label',k+' starting balance');w.append(v);openingForm.append(w);fields[k]=v}
+ for(const k of accountNames){const w=el('label',null,'task-field'),v=el('input');w.append(el('span',k+' (PHP)'));v.type='number';v.min='0';v.max='999999999.99';v.step='0.01';v.required=true;v.value=String((db.financeOpening?.[k]||0)/100);v.setAttribute('aria-label',k+' starting balance');w.append(v);openingForm.append(w);fields[k]=v}
  const openingSave=el('button','Save starting balances','primary');openingSave.type='submit';openingForm.append(openingSave);
- openingForm.onsubmit=e=>{e.preventDefault();const vals=Object.fromEntries(financeAccounts.map(k=>[k,financeParse(fields[k].value)]));if(Object.values(vals).some(v=>v===null)){openingForm.querySelector('p')?.remove();openingForm.append(el('p','Enter valid non-negative amounts.','task-status'));return}financeCommit(()=>{db.financeOpening=vals},'Starting balances saved.')};
- opening.append(openingForm);accounts.append(opening);if(financeMessage==='Starting balances saved.')accounts.append(el('p',financeMessage,'task-status'));
+ openingForm.onsubmit=e=>{e.preventDefault();const vals=Object.fromEntries(accountNames.map(k=>[k,financeParse(fields[k].value)]));if(Object.values(vals).some(v=>v===null)){openingForm.append(el('p','Enter valid non-negative amounts.','task-status'));return}financeCommit(()=>{db.financeOpening={...(db.financeOpening||{}),...vals}},'Starting balances saved.')};
+ opening.append(openingForm);accounts.append(opening);
+ const reconcile=el('details',null,'finance-opening'),reconcileSummary=el('summary','Reconcile with actual account balances');
+ reconcile.append(reconcileSummary,el('p','Compare the app estimate with the balance shown by your bank or e-wallet. Reconciliation records the difference for reference; it does not silently change your ledger.','hint'));
+ const reconciliationForm=el('form',null,'finance-reconcile-form'),reconcileFields={};
+ for(const k of accountNames){
+  const w=el('label',null,'task-field'),v=el('input');w.append(el('span',k+' actual balance (PHP)'));v.type='number';v.min='0';v.max='999999999.99';v.step='0.01';v.required=true;
+  const saved=db.financeReconciliations?.[k];v.value=saved?String(saved.actualCents/100):String(Math.max(0,balances[k])/100);v.setAttribute('aria-label',k+' actual balance');w.append(v);reconciliationForm.append(w);reconcileFields[k]=v;
+  if(saved){const difference=saved.actualCents-balances[k];reconciliationForm.append(el('small',k+' last reconciled '+saved.date+' · current difference '+peso(difference),'finance-reconcile-diff'))}
+ }
+ const reconcileSave=el('button','Save reconciliation','primary');reconcileSave.type='submit';reconciliationForm.append(reconcileSave);
+ reconciliationForm.onsubmit=e=>{e.preventDefault();const vals=Object.fromEntries(accountNames.map(k=>[k,financeParse(reconcileFields[k].value)]));if(Object.values(vals).some(v=>v===null)){reconciliationForm.append(el('p','Enter valid non-negative balances.','task-status'));return}
+  financeCommit(()=>{if(!db.financeReconciliations||typeof db.financeReconciliations!=='object'||Array.isArray(db.financeReconciliations))db.financeReconciliations={};for(const k of accountNames)db.financeReconciliations[k]={date:today,actualCents:vals[k],calculatedCents:Math.max(0,balances[k])}},'Account balances reconciled for '+today+'.')
+ };
+ reconcile.append(reconciliationForm);accounts.append(reconcile);
+ if(financeMessage==='Starting balances saved.'||financeMessage.includes('account added')||financeMessage.includes('reconciled'))accounts.append(el('p',financeMessage,'task-status'));
  const budgetCard=card('Monthly spending budget',true);
  if(budget){const bar=el('progress');bar.max=budget;bar.value=Math.min(budget,data.expense);bar.setAttribute('aria-label','Monthly budget used');budgetCard.append(el('p',peso(data.expense)+' of '+peso(budget),'finance-budget-used'),bar,el('p',data.expense>budget?'Over budget by '+peso(data.expense-budget):peso(budget-data.expense)+' remaining',data.expense>budget?'finance-budget-over':'finance-budget-ok'))}
  else budgetCard.append(el('p','No spending budget set for '+financeMonthLabel(month)+'.','task-empty'));
@@ -1149,26 +1205,54 @@ function renderFinance(){
  const bs=el('button','Save budget','primary');bs.type='submit';budgetForm.append(bw,bs);
  budgetForm.onsubmit=e=>{e.preventDefault();const cents=financeParse(bi.value);if(!cents){financeMessage='Enter a positive budget amount (up to two decimal places).';render();return}financeCommit(()=>{if(!db.financeBudgets||typeof db.financeBudgets!=='object'||Array.isArray(db.financeBudgets))db.financeBudgets={};db.financeBudgets[month]=cents},'Budget saved for '+financeMonthLabel(month)+'.')};
  if(budget){const clear=btn('Remove budget',()=>{if(confirm('Remove this month’s budget? Transactions will be kept.'))financeCommit(()=>delete db.financeBudgets[month],'Budget removed.')});clear.type='button';budgetForm.append(clear)}budgetCard.append(budgetForm);
- const breakdown=card('Spending by category',true);const buckets={};for(const r of rows){const cents=financeCents(r);if(cents<0)buckets[financeCategory(r)]=(buckets[financeCategory(r)]||0)-cents}
+ const breakdown=card('Spending by category',true);const buckets={};for(const r of rows){const cents=financeCents(r);if(cents<0)buckets[financeCategory(r)]=(buckets[financeCategory(r)]||0)-cents;if(financeType(r)==='Transfer'&&Number.isSafeInteger(r.feeCents)&&r.feeCents>0)buckets['Bank fees']=(buckets['Bank fees']||0)+r.feeCents}
  const ordered=Object.entries(buckets).sort((a,b)=>b[1]-a[1]);
  for(const [label,cents] of ordered){const item=el('div',null,'finance-breakdown-row'),head=el('div',null,'finance-category-head'),bar=el('progress');head.append(el('strong',label),el('span',peso(cents)));bar.max=data.expense;bar.value=cents;bar.setAttribute('aria-label',label+' share of expenses');item.append(head,bar);breakdown.append(item)}
  if(!ordered.length)breakdown.append(el('p','No expenses recorded this month.','task-empty'));
+ const statement=card('Monthly statement',true);
+ statement.append(el('p','A downloadable record of this month’s income, spending, transfers, transfer fees and account balances. Transfers are listed separately and are not counted as income.','hint'));
+ const statementStats=el('div',null,'finance-summary');
+ for(const [label,value] of [['Transfers moved',data.transfers],['Transfer fees',data.transferFees],['Net after fees',data.net]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',peso(value),value<0?'negative':'positive'));statementStats.append(box)}
+ statement.append(statementStats);
+ const exportStatement=btn('Download monthly statement (CSV)',()=>{
+  const rowsOut=[
+   ['AlphaLifaLounge monthly finance statement'],
+   ['Month',financeMonthLabel(month)],
+   ['Income (PHP)',(data.income/100).toFixed(2)],
+   ['Expenses including transfer fees (PHP)',(data.expense/100).toFixed(2)],
+   ['Net cash flow (PHP)',(data.net/100).toFixed(2)],
+   ['Transfers moved (PHP)',(data.transfers/100).toFixed(2)],
+   ['Transfer fees (PHP)',(data.transferFees/100).toFixed(2)],
+   [],
+   ['Account','Calculated balance (PHP)']
+  ];
+  const statementBalances=financeAccountBalances();
+  for(const k of financeAllAccounts())rowsOut.push([k,(statementBalances[k]/100).toFixed(2)]);
+  rowsOut.push([],['Date','Type','Description','Amount (PHP)','Account','From','To','Transfer fee (PHP)','Category','Notes']);
+  for(const r of rows){
+   const type=financeType(r),c=financeCents(r);
+   rowsOut.push([financeDate(r),type,r.values?.[0]||'',type==='Transfer'?(r.amountCents/100).toFixed(2):c===null?'':(Math.abs(c)/100).toFixed(2),r.financeMethod||'',r.financeFrom||'',r.financeTo||'',((r.feeCents||0)/100).toFixed(2),financeCategory(r),r.notes||'']);
+  }
+  const csv=rowsOut.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='AlphaLifaLounge-Finance-'+month+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ },'primary');
+ statement.append(exportStatement);
  const fcard=card(financeEdit?'Edit transaction':'Add transaction',true),f=el('form',null,'finance-form');fcard.id='finance-editor';
- if(!financeDraft)financeDraft={description:financeEdit?.values?.[0]||'',type:financeEdit?financeType(financeEdit):'Expense',amount:financeEdit?.financeType==='Transfer'?String(financeEdit.amountCents/100):financeEdit&&financeCents(financeEdit)!==null?String(Math.abs(financeCents(financeEdit))/100):'',date:financeEdit?financeDate(financeEdit):(month===today.slice(0,7)?today:month+'-01'),category:financeEdit?financeCategory(financeEdit):'Food',method:financeMethods.includes(financeEdit?.financeMethod)?financeEdit.financeMethod:'Cash',from:financeEdit?.financeFrom||'Cash',to:financeEdit?.financeTo||'Bank',notes:financeEdit?.notes||''};
+ if(!financeDraft)financeDraft={description:financeEdit?.values?.[0]||'',type:financeEdit?financeType(financeEdit):'Expense',amount:financeEdit?.financeType==='Transfer'?String(financeEdit.amountCents/100):financeEdit&&financeCents(financeEdit)!==null?String(Math.abs(financeCents(financeEdit))/100):'',date:financeEdit?financeDate(financeEdit):(month===today.slice(0,7)?today:month+'-01'),category:financeEdit?financeCategory(financeEdit):'Food',method:financePaymentMethods().includes(financeEdit?.financeMethod)?financeEdit.financeMethod:'Cash',from:financeEdit?.financeFrom||'Cash',to:financeEdit?.financeTo||'Bank',fee:financeEdit&&Number.isSafeInteger(financeEdit.feeCents)?String(financeEdit.feeCents/100):'0',notes:financeEdit?.notes||''};
  function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=financeDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>financeDraft[k]=v.value;w.append(v);f.append(w);return v}
- const desc=field('Description','description','text'),type=field('Transaction type','type','select',['Expense','Income','Transfer']),amount=field('Amount (PHP)','amount','number'),date=field('Transaction date','date','date'),category=field('Category','category','select',financeCategories[financeDraft.type]||financeCategories.Expense),method=field('Payment method','method','select',financeMethods),from=field('Transfer from','from','select',financeAccounts),to=field('Transfer to','to','select',financeAccounts),notes=field('Transaction notes (optional)','notes','textarea');
- amount.required=date.required=true;desc.maxLength=100;amount.min='0.01';amount.step='0.01';amount.max='999999999.99';notes.maxLength=600;notes.rows=2;
- function syncKind(){const transfer=type.value==='Transfer';desc.required=!transfer;desc.placeholder=transfer?'Optional transfer description':'';for(const v of [category,method]){v.parentElement.hidden=transfer;v.disabled=transfer}for(const v of [from,to]){v.parentElement.hidden=!transfer;v.disabled=!transfer}submit.textContent=financeEdit?'Save changes':transfer?'Save transfer':'Add transaction'}
+ const desc=field('Description','description','text'),type=field('Transaction type','type','select',['Expense','Income','Transfer']),amount=field('Amount (PHP)','amount','number'),date=field('Transaction date','date','date'),category=field('Category','category','select',financeCategories[financeDraft.type]||financeCategories.Expense),method=field('Payment method','method','select',financePaymentMethods()),from=field('Transfer from','from','select',financeAllAccounts()),to=field('Transfer to','to','select',financeAllAccounts()),fee=field('Transfer fee (PHP)','fee','number'),notes=field('Transaction notes (optional)','notes','textarea');
+ amount.required=date.required=true;desc.maxLength=100;amount.min='0.01';amount.step='0.01';amount.max='999999999.99';fee.min='0';fee.step='0.01';fee.max='999999999.99';fee.placeholder='0.00';notes.maxLength=600;notes.rows=2;
+ function syncKind(){const transfer=type.value==='Transfer';desc.required=!transfer;desc.placeholder=transfer?'Optional transfer description':'';for(const v of [category,method]){v.parentElement.hidden=transfer;v.disabled=transfer}for(const v of [from,to,fee]){v.parentElement.hidden=!transfer;v.disabled=!transfer}submit.textContent=financeEdit?'Save changes':transfer?'Save transfer':'Add transaction'}
  type.onchange=()=>{financeDraft.type=type.value;if(type.value!=='Transfer'){const options=financeCategories[type.value];category.replaceChildren(...options.map(x=>el('option',x)));category.value=options[0];financeDraft.category=category.value}syncKind()};
  const actions=el('div',null,'task-form-actions'),submit=el('button',financeEdit?'Save changes':'Add transaction','primary');submit.type='submit';actions.append(submit);
  if(financeEdit){const cancel=btn('Cancel',()=>{financeEdit=null;financeDraft=null;financeMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);syncKind();notes.parentElement.classList.add('finance-notes-field');
- f.onsubmit=e=>{e.preventDefault();Object.assign(financeDraft,{description:desc.value,type:type.value,amount:amount.value,date:date.value,category:category.value,method:method.value,from:from.value,to:to.value,notes:notes.value});
-  const kind=type.value,transfer=kind==='Transfer',name=desc.value.trim().slice(0,100)||(transfer?'Money transfer':''),cents=financeParse(amount.value),day=date.value;
-  if(!name||!cents||!validCalendarDate(day)||(!transfer&&!financeCategories[kind])){financeMessage='Enter a description, valid date, and positive amount (up to two decimal places).';render();return}
-  if(transfer&&(!financeAccounts.includes(from.value)||!financeAccounts.includes(to.value)||from.value===to.value)){financeMessage='Choose two different accounts.';render();return}
-  const newData=transfer?{values:[name,'0'],amountCents:cents,financeType:'Transfer',financeDate:day,financeCategory:'Transfer',financeMethod:'',financeFrom:from.value,financeTo:to.value,notes:notes.value.trim().slice(0,600)}:{values:[name,String((kind==='Expense'?-cents:cents)/100)],amountCents:cents,financeType:kind,financeDate:day,financeCategory:financeCategories[kind].includes(category.value)?category.value:financeCategories[kind].at(-1),financeMethod:financeMethods.includes(method.value)?method.value:'Other',notes:notes.value.trim().slice(0,600)};
+ f.onsubmit=e=>{e.preventDefault();Object.assign(financeDraft,{description:desc.value,type:type.value,amount:amount.value,fee:fee.value,date:date.value,category:category.value,method:method.value,from:from.value,to:to.value,notes:notes.value});
+  const kind=type.value,transfer=kind==='Transfer',name=desc.value.trim().slice(0,100)||(transfer?'Money transfer':''),cents=financeParse(amount.value),feeCents=transfer?financeParse(fee.value||'0'):0,day=date.value;
+  if(!name||!cents||feeCents===null||!validCalendarDate(day)||(!transfer&&!financeCategories[kind])){financeMessage='Enter a description, valid date, and positive amount (up to two decimal places).';render();return}
+  if(transfer&&(!financeAllAccounts().includes(from.value)||!financeAllAccounts().includes(to.value)||from.value===to.value)){financeMessage='Choose two different accounts.';render();return}
+  const newData=transfer?{values:[name,'0'],amountCents:cents,financeType:'Transfer',financeDate:day,financeCategory:'Transfer',financeMethod:'',financeFrom:from.value,financeTo:to.value,feeCents,notes:notes.value.trim().slice(0,600)}:{values:[name,String((kind==='Expense'?-cents:cents)/100)],amountCents:cents,financeType:kind,financeDate:day,financeCategory:financeCategories[kind].includes(category.value)?category.value:financeCategories[kind].at(-1),financeMethod:financePaymentMethods().includes(method.value)?method.value:'Other',notes:notes.value.trim().slice(0,600)};
   const editing=financeEdit;financeEdit=null;financeDraft=null;financeMonth=day.slice(0,7);
-  financeCommit(()=>{if(editing){delete editing.financeFrom;delete editing.financeTo;Object.assign(editing,newData)}else list('Finance').push({...newData,done:false})},editing?'Transaction updated.':transfer?'Transfer recorded.':'Transaction added.')
+  financeCommit(()=>{if(editing){delete editing.financeFrom;delete editing.financeTo;delete editing.feeCents;Object.assign(editing,newData)}else list('Finance').push({...newData,done:false})},editing?'Transaction updated.':transfer?'Transfer recorded.':'Transaction added.')
  };fcard.append(f);
  if(financeMessage&&financeMessage!=='Starting balances saved.'){const msg=el('p',financeMessage,'task-status');msg.setAttribute('role','status');fcard.append(msg)}
  const ledger=card('Transaction history',true),filters=el('div',null,'finance-filters');
@@ -1177,7 +1261,7 @@ function renderFinance(){
  for(const kind of ['All','Income','Expense','Transfer']){const b=btn(kind,()=>{financeFilter=kind;render()},'task-filter');b.setAttribute('aria-label','Filter '+kind+' transactions');b.setAttribute('aria-pressed',String(financeFilter===kind));types.append(b)}ledger.append(types);
  const shown=(financeScope==='Month'?rows:financeRecords()).filter(r=>financeFilter==='All'||financeType(r)===financeFilter).slice().reverse().sort((a,b)=>financeDate(b).localeCompare(financeDate(a)));
  ledger.append(el('p',shown.length+' transaction'+(shown.length===1?'':'s'),'finance-ledger-count'));
- for(const r of shown){const entry=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy'),cents=financeCents(r),transfer=financeType(r)==='Transfer';copy.append(el('strong',r.values[0]||'Untitled transaction'),el('span',(financeDate(r)||'Undated')+' · '+(transfer?'Transfer · '+r.financeFrom+' → '+r.financeTo:financeCategory(r)+(r.financeMethod?' · '+r.financeMethod:'')),'finance-entry-meta'));if(r.notes)copy.append(el('p',r.notes,'task-note'));top.append(copy,el('strong',transfer?'⇄ '+peso(r.amountCents):cents===null?'Check amount':(cents>=0?'+':'−')+peso(Math.abs(cents)),transfer?'transfer-amount':cents===null?'':cents<0?'negative':'positive'));entry.append(top);
+ for(const r of shown){const entry=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy'),cents=financeCents(r),transfer=financeType(r)==='Transfer';copy.append(el('strong',r.values[0]||'Untitled transaction'),el('span',(financeDate(r)||'Undated')+' · '+(transfer?'Transfer · '+r.financeFrom+' → '+r.financeTo:financeCategory(r)+(r.financeMethod?' · '+r.financeMethod:'')),'finance-entry-meta'));if(transfer&&r.feeCents>0)copy.append(el('small','Transfer fee: '+peso(r.feeCents),'finance-entry-meta'));if(r.notes)copy.append(el('p',r.notes,'task-note'));top.append(copy,el('strong',transfer?'⇄ '+peso(r.amountCents):cents===null?'Check amount':(cents>=0?'+':'−')+peso(Math.abs(cents)),transfer?'transfer-amount':cents===null?'':cents<0?'negative':'positive'));entry.append(top);
  const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{financeEdit=r;financeDraft=null;financeMessage='';render();$('finance-editor')?.scrollIntoView?.({block:'start'})}),del=btn('Delete',()=>{if(!confirm('Delete this transaction?'))return;if(financeEdit===r){financeEdit=null;financeDraft=null}financeCommit(()=>{db.Finance=financeRecords().filter(x=>x!==r)},'Transaction deleted.')});edit.setAttribute('aria-label','Edit transaction '+r.values[0]);del.setAttribute('aria-label','Delete transaction '+r.values[0]);actions.append(edit,del);entry.append(actions);ledger.append(entry)}
  if(!shown.length)ledger.append(el('p','No matching transactions.','task-empty'));
 }
@@ -2197,7 +2281,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.0.4').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.0.5').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();

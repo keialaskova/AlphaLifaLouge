@@ -1709,3 +1709,27 @@ body.early-morning:before{background:linear-gradient(180deg,#596b9b28,#f2cbb51a)
 body.home .story-walkers.idle-active[data-idle-mode="early morning"] img{
  animation:idle-evening-breathe 5.8s ease-in-out infinite!important;
 }
+
+
+/* V3.0.5 — advanced Finance accounts, transfer fees and reconciliation. */
+.finance-custom-account-form,.finance-reconcile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.finance-custom-account-form .primary,.finance-reconcile-form .primary{grid-column:1/-1;justify-self:start}
+.finance-reconcile-diff{display:block;grid-column:1/-1;padding:6px 9px;border-radius:9px;background:#fff6e8;color:#795c43;font-size:11px}
+.finance-entry-meta{display:block}
+.finance-account-grid .finance-amount-box{min-width:0}
+@media(max-width:480px){
+ .finance-custom-account-form,.finance-reconcile-form{grid-template-columns:minmax(0,1fr)}
+ .finance-custom-account-form .primary,.finance-reconcile-form .primary{grid-column:auto;width:100%}
+}
+
+
+/* V3.0.5 — Advanced Finance account management. */
+.finance-custom-account-form,.finance-reconcile-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.finance-custom-account-form .primary,.finance-reconcile-form .primary{grid-column:1/-1;justify-self:start}
+.finance-reconcile-diff{display:block;grid-column:1/-1;padding:6px 9px;border-radius:9px;background:#fff6e8;color:#795c43;font-size:11px;line-height:1.4}
+.finance-account-grid .finance-amount-box{min-width:0}
+.finance-entry-meta{display:block}
+@media(max-width:480px){
+ .finance-custom-account-form,.finance-reconcile-form{grid-template-columns:minmax(0,1fr)}
+ .finance-custom-account-form .primary,.finance-reconcile-form .primary{grid-column:auto;width:100%}
+}
