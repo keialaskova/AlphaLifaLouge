@@ -2160,9 +2160,32 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   let i=el('input');i.id='restore-backup';i.type='file';i.accept='.json,application/json';i.onchange=async()=>{if(!i.files?.[0])return;try{if(i.files[0].size>25*1024*1024)throw Error('Backup is too large.');const x=validateBackup(JSON.parse(await i.files[0].text()));const entryCount=[...groups['My Day'],...groups.Journal,'Journal'].reduce((n,k)=>n+(Array.isArray(x[k])?x[k].length:0),0);
  if(!confirm('Replace all local data with this backup?\nProfile: '+(x.nickname||'No nickname')+'\nSaved entries: '+entryCount+'\nExport your current data first if needed.'))return;const prev=db,oldMode=mode;db=x;mode=savedMode();try{save()}catch{db=prev;mode=oldMode;throw Error('Restore failed: storage is full or unavailable. Existing data was kept.')}render();$('restore-status').textContent='Backup restored.'}catch(e){dataStatus.textContent=e.message||'Invalid backup.'}finally{i.value=''}};
   dataStatus.id='restore-status';c.append(label,i,dataStatus);
+  const resetBox=el('section',null,'reset-data-panel');
+  resetBox.append(el('h3','Reset all app information'));
+  resetBox.append(el('p','This permanently clears your saved tasks, habits, goals, plans, calendar events, schedules, finance records and transfers, savings, debts, wellness check-ins, journal entries, memories, Bible progress, garden progress, reminders and personalization settings. It also removes the automatic backup and cached Bible chapters. The website, logo and animations will remain installed. Export a backup first if you may need your information later.','hint'));
+  const resetButton=btn('Reset all app data',()=>{
+    if(!confirm('Reset ALL AlphaLifaLounge information on this device? This includes every page and the Finance transfer records. This cannot be undone unless you have a backup.'))return;
+    const confirmation=prompt('Type RESET to permanently erase all AlphaLifaLounge information on this device.');
+    if(confirmation!=='RESET'){dataStatus.textContent='Reset cancelled. No information was changed.';return}
+    try{
+      const removeKeys=[];
+      for(let n=localStorage.length-1;n>=0;n--){
+        const key=localStorage.key(n);
+        if(key==='alpha-garden'||key.startsWith('alpha-garden-')||key.startsWith('alpha-bible-')||key.startsWith('alpha-ph-'))removeKeys.push(key);
+      }
+      for(const key of removeKeys)localStorage.removeItem(key);
+      dataStatus.textContent='All app information has been reset. Reloading a fresh AlphaLifaLounge…';
+      window.location.reload();
+    }catch{
+      dataStatus.textContent='The reset could not be completed. Please check browser storage permissions and try again.';
+    }
+  },'reset-data-button');
+  resetButton.setAttribute('aria-label','Reset all AlphaLifaLounge information on this device');
+  resetBox.append(resetButton);
+  c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.0.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.0.3').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();

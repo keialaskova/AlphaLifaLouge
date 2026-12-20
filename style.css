@@ -1643,3 +1643,12 @@ body[data-page="Finance"] .feature-panels .finance-form .finance-notes-field{gri
 .finance-opening-form button{grid-column:1/-1}
 .finance-entry .transfer-amount{color:#846333}
 #finance-editor{scroll-margin-top:100px}
+
+
+/* V3.0.3 — clearly separated, guarded full-app data reset. */
+.reset-data-panel{margin-top:18px;padding:14px;border:1px solid #d9a09a;border-radius:16px;background:#fff1ed;display:grid;gap:10px}
+.reset-data-panel h3{margin:0;color:#9b403b;font-size:17px}
+.reset-data-panel p{color:#79534a;line-height:1.45}
+.reset-data-button{width:100%;background:#a9433e!important;color:#fff!important;border:2px solid #87332f!important;font-weight:800;box-shadow:0 3px 0 #79302b}
+.reset-data-button:hover{background:#8f3732!important}
+.reset-data-button:focus-visible{outline:3px solid #c76b62!important;outline-offset:3px}
