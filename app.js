@@ -188,6 +188,7 @@ function validateBackup(raw){
  if(obj.focusHistory!==undefined&&(!Array.isArray(obj.focusHistory)||obj.focusHistory.some(h=>!record(h)||typeof h.id!=='string'||typeof h.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(h.date)||typeof h.finishedAt!=='string'||!Number.isFinite(Date.parse(h.finishedAt))||!Number.isFinite(h.minutes)||h.minutes<1||h.minutes>180||typeof h.label!=='string')))throw Error('Invalid focus history.');
  if(obj.focusTimer!==undefined&&!record(obj.focusTimer))throw Error('Invalid focus timer.');
  if(obj.focusSettings!==undefined&&!record(obj.focusSettings))throw Error('Invalid focus settings.');
+ if(obj.Calendar?.some(e=>(e.repeatRule!==undefined&&!['Once','Daily','Weekly','Monthly','Yearly'].includes(e.repeatRule))||(e.repeatUntil!==undefined&&e.repeatUntil!==''&&(!validCalendarDate(e.repeatUntil)||validCalendarDate(e.values?.[1])&&e.repeatUntil<e.values[1]))||(e.planTime!==undefined&&e.planTime!==''&&!scheduleTimeValid(e.planTime))||(e.sourceUid!==undefined&&(typeof e.sourceUid!=='string'||e.sourceUid.length>180))))throw Error('Invalid calendar recurrence data.');
  if(obj.Finance?.some(r=>(r.amountCents!==undefined&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<0||r.amountCents>financeLimit))||(r.financeType!==undefined&&!['Income','Expense','Transfer'].includes(r.financeType))||(r.financeDate!==undefined&&!validCalendarDate(r.financeDate))))throw Error('Invalid finance transaction.');
  if(obj.Finance?.some(r=>r.financeType==='Transfer'&&(!Number.isSafeInteger(r.amountCents)||r.amountCents<=0||r.amountCents>financeLimit||!validCalendarDate(r.financeDate)||!backupFinanceAccounts.includes(r.financeFrom)||!backupFinanceAccounts.includes(r.financeTo)||r.financeFrom===r.financeTo)))throw Error('Invalid finance transfer.');
  if(obj.financeOpening!==undefined&&(!record(obj.financeOpening)||Object.entries(obj.financeOpening).some(([k,v])=>!backupFinanceAccounts.includes(k)||!Number.isSafeInteger(v)||v<0||v>financeLimit)))throw Error('Invalid starting balances.');
@@ -832,7 +833,7 @@ const phHolidayDates={
  2027:{regular:{'01-01':'New Year’s Day','03-25':'Maundy Thursday','03-26':'Good Friday','04-09':'Araw ng Kagitingan','05-01':'Labor Day','06-12':'Independence Day','08-30':'National Heroes Day','11-30':'Bonifacio Day','12-25':'Christmas Day','12-30':'Rizal Day'},special:{'02-06':'Chinese New Year','03-27':'Black Saturday','08-21':'Ninoy Aquino Day','11-01':'All Saints’ Day','11-02':'All Souls’ Day','12-08':'Feast of the Immaculate Conception','12-24':'Christmas Eve','12-31':'Last Day of the Year'},working:{'02-25':'EDSA People Power Revolution Anniversary'}}
 };
 const holidayTypes={regular:'Regular holiday',special:'Special non-working day',working:'Special working day',provisional:'Unverified holiday'};
-let calendarDate='',calendarEdit=null,calendarDraft=null,calendarMessage='',calendarFilter='All entries',holidayCache={},holidayRequests={};
+let calendarDate='',calendarEdit=null,calendarDraft=null,calendarMessage='',calendarFilter='All entries',calendarView='Month',holidayCache={},holidayRequests={};
 try{holidayCache=JSON.parse(localStorage.getItem('alpha-ph-holiday-cache'))||{}}catch{}
 function validCalendarDate(key){return typeof key==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(key)&&!isNaN(new Date(key+'T12:00:00').getTime())&&dateKey(new Date(key+'T12:00:00'))===key}
 function phHolidays(year){
@@ -853,7 +854,95 @@ async function syncHolidayYear(year,force=false){
  try{const response=await fetch('https://nagerholidays.com/api/v4/Holidays/PH/'+year,{cache:'no-store'});if(!response.ok)throw Error('Holiday service unavailable');const rows=parseHolidayFeed(await response.json(),year);holidayCache[year]={saved:Date.now(),rows};try{localStorage.setItem('alpha-ph-holiday-cache',JSON.stringify(holidayCache))}catch{}holidayRequests[year]='ready'}catch{holidayRequests[year]='unavailable'}
  if(page==='Calendar'&&+calendarDate.slice(0,4)===year)render();
 }
-function calendarEventsFor(key){return key?(Array.isArray(db.Calendar)?db.Calendar:[]).filter(e=>e.values?.[1]===key||(e.repeatYearly===true&&validCalendarDate(e.values?.[1])&&key>=e.values[1]&&key.slice(5)===e.values[1].slice(5))):[]}
+
+function calendarRepeatRule(e){return ['Once','Daily','Weekly','Monthly','Yearly'].includes(e.repeatRule)?e.repeatRule:(e.repeatYearly===true?'Yearly':'Once')}
+function calendarEventOccurs(e,key){
+ const start=e.values?.[1],rule=calendarRepeatRule(e),until=validCalendarDate(e.repeatUntil)?e.repeatUntil:'';
+ if(!validCalendarDate(start)||!validCalendarDate(key)||key<start||until&&key>until)return false;
+ if(rule==='Once')return key===start;
+ if(rule==='Daily')return true;
+ const a=new Date(start+'T12:00:00'),b=new Date(key+'T12:00:00');
+ if(rule==='Weekly')return a.getDay()===b.getDay();
+ if(rule==='Monthly')return a.getDate()===b.getDate();
+ if(rule==='Yearly')return start.slice(5)===key.slice(5);
+ return false;
+}
+function calendarEventsFor(key){return key?(Array.isArray(db.Calendar)?db.Calendar:[]).filter(e=>calendarEventOccurs(e,key)):[]}
+function calendarIcsEscape(value){return String(value||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/,/g,'\\,').replace(/;/g,'\\;')}
+function calendarIcsUnescape(value){return String(value||'').replace(/\\n/gi,'\n').replace(/\\,/g,',').replace(/\\;/g,';').replace(/\\\\/g,'\\')}
+function calendarIcsDate(value){
+ const raw=String(value||'').trim();
+ const m=raw.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+ if(!m)return null;
+ const date=m[1]+'-'+m[2]+'-'+m[3];
+ if(!validCalendarDate(date))return null;
+ let time='';
+ if(m[4])time=m[4]+':'+m[5];
+ if(m[7]){const utc=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||'0')));return {date:dateKey(utc),time:utc.getHours().toString().padStart(2,'0')+':'+utc.getMinutes().toString().padStart(2,'0')}}
+ return {date,time};
+}
+function calendarParseICS(source){
+ if(typeof source!=='string'||source.length>2*1024*1024)throw Error('The calendar file is too large or unreadable (maximum 2 MB).');
+ const lines=source.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split('\n'),unfolded=[];
+ for(const line of lines){if(/^[ \t]/.test(line)&&unfolded.length)unfolded[unfolded.length-1]+=line.slice(1);else unfolded.push(line)}
+ const events=[];let current=null;
+ for(const line of unfolded){
+  if(line==='BEGIN:VEVENT'){current={};continue}
+  if(line==='END:VEVENT'&&current){
+   const start=calendarIcsDate(current.DTSTART),summary=calendarIcsUnescape(current.SUMMARY||'Untitled event').trim();
+   if(start&&summary){
+    const ruleLine=current.RRULE||'',freq=(ruleLine.match(/(?:^|;)FREQ=(DAILY|WEEKLY|MONTHLY|YEARLY)(?:;|$)/i)||[])[1]||'';
+    const untilRaw=(ruleLine.match(/(?:^|;)UNTIL=([^;]+)/i)||[])[1]||'';
+    const untilParsed=calendarIcsDate(untilRaw);
+    const cats=(current.CATEGORIES||'').toLowerCase();
+    const eventType=/birthday/.test(cats)?'Birthday':/anniversary/.test(cats)?'Anniversary':'Event';
+    events.push({
+     values:[summary.slice(0,100),start.date],
+     planTime:start.time,
+     eventType,
+     notes:calendarIcsUnescape(current.DESCRIPTION||'').slice(0,600),
+     repeatRule:freq?({DAILY:'Daily',WEEKLY:'Weekly',MONTHLY:'Monthly',YEARLY:'Yearly'}[freq]):'Once',
+     repeatYearly:freq==='YEARLY',
+     repeatUntil:untilParsed?.date||'',
+     sourceUid:(current.UID||'').slice(0,180)
+    });
+   }
+   current=null;
+   if(events.length>500)throw Error('The calendar file contains more than 500 events.');
+   continue;
+  }
+  if(!current)continue;
+  const p=line.indexOf(':');if(p<0)continue;
+  const key=line.slice(0,p).split(';')[0].toUpperCase(),value=line.slice(p+1);
+  if(['DTSTART','SUMMARY','DESCRIPTION','RRULE','UID','CATEGORIES'].includes(key))current[key]=value;
+ }
+ return events;
+}
+function calendarExportICS(){
+ const year=Number(calendarDate.slice(0,4)),events=(Array.isArray(db.Calendar)?db.Calendar:[]).map(e=>({...e}));
+ const rows=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//AlphaLifaLounge//Smart Calendar 3.0.6//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+ const add=(name,date,time,rule,until,notes,uid,type)=>{
+  rows.push('BEGIN:VEVENT','UID:'+calendarIcsEscape(uid||('alpha-'+date+'-'+Math.random().toString(36).slice(2)+'@alphalifa.local')),'DTSTAMP:'+new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,''));
+  rows.push('DTSTART'+(time?':'+date.replace(/-/g,'')+'T'+time.replace(':','')+'00':';VALUE=DATE:'+date.replace(/-/g,'')));
+  rows.push('SUMMARY:'+calendarIcsEscape(name));
+  if(notes)rows.push('DESCRIPTION:'+calendarIcsEscape(notes));
+  if(rule&&rule!=='Once')rows.push('RRULE:FREQ='+({Daily:'DAILY',Weekly:'WEEKLY',Monthly:'MONTHLY',Yearly:'YEARLY'}[rule]||'YEARLY')+(until?';UNTIL='+until.replace(/-/g,''):''));
+  if(type)rows.push('CATEGORIES:'+calendarIcsEscape(type.toUpperCase()));
+  rows.push('END:VEVENT');
+ };
+ for(const e of events){
+  const date=e.values?.[1];if(!validCalendarDate(date))continue;
+  add(e.values?.[0]||'Event',date,scheduleTimeValid(e.planTime)?e.planTime:'',calendarRepeatRule(e),e.repeatUntil,e.notes,e.sourceUid||'',e.eventType||'Event');
+ }
+ for(const h of phHolidays(year))add(h.name,h.date,'','Once','','','holiday-'+h.date+'@alphalifa.local','Holiday');
+ rows.push('END:VCALENDAR');
+ return rows.join('\r\n')+'\r\n';
+}
+function calendarDownloadICS(){
+ const blob=new Blob([calendarExportICS()],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');
+ a.href=url;a.download='AlphaLifaLounge-Calendar-'+calendarDate.slice(0,4)+'.ics';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 function calendarEntries(key){return syncRows(key).map(r=>({name:r.item.values[0],kind:r.kind==='Holiday'?r.item.holidayType:r.kind==='Event'?(r.item.eventType==='Birthday'?'birthday':'event'):r.kind.toLowerCase(),holiday:r.kind==='Holiday'?true:undefined,event:r.kind==='Event'?r.item:undefined,item:r.kind!=='Holiday'&&r.kind!=='Event'?r.item:undefined,row:r,done:r.done}))}
 function calendarSyncCommit(action,message){
  const previous=JSON.stringify(db);try{gardenSyncRewards();action();gardenSyncRewards();save();calendarMessage=message}catch{db=JSON.parse(previous);calendarEdit=null;calendarDraft=null;calendarMessage='Unable to save. Your previous data was kept.'}render()
@@ -864,16 +953,60 @@ function renderCalendar(){
  if(!validCalendarDate(calendarDate))calendarDate=dateKey();
  const today=dateKey(),d=new Date(calendarDate+'T12:00:00'),year=d.getFullYear(),month=d.getMonth(),monthText=d.toLocaleDateString(undefined,{month:'long',year:'numeric'}),monthKey=calendarDate.slice(0,7);
  const c=card('Philippine calendar 🇵🇭',true),nav=el('div',null,'calendar-nav');
- function monthShift(delta){let date=new Date(year,month+delta,1,12),last=new Date(date.getFullYear(),date.getMonth()+1,0,12).getDate();date.setDate(Math.min(d.getDate(),last));calendarChoose(dateKey(date))}
- const prev=btn('‹',()=>monthShift(-1)),next=btn('›',()=>monthShift(1));prev.setAttribute('aria-label','Previous month');next.setAttribute('aria-label','Next month');nav.append(prev,el('strong',monthText),next);c.append(nav);
+ function shiftCalendar(delta){
+  const date=new Date(calendarDate+'T12:00:00');
+  if(calendarView==='Week')date.setDate(date.getDate()+delta*7);
+  else{const last=new Date(year,month+delta+1,0,12).getDate();date.setFullYear(year,month+delta,Math.min(d.getDate(),last))}
+  calendarChoose(dateKey(date))
+ }
+ const prev=btn('‹',()=>shiftCalendar(-1)),next=btn('›',()=>shiftCalendar(1));prev.setAttribute('aria-label','Previous '+calendarView.toLowerCase());next.setAttribute('aria-label','Next '+calendarView.toLowerCase());
+ let viewLabel=monthText;
+ if(calendarView==='Week'){
+  const ws=new Date(calendarDate+'T12:00:00');ws.setDate(ws.getDate()-((ws.getDay()+6)%7));
+  const we=new Date(ws);we.setDate(we.getDate()+6);
+  viewLabel=ws.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+we.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+ }
+ nav.append(prev,el('strong',viewLabel),next);c.append(nav);
+ const viewControls=el('div',null,'calendar-view-controls');
+ for(const view of ['Month','Week']){const b=btn(view,()=>{calendarView=view;render()},'task-filter');b.setAttribute('aria-pressed',String(calendarView===view));viewControls.append(b)}
+ c.append(viewControls);
  const jump=el('div',null,'calendar-jump'),picker=el('input');picker.type='date';picker.value=calendarDate;picker.setAttribute('aria-label','Calendar date');picker.onchange=()=>calendarChoose(picker.value);jump.append(btn('Today',()=>calendarChoose(today)),picker);c.append(jump);
  const filterRow=el('label',null,'calendar-filter'),filter=el('select');filter.setAttribute('aria-label','Calendar entries filter');
  for(const option of ['All entries','Holidays','Personal events','Activities','Deadlines'])filter.append(el('option',option));
  filter.value=calendarFilter;filter.onchange=()=>{calendarFilter=filter.value;render()};filterRow.append(el('span','Show'),filter);c.append(filterRow);
- const grid=el('div',null,'calendar-grid');for(const w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])grid.append(el('span',w,'calendar-weekday'));
- const offset=(new Date(year,month,1,12).getDay()+6)%7,days=new Date(year,month+1,0,12).getDate();
- for(let i=0;i<offset;i++)grid.append(el('span',null,'calendar-blank'));
- for(let i=1;i<=days;i++){const key=dateKey(new Date(year,month,i,12)),entries=calendarVisibleEntries(key),b=btn(String(i),()=>calendarChoose(key),'calendar-cell'+(key===today?' calendar-today':'')+(key===calendarDate?' calendar-selected':''));b.setAttribute('aria-label','Select '+key+(entries.length?' · '+entries.map(e=>e.name).join(', '):''));b.setAttribute('aria-pressed',String(key===calendarDate));if(entries.length){const dots=el('span',null,'calendar-dots');for(const k of [...new Set(entries.map(e=>e.kind))])dots.append(el('i',null,'calendar-dot cal-'+k));b.append(dots)}grid.append(b)}
+ const exchange=el('div',null,'calendar-tools');
+ exchange.append(btn('Export calendar (.ics)',calendarDownloadICS,'task-filter'));
+ const importLabel=el('label',null,'calendar-import-button');importLabel.append(el('span','Import calendar (.ics)'));
+ const importFile=el('input');importFile.type='file';importFile.accept='.ics,text/calendar';importFile.setAttribute('aria-label','Import an iCalendar file');importLabel.append(importFile);exchange.append(importLabel);c.append(exchange);
+ importFile.onchange=async()=>{
+  const file=importFile.files?.[0];if(!file)return;
+  try{
+   const imported=calendarParseICS(await file.text());
+   if(!imported.length)throw Error('No valid calendar events were found in this file.');
+   const old=JSON.stringify(db),existing=new Set((db.Calendar||[]).map(e=>e.sourceUid).filter(Boolean));
+   const fresh=imported.filter(e=>{if(!e.sourceUid)e.sourceUid='import-'+reminderHash(JSON.stringify(e));if(existing.has(e.sourceUid))return false;existing.add(e.sourceUid);return true});
+   if(!fresh.length){calendarMessage='No new events imported; these events may already be in your calendar.';render();return}
+   try{list('Calendar').push(...fresh);save();calendarMessage=fresh.length+' calendar event'+(fresh.length===1?'':'s')+' imported. Existing events were kept.'}
+   catch{db=JSON.parse(old);calendarMessage='Import could not be saved. Your existing calendar was kept.'}
+  }catch(err){calendarMessage=err.message||'Unable to import this calendar file.'}
+  importFile.value='';render()
+ };
+ const grid=el('div',null,'calendar-grid'+(calendarView==='Week'?' calendar-week-view':''));
+ for(const w of ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'])grid.append(el('span',w,'calendar-weekday'));
+ const addCalendarCell=(key,label)=>{
+  const entries=calendarVisibleEntries(key),b=btn(label,()=>calendarChoose(key),'calendar-cell'+(key===today?' calendar-today':'')+(key===calendarDate?' calendar-selected':''));
+  b.setAttribute('aria-label','Select '+key+(entries.length?' · '+entries.map(e=>e.name).join(', '):''));b.setAttribute('aria-pressed',String(key===calendarDate));
+  if(entries.length){const dots=el('span',null,'calendar-dots');for(const k of [...new Set(entries.map(e=>e.kind))])dots.append(el('i',null,'calendar-dot cal-'+k));b.append(dots)}
+  grid.append(b)
+ };
+ if(calendarView==='Month'){
+  const offset=(new Date(year,month,1,12).getDay()+6)%7,days=new Date(year,month+1,0,12).getDate();
+  for(let i=0;i<offset;i++)grid.append(el('span',null,'calendar-blank'));
+  for(let i=1;i<=days;i++)addCalendarCell(dateKey(new Date(year,month,i,12)),String(i));
+ }else{
+  const weekStart=new Date(calendarDate+'T12:00:00');weekStart.setDate(weekStart.getDate()-((weekStart.getDay()+6)%7));
+  for(let i=0;i<7;i++){const date=new Date(weekStart);date.setDate(date.getDate()+i);const key=dateKey(date);addCalendarCell(key,date.toLocaleDateString(undefined,{day:'numeric'}))}
+ }
  c.append(grid);const legend=el('div',null,'calendar-legend');
  for(const [k,label] of [...Object.entries(holidayTypes),['event','Event'],['birthday','Birthday'],['task','Task'],['plan','Plan'],['schedule','Schedule'],['debt','Debt due'],['habit','Habit'],['goal','Goal due'],['savings','Savings target']]){if(k==='provisional'&&phHolidayDates[year])continue;const x=el('span',null,'calendar-key');x.append(el('i',null,'calendar-dot cal-'+k),el('span',label));legend.append(x)}c.append(legend);
  const holidays=card('National holidays · '+monthText,true),monthHolidays=phHolidays(year).filter(h=>h.date.startsWith(monthKey));
@@ -883,16 +1016,17 @@ function renderCalendar(){
  else{syncHolidayYear(year);const state=holidayRequests[year];holidays.append(el('p',state==='loading'?'Checking online holiday service…':state==='unavailable'?'Online holiday service unavailable. Any cached dates are provisional.':'Third-party dates (Nager.Date); verify official Philippine proclamations. Some holidays may be missing.','calendar-source'));const refresh=btn('Refresh holiday dates',()=>{syncHolidayYear(year,true);render()});refresh.disabled=state==='loading';holidays.append(refresh)}
  const agenda=card('Selected day · '+plannerDateLabel(calendarDate),true);
  const entries=calendarVisibleEntries(calendarDate);if(!entries.length)agenda.append(el('p','No matching entries for this date.','task-empty'));
- for(const e of entries){const r=el('article',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',e.name,e.done?'task-done':''),el('span',e.holiday?holidayTypes[e.kind]:e.event?(e.event.eventType||'Event')+(e.event.repeatYearly?' · Every year':'')+(e.event.planTime?' · '+e.event.planTime:''):e.kind==='task'?'Task':e.kind==='schedule'?'Schedule · '+scheduleRange(e.item):e.kind==='debt'?'Debt payment due':e.kind==='habit'?'Habit':e.kind==='goal'?'Goal target':e.kind==='savings'?'Savings target':'Plan','calendar-tag cal-'+e.kind));if(e.event?.notes)copy.append(el('p',e.event.notes,'task-note'));r.append(copy);
+ for(const e of entries){const r=el('article',null,'calendar-entry'),copy=el('div',null,'calendar-entry-copy');copy.append(el('strong',e.name,e.done?'task-done':''),el('span',e.holiday?holidayTypes[e.kind]:e.event?(e.event.eventType||'Event')+(calendarRepeatRule(e.event)!=='Once'?' · '+calendarRepeatRule(e.event):'')+(e.event.planTime?' · '+e.event.planTime:''):e.kind==='task'?'Task':e.kind==='schedule'?'Schedule · '+scheduleRange(e.item):e.kind==='debt'?'Debt payment due':e.kind==='habit'?'Habit':e.kind==='goal'?'Goal target':e.kind==='savings'?'Savings target':'Plan','calendar-tag cal-'+e.kind));if(e.event?.notes)copy.append(el('p',e.event.notes,'task-note'));r.append(copy);
  if(e.event){const edit=btn('Edit',()=>{calendarEdit=e.event;calendarDraft=null;calendarMessage='';render()});edit.setAttribute('aria-label','Edit event '+e.name);const del=btn('Delete',()=>{if(!confirm('Delete this event (including recurring dates)?'))return;db.Calendar=db.Calendar.filter(x=>x!==e.event);if(calendarEdit===e.event){calendarEdit=null;calendarDraft=null}save();calendarMessage='Event deleted.';render()});del.setAttribute('aria-label','Delete event '+e.name);r.append(edit,del)}
  else if(e.item){const check=syncCheckbox(e.row,calendarDate,calendarSyncCommit);if(check)r.append(check);r.append(btn('Open '+syncPages[e.row.kind],()=>syncOpen(e.row,calendarDate)))}agenda.append(r)}
  const fcard=card(calendarEdit?'Edit event':'Add personal event',true),f=el('form',null,'calendar-form');
- if(!calendarDraft)calendarDraft={name:calendarEdit?.values?.[0]||'',date:calendarEdit?.values?.[1]||calendarDate,time:calendarEdit?.planTime||'',type:calendarEdit?.eventType||'Event',notes:calendarEdit?.notes||'',repeat:calendarEdit?.repeatYearly===true};
- function field(label,k,type,opts){const w=el('label',null,'task-field');w.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;input.value=calendarDraft[k];input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>calendarDraft[k]=input.value;w.append(input);f.append(w);return input}
- const name=field('Event name','name','text'),date=field('Event date','date','date'),time=field('Time (optional)','time','time'),type=field('Event type','type','select',['Event','Birthday','Appointment','Reminder','Anniversary']),notes=field('Notes (optional)','notes','textarea');name.required=date.required=true;name.maxLength=100;notes.maxLength=600;notes.rows=2;
- const repeatLabel=el('label',null,'calendar-repeat'),repeat=el('input');repeat.type='checkbox';repeat.checked=calendarDraft.repeat;repeat.setAttribute('aria-label','Repeat every year');repeat.onchange=()=>calendarDraft.repeat=repeat.checked;repeatLabel.append(repeat,el('span','Repeat every year'));f.append(repeatLabel);type.onchange=()=>{calendarDraft.type=type.value;repeat.checked=calendarDraft.repeat=['Birthday','Anniversary'].includes(type.value)};
+ if(!calendarDraft)calendarDraft={name:calendarEdit?.values?.[0]||'',date:calendarEdit?.values?.[1]||calendarDate,time:calendarEdit?.planTime||'',type:calendarEdit?.eventType||'Event',notes:calendarEdit?.notes||'',repeat:calendarRepeatRule(calendarEdit||{}),repeatUntil:calendarEdit?.repeatUntil||''};
+ function field(label,k,type,opts){const w=el('label',null,'task-field');w.append(el('span',label));const input=el(opts?'select':type==='textarea'?'textarea':'input');if(opts)for(const v of opts)input.append(el('option',v));else if(type!=='textarea')input.type=type;input.value=calendarDraft[k]??'';input.setAttribute('aria-label',label);input.oninput=input.onchange=()=>calendarDraft[k]=input.value;w.append(input);f.append(w);return input}
+ const name=field('Event name','name','text'),date=field('Event date','date','date'),time=field('Time (optional)','time','time'),type=field('Event type','type','select',['Event','Birthday','Appointment','Reminder','Anniversary']),repeat=field('Repeat','repeat','select',['Once','Daily','Weekly','Monthly','Yearly']),repeatUntil=field('Repeat until (optional)','repeatUntil','date'),notes=field('Notes (optional)','notes','textarea');
+ name.required=date.required=true;name.maxLength=100;notes.maxLength=600;notes.rows=2;
+ type.onchange=()=>{calendarDraft.type=type.value;if(['Birthday','Anniversary'].includes(type.value)&&calendarDraft.repeat==='Once'){calendarDraft.repeat='Yearly';repeat.value='Yearly'}};
  const actions=el('div',null,'task-form-actions'),submit=el('button',calendarEdit?'Save changes':'Add event','primary');submit.type='submit';actions.append(submit);if(calendarEdit){const cancel=btn('Cancel',()=>{calendarEdit=null;calendarDraft=null;calendarMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
- f.onsubmit=e=>{e.preventDefault();const title=name.value.trim().slice(0,100);if(!title||!validCalendarDate(date.value)||time.value&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time.value)){calendarMessage='Enter a valid name, date and time.';render();return}const item={values:[title,date.value],planTime:time.value,eventType:type.value,notes:notes.value.trim().slice(0,600),repeatYearly:repeat.checked,done:false};const old=JSON.stringify(db);try{if(calendarEdit)Object.assign(calendarEdit,item);else list('Calendar').push(item);save();calendarMessage=calendarEdit?'Event updated.':'Event added.';calendarDate=date.value;calendarEdit=null;calendarDraft=null}catch{db=JSON.parse(old);calendarEdit=null;calendarDraft=null;calendarMessage='Unable to save. Please try again.'}render()};
+ f.onsubmit=e=>{e.preventDefault();const title=name.value.trim().slice(0,100),rule=repeat.value;if(!title||!validCalendarDate(date.value)||time.value&&!scheduleTimeValid(time.value)||repeatUntil.value&&(!validCalendarDate(repeatUntil.value)||repeatUntil.value<date.value)){calendarMessage='Enter a valid name, date, time and recurrence end date.';render();return}const item={values:[title,date.value],planTime:time.value,eventType:type.value,notes:notes.value.trim().slice(0,600),repeatRule:rule,repeatUntil:repeatUntil.value,repeatYearly:rule==='Yearly',done:false};const old=JSON.stringify(db);try{if(calendarEdit)Object.assign(calendarEdit,item);else list('Calendar').push(item);save();calendarMessage=calendarEdit?'Event updated.':'Event added.';calendarDate=date.value;calendarEdit=null;calendarDraft=null}catch{db=JSON.parse(old);calendarEdit=null;calendarDraft=null;calendarMessage='Unable to save. Please try again.'}render()};
  fcard.append(f);if(calendarMessage){const msg=el('p',calendarMessage,'task-status');msg.setAttribute('role','status');fcard.append(msg)}
 }
 
@@ -2281,7 +2415,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.0.5.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.0.6').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();

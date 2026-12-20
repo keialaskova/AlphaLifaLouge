@@ -1936,3 +1936,25 @@ body.home .story-walkers.idle-active[data-idle-mode="early morning"] img{
   body.home .signboard-link{min-height:42px!important;padding:6px 9px!important}
   body.home .signboard-header strong{font-size:18px!important}
 }
+
+
+/* V3.0.6 — smart calendar views, recurring events and iCalendar exchange. */
+.calendar-view-controls,.calendar-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0}
+.calendar-view-controls .task-filter[aria-pressed="true"]{background:#8e6241;color:#fff;border-color:#8e6241}
+.calendar-tools>*{flex:1 1 170px;min-width:0}
+.calendar-import-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 13px;border:1px solid #c8a77f;border-radius:12px;background:#fff2d8;color:#704a32;font-weight:700;font-size:13px;cursor:pointer}
+.calendar-import-button input[type=file]{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.calendar-import-button:focus-within{outline:3px solid #d69bb0;outline-offset:2px}
+.calendar-week-view{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.calendar-week-view .calendar-cell{min-height:78px;padding:7px 2px;font-size:14px}
+.calendar-week-view .calendar-weekday{font-size:11px}
+.calendar-form{min-width:0}
+.calendar-form .task-field{min-width:0}
+.calendar-form input[type=date],.calendar-form input[type=time],.calendar-form select{max-width:100%;min-width:0}
+@media(max-width:420px){
+ .calendar-tools{display:grid;grid-template-columns:minmax(0,1fr)}
+ .calendar-tools>*{width:100%}
+ .calendar-week-view{gap:3px}
+ .calendar-week-view .calendar-cell{min-height:66px;font-size:12px}
+ .calendar-week-view .calendar-weekday{font-size:9px}
+}
