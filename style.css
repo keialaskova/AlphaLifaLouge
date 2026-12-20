@@ -1652,3 +1652,60 @@ body[data-page="Finance"] .feature-panels .finance-form .finance-notes-field{gri
 .reset-data-button{width:100%;background:#a9433e!important;color:#fff!important;border:2px solid #87332f!important;font-weight:800;box-shadow:0 3px 0 #79302b}
 .reset-data-button:hover{background:#8f3732!important}
 .reset-data-button:focus-visible{outline:3px solid #c76b62!important;outline-offset:3px}
+
+
+/* V3.0.4 — living homepage: smooth time-of-day atmosphere and character movement. */
+body.home .home-story{transition:filter 1.8s ease}
+body.home .home-time-wash{
+ position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:rgba(255,255,255,0);
+ transition:background 2.2s ease;
+}
+body.home[data-mode="Early Morning"] .home-time-wash{
+ background:linear-gradient(180deg,rgba(78,91,150,.18),rgba(185,157,195,.12) 45%,rgba(255,207,177,.08));
+}
+body.home[data-mode="Morning"] .home-time-wash{
+ background:linear-gradient(180deg,rgba(255,214,145,.12),rgba(255,245,211,.06) 55%,rgba(255,255,255,.02));
+}
+body.home[data-mode="Afternoon"] .home-time-wash{
+ background:linear-gradient(180deg,rgba(255,255,240,.015),rgba(255,244,208,.025));
+}
+body.home[data-mode="Evening"] .home-time-wash{
+ background:linear-gradient(180deg,rgba(35,40,92,.27),rgba(75,48,105,.18) 55%,rgba(45,38,83,.22));
+}
+body.home .story-walkers.walking img{
+ transform-origin:50% 98%;
+ animation:home-walk-bob .54s ease-in-out infinite;
+}
+@keyframes home-walk-bob{
+ 0%,100%{transform:translateY(0) rotate(0)}
+ 25%{transform:translateY(-2px) rotate(-.6deg)}
+ 50%{transform:translateY(0) rotate(0)}
+ 75%{transform:translateY(-1px) rotate(.6deg)}
+}
+body.home .story-walkers.arriving.idle-active[data-idle-mode] img{
+ animation:home-arrival-settle .9s cubic-bezier(.2,.8,.25,1) 1!important;
+ transform-origin:50% 98%;
+}
+@keyframes home-arrival-settle{
+ 0%{transform:translateY(-7px) scale(1.025,.97)}
+ 38%{transform:translateY(1px) scale(.99,1.025)}
+ 68%{transform:translateY(-2px) scale(1.01,.995)}
+ 100%{transform:translateY(0) scale(1)}
+}
+body.early-morning{--accent:#827ba9}
+body.early-morning:before{background:linear-gradient(180deg,#596b9b28,#f2cbb51a),var(--garden) center/cover no-repeat}
+@media(max-width:600px) and (orientation:portrait){
+ body.home[data-mode="Early Morning"] .home-story{background-image:linear-gradient(180deg,rgba(77,91,151,.20),rgba(219,174,189,.10)),url("assets/phone-garden.jpg")!important}
+ body.home[data-mode="Morning"] .home-story{background-image:linear-gradient(180deg,rgba(255,211,139,.12),rgba(255,244,211,.04)),url("assets/phone-garden.jpg")!important}
+ body.home[data-mode="Afternoon"] .home-story{background-image:linear-gradient(180deg,rgba(255,255,239,.02),rgba(255,244,209,.02)),url("assets/phone-garden.jpg")!important}
+ body.home[data-mode="Evening"] .home-story{background-image:linear-gradient(180deg,rgba(29,35,85,.38),rgba(76,47,104,.20)),url("assets/phone-garden.jpg")!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body.home .home-story,body.home .home-time-wash{transition:none!important}
+ body.home .story-walkers.walking img,body.home .story-walkers.arriving.idle-active[data-idle-mode] img{animation:none!important}
+}
+
+body.home .story-walkers.idle-active[data-idle-mode="early morning"] img{
+ animation:idle-evening-breathe 5.8s ease-in-out infinite!important;
+}
