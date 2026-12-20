@@ -2045,6 +2045,129 @@ function journalEntries(p,heading){
   const pin=btn(item.bookmarked?'♥':'♡',()=>{const n=journalList(p).map((x,j)=>j===i?{...x,bookmarked:!x.bookmarked}:x);journalCommit(p,n);render()},'journal-small');pin.setAttribute('aria-label',item.bookmarked?'Remove bookmark':'Bookmark entry');pin.setAttribute('aria-pressed',String(Boolean(item.bookmarked)));actions.append(pin,btn('Edit',()=>journalStartEdit(p,i),'journal-small'),btn('Delete',()=>{if(confirm('Delete this entry?')){journalCommit(p,journalList(p).filter((_,j)=>j!==i));journalExpanded=null;render()}},'journal-small'));row.append(actions);panel.append(row)
  }return panel
 }
+
+// V3.0.8 — Memories scrapbook and annual life recap, derived only from saved records.
+let memoriesRecapYear=String(new Date().getFullYear());
+function memoryRecapData(year){
+ const yearText=String(year);
+ const memories=journalList('Memories').map((item,index)=>({item,index})).filter(x=>validCalendarDate(x.item.date)&&x.item.date.startsWith(yearText));
+ let calendarOccurrenceCount=0;
+ const calendar=(Array.isArray(db.Calendar)?db.Calendar:[]).flatMap((item,index)=>{
+  const start=item.values?.[1];if(!validCalendarDate(start))return [];
+  const matches=[];
+  const rule=calendarRepeatRule(item);
+  if(rule==='Once'){if(start.startsWith(yearText))matches.push({item,index,date:start})}
+  else{
+   const from=new Date(Math.max(Date.parse(start+'T12:00:00'),Date.parse(yearText+'-01-01T12:00:00')));
+   const to=new Date(yearText+'-12-31T12:00:00');
+   for(let d=new Date(from);d<=to&&calendarOccurrenceCount<1500;d.setDate(d.getDate()+1)){
+    const key=dateKey(d);if(calendarEventOccurs(item,key)){matches.push({item,index,date:key});calendarOccurrenceCount++}
+    if(matches.length>500)break;
+   }
+  }
+  return matches;
+ });
+ const tasks=(Array.isArray(db.Tasks)?db.Tasks:[]).flatMap((item,index)=>{
+  if(!item.done||!item.completedAt)return [];
+  const date=dateKey(new Date(item.completedAt));return date.startsWith(yearText)?[{item,index,date}]:[];
+ });
+ const moods=journalList('Mood').map((item,index)=>({item,index,date:item.date})).filter(x=>validCalendarDate(x.date)&&x.date.startsWith(yearText));
+ const routines=Object.entries(db.dayRoutines||{}).filter(([date,phases])=>date.startsWith(yearText)&&Object.values(phases||{}).some(steps=>Object.values(steps||{}).some(Boolean)));
+ const photoMemories=memories.filter(x=>typeof x.item.photo==='string'&&x.item.photo.startsWith('data:image/'));
+ const timeline=[
+  ...memories.map(x=>({date:x.item.date,type:'Memory',title:x.item.values?.[0]||'Untitled memory',detail:x.item.values?.[1]||'',index:x.index,photo:x.item.photo||''})),
+  ...calendar.map(x=>({date:x.date,type:x.item.eventType||'Event',title:x.item.values?.[0]||'Calendar event',detail:x.item.notes||'',index:x.index})),
+  ...tasks.map(x=>({date:x.date,type:'Achievement',title:x.item.values?.[0]||'Completed task',detail:'Task completed',index:x.index})),
+  ...moods.map(x=>({date:x.date,type:'Mood',title:x.item.values?.[0]||'Mood check-in',detail:x.item.values?.[1]||'',index:x.index}))
+ ].sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title));
+ return {memories,calendar,tasks,moods,routines,photoMemories,timeline};
+}
+function renderMemoriesLifeRecap(){
+ const year=Number(memoriesRecapYear),data=memoryRecapData(year),today=dateKey();
+ const root=el('div',null,'memories-life-recap');
+ const recap=el('section',null,'day-paper memories-recap-card');
+ const heading=el('div',null,'memories-recap-heading');
+ heading.append(el('div','A little look back ♡','memories-eyebrow'),el('h2',year+' Life Recap'));
+ const yearSelect=el('select');yearSelect.setAttribute('aria-label','Choose recap year');
+ const years=new Set([String(new Date().getFullYear())]);
+ for(const k of [...data.memories.map(x=>x.item.date),...data.calendar.map(x=>x.date),...data.tasks.map(x=>x.date),...data.moods.map(x=>x.date)])if(validCalendarDate(k))years.add(k.slice(0,4));
+ const available=[...years].sort((a,b)=>b.localeCompare(a));
+ if(!available.includes(memoriesRecapYear))available.push(memoriesRecapYear);
+ for(const y of available.sort((a,b)=>b.localeCompare(a))){const o=el('option',y);o.value=y;yearSelect.append(o)}
+ yearSelect.value=memoriesRecapYear;yearSelect.onchange=()=>{memoriesRecapYear=yearSelect.value;render()};
+ heading.append(yearSelect);recap.append(heading);
+ const stats=el('div',null,'memories-recap-stats');
+ const stat=(icon,label,value)=>{const box=el('div',null,'memories-recap-stat');box.append(el('span',icon),el('small',label),el('strong',String(value)));stats.append(box)};
+ stat('📷','Memories',data.memories.length);
+ stat('🖼️','Photos',data.photoMemories.length);
+ stat('🎉','Tasks completed',data.tasks.length);
+ stat('📅','Events',data.calendar.length);
+ stat('💗','Mood check-ins',data.moods.length);
+ stat('🌱','Active routine days',data.routines.length);
+ recap.append(stats);
+ recap.append(el('p','This recap is built from entries you saved in '+year+'. Missing dates are left out rather than guessed.','hint'));
+ const exportButton=btn('Download '+year+' life recap (CSV)',()=>{
+  const rows=[['AlphaLifaLounge · '+year+' Life Recap'],['Memories',data.memories.length],['Photos',data.photoMemories.length],['Tasks completed',data.tasks.length],['Calendar events',data.calendar.length],['Mood check-ins',data.moods.length],['Active routine days',data.routines.length],[],['Date','Type','Title','Details']];
+  for(const x of data.timeline)rows.push([x.date,x.type,x.title,x.detail]);
+  const csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='AlphaLifaLounge-'+year+'-Life-Recap.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ },'journal-small');
+ recap.append(exportButton);root.append(recap);
+ const monthCard=el('section',null,'day-paper memories-month-card');
+ monthCard.append(el('h2','A year at a glance'),el('p','How your saved moments were spread across the months.','hint'));
+ const monthGrid=el('div',null,'memories-month-grid');
+ for(let month=1;month<=12;month++){
+  const prefix=year+'-'+String(month).padStart(2,'0');
+  const count=data.timeline.filter(x=>x.date.startsWith(prefix)).length;
+  const cell=el('div',null,'memories-month-cell');
+  const meter=el('div',null,'memories-month-meter'),fill=el('span');fill.style.height=(count?Math.max(6,Math.min(100,count/Math.max(1,...Array.from({length:12},(_,i)=>data.timeline.filter(x=>x.date.startsWith(year+'-'+String(i+1).padStart(2,'0'))).length))*100)):3)+'%';meter.append(fill);
+  cell.append(meter,el('small',new Date(Number(year),month-1,1).toLocaleDateString(undefined,{month:'short'})),el('strong',String(count)));
+  monthGrid.append(cell);
+ }
+ monthCard.append(monthGrid);root.append(monthCard);
+ const todayMemory=journalList('Memories').map((item,index)=>({item,index})).filter(x=>validCalendarDate(x.item.date)&&x.item.date.slice(5)===today.slice(5)&&Number(x.item.date.slice(0,4))<Number(today.slice(0,4))).sort((a,b)=>b.item.date.localeCompare(a.item.date))[0];
+ if(todayMemory){
+  const throwback=el('section',null,'day-paper memories-throwback');
+  throwback.append(el('h2','On this day ♡'),el('p','A memory you saved on '+journalDate(todayMemory.item.date)+'.','hint'),el('strong',todayMemory.item.values?.[0]||'A little memory'));
+  if(todayMemory.item.photo){const img=el('img');img.src=todayMemory.item.photo;img.alt='A memory from this day in a previous year';throwback.append(img)}
+  throwback.append(btn('Open memory',()=>journalStartEdit('Memories',todayMemory.index),'journal-small'));root.append(throwback);
+ }
+ const photos=el('section',null,'day-paper memories-photo-card');
+ const photoHead=el('div',null,'journal-list-head');photoHead.append(el('h2','Photo memories'),el('small',data.photoMemories.length+' photos'));photos.append(photoHead);
+ if(!data.photoMemories.length)photos.append(el('p','Your saved memory photos will appear here. Add a photo to a memory to start your scrapbook.','journal-note'));
+ else{
+  const gallery=el('div',null,'memories-photo-grid');
+  for(const x of data.photoMemories.slice(0,60)){
+   const b=btn('',()=>journalStartEdit('Memories',x.index),'memories-photo-tile');
+   const img=el('img');img.src=x.item.photo;img.alt=x.item.values?.[0]||'Saved memory photo';
+   b.append(img,el('span',x.item.values?.[0]||'Memory'));
+   gallery.append(b);
+  }
+  photos.append(gallery);if(data.photoMemories.length>60)photos.append(el('p','Showing the 60 most recent photos in this year.','hint'));
+ }
+ root.append(photos);
+ const timeline=el('section',null,'day-paper memories-timeline-card');
+ timeline.append(el('h2','Your year in moments'),el('p','Memories, events, completed tasks and mood check-ins with recorded dates.','hint'));
+ if(!data.timeline.length)timeline.append(el('p','No dated moments recorded for '+year+' yet. Add a memory or event to begin your timeline.','journal-note'));
+ else{
+  const list=el('div',null,'memories-timeline');
+  for(const item of data.timeline.slice(0,40)){
+   const row=el('article',null,'memories-timeline-item');
+   const marker=el('span',item.type==='Memory'?'♡':item.type==='Achievement'?'★':item.type==='Mood'?'●':'✿','memories-timeline-marker');
+   const copy=el('div',null,'memories-timeline-copy');
+   copy.append(el('small',journalDate(item.date)+' · '+item.type),el('strong',item.title));
+   if(item.detail)copy.append(el('p',item.detail));
+   if(item.photo){const img=el('img');img.src=item.photo;img.alt='';copy.append(img)}
+   if(item.type==='Memory')copy.append(btn('Edit memory',()=>journalStartEdit('Memories',item.index),'journal-small'));
+   row.append(marker,copy);list.append(row);
+  }
+  timeline.append(list);
+  if(data.timeline.length>40)timeline.append(el('p','Showing the 40 most recent moments. Export the CSV for the full dated timeline.','hint'));
+ }
+ root.append(timeline);
+ return root;
+}
+
 function renderJournal(m){
  const p=page,scene=el('section',null,'journal-scene');scene.dataset.phase=m.toLowerCase();
  const top=el('div',null,'journal-top'),gear=btn('⚙',()=>{journalSettingsReturn=p;settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood journal-gear');gear.setAttribute('aria-label','Journal settings');const journalActions=el('div',null,'journal-header-actions');if(p!=='Journal')journalActions.append(btn('Home',()=>go('Home'),'day-wood journal-home'));journalActions.append(gear);top.append(btn(p==='Journal'?'‹ Home':'‹ Back',()=>go(p==='Journal'?'Home':'Journal'),'day-wood journal-back'),el('div','The AlphaLifaLounge','day-wood journal-brand'),journalActions);scene.append(top,el('h1',p==='Journal'?'My Journal':p,'day-wood journal-title'));
@@ -2061,6 +2184,7 @@ function renderJournal(m){
   const archive=el('section',null,'day-paper journal-panel');archive.append(el('h2','Mood Log'));const rows=journalList('Mood').map((e,i)=>({e,i})).sort((a,b)=>String(b.e.date||'').localeCompare(String(a.e.date||''))||b.i-a.i);if(!rows.length)archive.append(el('p','No moods recorded yet.','journal-note'));for(const {e,i} of rows){const row=el('div',null,'journal-log-row'),text=el('div');text.append(el('strong',(e.values?.[0]||'Mood')+' · '+journalDate(e.date)),el('p',e.values?.[1]||''));const actions=el('div',null,'journal-log-actions');if(validCalendarDate(e.date)&&e.date<=todayKey)actions.append(btn('Edit',()=>journalMoodSelect(e.date),'journal-small'));actions.append(btn('Delete',()=>{if(confirm('Delete this mood record from My Journal and Wellness? Other wellness details will be kept.')){if(journalCommit('Mood',journalList('Mood').filter((_,j)=>j!==i))){journalMoodChoice='';journalMoodDraft=null;journalMessage='Mood removed. Other wellness details are unchanged.'}render()}},'journal-small'));row.append(text,actions);archive.append(row)}scene.append(archive);
  }else if(!journalEditor){const panel=el('section',null,'day-paper journal-panel');panel.append(btn(p==='Notes'?'+ New Note':p==='Memories'?'+ Add Memory':'+ New Reflection',()=>journalStartEdit(p),'journal-primary'));scene.append(panel)}
  if(journalEditor?.page===p)scene.append(journalEditorPanel(p));
+ if(p==='Memories')scene.append(renderMemoriesLifeRecap());
  if(p==='Journal'){const nav=el('div',null,'journal-nav');for(const [key,icon] of [['Notes','📝'],['Mood','💗'],['Memories','📷'],['Bible','📖']]){const b=btn('',()=>go(key),'day-wood');b.append(el('span',icon),el('strong',key));nav.append(b)}scene.append(nav)}
  if(p!=='Mood')scene.append(journalEntries(p,p==='Journal'?'Recent Entries':p==='Notes'?'My Notes':p==='Memories'?'My Memories':'Saved Reflections'));
  $('content').replaceChildren(scene)
@@ -2541,7 +2665,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.0.7').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.0.8').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
