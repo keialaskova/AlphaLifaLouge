@@ -1726,7 +1726,7 @@ const characterSeasons=[
  {id:'Spring',name:'Spring garden',emoji:'🌸'},
  {id:'Valentine',name:'Valentine sweetness',emoji:'💗'},
  {id:'Birthday',name:'Birthday celebration',emoji:'🎂'},
- {id:'Christmas',name:'Christmas wonderland',emoji:'🎄'}
+ {id:'Christmas',name:'Christmas Wonderland',emoji:'🎄'}
 ];
 function characterProgress(){
  const today=dateKey();
@@ -2502,7 +2502,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   const walkerImg=el('img'); walkerImg.id='story-walk-cycle'; walkerImg.src='./assets/characters/bubu-dudu-walk-cycle.gif'; walkerImg.alt='Bubu and Dudu travelling together from their cottage';
   const walkerArt=el('div',null,'character-art-wrap');walkerArt.append(walkerImg,characterOverlayMarkup());
   walkers.append(speech,walkerArt); story.append(walkers);
-  const seasonBadge=el('div',null,'home-season-badge');const activeSeason=characterSeasons.find(x=>x.id===resolvedCharacterSeason());seasonBadge.textContent=(activeSeason?.emoji||'🌸')+' '+(activeSeason?.name||'Spring garden');story.append(seasonBadge);
+  const seasonBadge=el('div',null,'home-season-badge');const activeSeason=characterSeasons.find(x=>x.id===resolvedCharacterSeason());seasonBadge.textContent=(activeSeason?.emoji||'🌸')+' '+(activeSeason?.name||'Spring garden');
 
   const sign=el('nav',null,'garden-signpost');
   sign.setAttribute('aria-label','AlphaLifaLouge destinations');
@@ -2512,7 +2512,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   const dateLabel=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
   const timeLabel=new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
   signDate.textContent=dateLabel+' · '+timeLabel;
-  signHeader.append(signDate);
+  signHeader.append(signDate,seasonBadge);
   sign.append(signHeader);
   const signItems=[['My Day','calendar-heart','My Day'],['My Garden','flower-2','My Garden'],['My Journal','book-open','Journal']];
   for(const [label,ico,target] of signItems){

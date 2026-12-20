@@ -2118,3 +2118,64 @@ body[data-character-season="spring"] .character-season-badge{background:#fff5e8e
 }
 
 body.privacy-locked{overflow:hidden!important;overscroll-behavior:none}
+
+
+
+}
+
+
+/* V3.0.9.2 — homepage shows the selected seasonal theme name as a text badge only. */
+body.home .home-season-badge{
+ display:inline-flex!important;
+ position:absolute!important;
+ top:14%!important;
+ right:4%!important;
+ z-index:8!important;
+ max-width:min(52%,260px)!important;
+ padding:7px 12px!important;
+ border:1px solid #d8bd98!important;
+ border-radius:999px!important;
+ background:#fff7e9f2!important;
+ color:#755236!important;
+ box-shadow:0 3px 10px #4b33252b!important;
+ font-size:clamp(11px,2.7vw,14px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+@media(max-width:600px) and (orientation:portrait){
+ body.home .home-season-badge{top:17%!important;right:4%!important;max-width:55%!important}
+}
+
+
+/* V3.0.9.3 — put the existing seasonal wording inside the wooden signboard. */
+body.home .garden-signpost .home-season-badge{
+ display:inline-flex!important;
+ position:static!important;
+ inset:auto!important;
+ align-self:center!important;
+ justify-self:center!important;
+ width:max-content!important;
+ max-width:100%!important;
+ margin:3px auto 0!important;
+ padding:5px 11px!important;
+ border:1px solid #c9a778!important;
+ border-radius:999px!important;
+ background:#fff2d5!important;
+ color:#69482f!important;
+ box-shadow:inset 0 1px 0 #fff9e9,0 1px 3px #603f2722!important;
+ font-size:clamp(10px,2.8vw,13px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+body.home .home-story>.home-season-badge{display:none!important}
+body.home[data-character-season="christmas"] .garden-signpost .home-season-badge{
+ background:#edf5e8!important;
+ border-color:#b8d0b0!important;
+ color:#45664a!important;
+}
