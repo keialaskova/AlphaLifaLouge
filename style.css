@@ -2259,3 +2259,24 @@ body.home[data-character-season="christmas"] .garden-signpost .home-season-badge
 .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:before{left:12%;top:-12%;width:76%;height:24%;background:#f5e7d1;border-radius:7px 7px 2px 2px}
 .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:after,
 .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:after{content:"✦";left:41%;top:40%;width:18%;height:26%;border:0;background:transparent;color:#f5e4b7;font-size:clamp(8px,1.6vw,13px);text-align:center}
+
+
+/* V3.1.1.1 — temporary Character Studio Preview Mode. */
+.character-studio-preview-controls{display:flex;flex-wrap:wrap;gap:8px}
+.character-studio-preview-controls button{flex:1 1 180px;min-height:42px}
+.character-preview-notice{
+ margin:0;padding:10px 12px;border:1px solid #dfbdd0;border-radius:12px;
+ background:#fff0f6;color:#80516a;font-size:12px;line-height:1.45;font-weight:700;
+}
+.character-style-choice.preview-locked-choice{
+ border-style:dashed;border-color:#bf8ba4;background:#fff6fa;opacity:1;filter:none;
+}
+.character-style-choice.preview-locked-choice .character-lock{
+ display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+ background:#f3dce7;color:#8a526c;font-size:11px;
+}
+.character-studio-current{line-height:1.35}
+@media(max-width:480px){
+ .character-studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+ .character-studio-preview-controls button{width:100%}
+}
