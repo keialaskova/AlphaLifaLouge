@@ -1,4 +1,7 @@
 const $=id=>document.getElementById(id);let db;try{db=JSON.parse(localStorage.getItem('alpha-garden'))||{}}catch{db={}};if(!db||typeof db!=='object'||Array.isArray(db))db={};const autoBackupKey='alpha-garden-auto-backup';
+const cloudConfigKey='alpha-garden-cloud-config',cloudMetaKey='alpha-garden-cloud-sync',cloudLocalChangeKey='alpha-garden-cloud-local-change';
+let cloudClient=null,cloudClientConfig='',cloudUser=null,cloudPendingRemote=null,cloudStatusText='Cloud sync is not configured.',cloudStatusNode=null,cloudApplying=false,cloudSyncTimer=null;
+const cloudTable='alpha_lifa_user_data';
 const save=()=>{
  const serialized=JSON.stringify(db);
  localStorage.setItem('alpha-garden',serialized);
@@ -6,9 +9,13 @@ const save=()=>{
  if(serialized.length<=700000){
   try{localStorage.setItem(autoBackupKey,JSON.stringify({format:'AlphaLifaLounge-backup',version:1,savedAt:new Date().toISOString(),data:db}))}catch{}
  }
+ if(!cloudApplying){
+  try{localStorage.setItem(cloudLocalChangeKey,String(Date.now()))}catch{}
+  cloudScheduleSync();
+ }
 };
 try{if(!localStorage.getItem(autoBackupKey)){const initial=JSON.stringify(db);if(initial.length<=700000)localStorage.setItem(autoBackupKey,JSON.stringify({format:'AlphaLifaLounge-backup',version:1,savedAt:new Date().toISOString(),data:db}))}}catch{}
-const validModes=['Auto','Early Morning','Morning','Afternoon','Evening'];const savedMode=()=>validModes.includes(db.mode)?db.mode:'Auto';const nickname=()=>typeof db.nickname==='string'?db.nickname.trim().slice(0,24):'';const timeMode=()=>{const h=new Date().getHours();return mode==='Auto'?(h>=0&&h<5?'Early Morning':h>=5&&h<12?'Morning':h>=12&&h<18?'Afternoon':'Evening'):mode};const greeting=m=>'Good '+m.toLowerCase()+(nickname()?', '+nickname():'')+'! ♡';let homeCleanup=()=>{},page='Home',mode=savedMode();const tabs=['My Day','My Garden','Journal'],groups={'My Day':['Tasks','Habits','Goals','Planner','Calendar','Schedules','Focus','Finance','Savings','Debt Tracker','Wellness'],'Journal':['Notes','Mood','Memories','Bible'],'My Garden':['Garden','Achievements','Reports'],'More':['Settings','About']};const icons=['🏡','🌱','📖','📅','🌸'];
+const validModes=['Auto','Early Morning','Morning','Afternoon','Evening'];const savedMode=()=>validModes.includes(db.mode)?db.mode:'Auto';const nickname=()=>typeof db.nickname==='string'?db.nickname.trim().slice(0,24):'';const timeMode=()=>{const h=new Date().getHours();return mode==='Auto'?(h>=0&&h<5?'Early Morning':h>=5&&h<12?'Morning':h>=12&&h<18?'Afternoon':'Evening'):mode};const greeting=m=>'Good '+m.toLowerCase()+(nickname()?', '+nickname():'')+'! ♡';let homeCleanup=()=>{},page='Home',mode=savedMode();const tabs=['My Day','My Garden','Journal'],groups={'My Day':['Tasks','Habits','Goals','Planner','Calendar','Schedules','Focus','Finance','Savings','Debt Tracker','Wellness'],'Journal':['Notes','Mood','Memories','Bible'],'My Garden':['Garden','Character Studio','Achievements','Reports'],'More':['Settings','About']};const icons=['🏡','🌱','📖','📅','🌸'];
 const characterFiles={
   home_pair_wave:'bubu-dudu-walk-cycle.gif',
   waving_bear:'greeting_wave.gif',
@@ -170,7 +177,7 @@ function validateBackup(raw){
  if(['skipHomeWalk','homeReminders'].some(k=>obj[k]!==undefined&&typeof obj[k]!=='boolean'))throw Error('Invalid profile preferences.');
  if(obj.gardenRewardSeq!==undefined&&(!Number.isSafeInteger(obj.gardenRewardSeq)||obj.gardenRewardSeq<0))throw Error('Invalid garden reward sequence.');
  if(obj.Memories?.some(e=>e.private!==undefined&&typeof e.private!=='boolean'))throw Error('Invalid private memory setting.');
- if(obj.characterStyle!==undefined&&(!record(obj.characterStyle)||Object.entries(obj.characterStyle).some(([k,v])=>!['bubuOutfit','duduOutfit','accessory','season'].includes(k)||typeof v!=='string'||v.length>32)||(obj.characterStyle.bubuOutfit!==undefined&&!characterOutfits.some(x=>x.id===obj.characterStyle.bubuOutfit))||(obj.characterStyle.duduOutfit!==undefined&&!characterOutfits.some(x=>x.id===obj.characterStyle.duduOutfit))||(obj.characterStyle.accessory!==undefined&&!characterAccessories.some(x=>x.id===obj.characterStyle.accessory))||(obj.characterStyle.season!==undefined&&!characterSeasons.some(x=>x.id===obj.characterStyle.season))))throw Error('Invalid character customization settings.');
+ if(obj.characterStyle!==undefined&&(!record(obj.characterStyle)||Object.entries(obj.characterStyle).some(([k,v])=>!['bubuOutfit','duduOutfit','bubuAccessory','duduAccessory','accessory','season'].includes(k)||typeof v!=='string'||v.length>32)||(obj.characterStyle.bubuOutfit!==undefined&&!characterOutfits.some(x=>x.id===obj.characterStyle.bubuOutfit))||(obj.characterStyle.duduOutfit!==undefined&&!characterOutfits.some(x=>x.id===obj.characterStyle.duduOutfit))||(obj.characterStyle.accessory!==undefined&&!characterAccessories.some(x=>x.id===obj.characterStyle.accessory))||(obj.characterStyle.bubuAccessory!==undefined&&!characterAccessories.some(x=>x.id===obj.characterStyle.bubuAccessory))||(obj.characterStyle.duduAccessory!==undefined&&!characterAccessories.some(x=>x.id===obj.characterStyle.duduAccessory))||(obj.characterStyle.season!==undefined&&!characterSeasons.some(x=>x.id===obj.characterStyle.season))))throw Error('Invalid character customization settings.');
 
  if(obj.focusSequence!==undefined&&(!Number.isSafeInteger(obj.focusSequence)||obj.focusSequence<0))throw Error('Invalid focus sequence.');
  if(obj.nickname!==undefined&&typeof obj.nickname!=='string')throw Error('Invalid nickname.');
@@ -1735,15 +1742,18 @@ function characterProgress(){
  const routines=Object.values(db.dayRoutines?.[today]||{}).reduce((n,phase)=>n+Object.values(phase||{}).filter(Boolean).length,0);
  const blooms=typeof gardenLifetime==='function'?gardenLifetime(gardenState()):0;
  const bible=Object.values(bibleState()?.read||{}).filter(Boolean).length;
- return {todayTasks:tasks,allTasks,routines,blooms,bible};
+ return {todayTasks:tasks,allTasks,tasks:allTasks,routines,blooms,bible};
 }
 function characterStyleState(){
  const raw=db.characterStyle&&typeof db.characterStyle==='object'&&!Array.isArray(db.characterStyle)?db.characterStyle:{};
  const outfitIds=new Set(characterOutfits.map(x=>x.id)),accessoryIds=new Set(characterAccessories.map(x=>x.id)),seasonIds=new Set(characterSeasons.map(x=>x.id));
+ const legacyAccessory=accessoryIds.has(raw.accessory)?raw.accessory:'none';
  return {
   bubuOutfit:outfitIds.has(raw.bubuOutfit)?raw.bubuOutfit:'classic',
   duduOutfit:outfitIds.has(raw.duduOutfit)?raw.duduOutfit:'classic',
-  accessory:accessoryIds.has(raw.accessory)?raw.accessory:'none',
+  bubuAccessory:accessoryIds.has(raw.bubuAccessory)?raw.bubuAccessory:legacyAccessory,
+  duduAccessory:accessoryIds.has(raw.duduAccessory)?raw.duduAccessory:legacyAccessory,
+  accessory:legacyAccessory,
   season:seasonIds.has(raw.season)?raw.season:'Auto'
  };
 }
@@ -1771,25 +1781,26 @@ function characterDailyReaction(){
 function characterOverlayMarkup(){
  const style=characterStyleState();
  const layer=el('div',null,'character-custom-overlay');
- layer.dataset.bubuOutfit=style.bubuOutfit;layer.dataset.duduOutfit=style.duduOutfit;layer.dataset.accessory=style.accessory;
+ layer.dataset.bubuOutfit=style.bubuOutfit;layer.dataset.duduOutfit=style.duduOutfit;
+ layer.dataset.bubuAccessory=style.bubuAccessory;layer.dataset.duduAccessory=style.duduAccessory;
  const b=el('span',null,'character-garment outfit-bubu'),d=el('span',null,'character-garment outfit-dudu');
- layer.append(b,d);
- if(style.accessory!=='none'){
-  const icon=characterAccessories.find(x=>x.id===style.accessory)?.emoji||'';
-  const a=el('span',icon,'character-accessory accessory-bubu'),z=el('span',icon,'character-accessory accessory-dudu');
-  layer.append(a,z);
- }
+ const bubuIcon=characterAccessories.find(x=>x.id===style.bubuAccessory)?.emoji||'';
+ const duduIcon=characterAccessories.find(x=>x.id===style.duduAccessory)?.emoji||'';
+ const a=el('span',bubuIcon,'character-accessory accessory-bubu'),z=el('span',duduIcon,'character-accessory accessory-dudu');
+ layer.append(b,d,a,z);
  return layer;
 }
 function characterStyleCommit(key,value){
  const style=characterStyleState(),allowed={
   bubuOutfit:characterOutfits.map(x=>x.id),
   duduOutfit:characterOutfits.map(x=>x.id),
+  bubuAccessory:characterAccessories.map(x=>x.id),
+  duduAccessory:characterAccessories.map(x=>x.id),
   accessory:characterAccessories.map(x=>x.id),
   season:characterSeasons.map(x=>x.id)
  };
  if(!allowed[key]?.includes(value))return;
- const progress=characterProgress(),item=key==='accessory'?characterAccessories.find(x=>x.id===value):key==='season'?null:characterOutfits.find(x=>x.id===value);
+ const progress=characterProgress(),item=key.toLowerCase().includes('accessory')?characterAccessories.find(x=>x.id===value):key==='season'?null:characterOutfits.find(x=>x.id===value);
  if(item&&!item.unlock(progress)){gardenMessage='Keep growing! This customization is not unlocked yet.';render();return}
  const previous=JSON.stringify(db);
  try{style[key]=value;db.characterStyle=style;save();gardenMessage='Bubu and Dudu’s look has been updated! ♡'}catch{db=JSON.parse(previous);gardenMessage='Could not save the new look. Your previous style was kept.'}
@@ -1814,7 +1825,7 @@ function renderGarden(m){
  function play(kind,msg){gardenAnimation=kind;gardenMessage=msg;window.clearTimeout(gardenAnimTimer);render();gardenAnimTimer=setTimeout(()=>{gardenAnimation='idle';if(page==='My Garden'||page==='Garden')render()},2400)}
  function notice(msg){gardenMessage=msg;render()}
  function commit(action,kind,msg){const before=JSON.stringify(db);try{action();save()}catch{db=JSON.parse(before);notice('Could not save your garden changes. Previous garden data was kept.');return}if(kind)play(kind,msg);else notice(msg)}
- action.append(btn('👕 Dress Up',()=>{gardenPanel=gardenPanel==='wardrobe'?'':'wardrobe';gardenMessage='';render()},'day-wood'),btn('💧 Water',()=>{const p=g.plots[gardenSelected];if(!p)return notice('Choose a planted plot first.');if(p.stage===3)return notice('This flower is already blooming!');if(p.lastWater===dateKey())return notice('Already watered today. Come back tomorrow.');commit(()=>{p.lastWater=dateKey();p.stage++;db.gardenWatered=(Number(db.gardenWatered)||0)+1},p.stage===2?'celebrate':'water',p.stage===2?'Your flower has bloomed! ♡':'A little water, a little growth!')},'day-wood'),btn('🌱 Plant',()=>{if(g.plots[gardenSelected])return notice('Choose an empty plot to plant a seed.');gardenPanel=gardenPanel==='plant'?'':'plant';gardenMessage='';render()},'day-wood'),btn('🪴 Decorate',()=>{gardenPanel=gardenPanel==='decorate'?'':'decorate';gardenMessage='';render()},'day-wood'));scene.append(action);
+ action.append(btn('👕 Dress Up',()=>go('Character Studio'),'day-wood'),btn('💧 Water',()=>{const p=g.plots[gardenSelected];if(!p)return notice('Choose a planted plot first.');if(p.stage===3)return notice('This flower is already blooming!');if(p.lastWater===dateKey())return notice('Already watered today. Come back tomorrow.');commit(()=>{p.lastWater=dateKey();p.stage++;db.gardenWatered=(Number(db.gardenWatered)||0)+1},p.stage===2?'celebrate':'water',p.stage===2?'Your flower has bloomed! ♡':'A little water, a little growth!')},'day-wood'),btn('🌱 Plant',()=>{if(g.plots[gardenSelected])return notice('Choose an empty plot to plant a seed.');gardenPanel=gardenPanel==='plant'?'':'plant';gardenMessage='';render()},'day-wood'),btn('🪴 Decorate',()=>{gardenPanel=gardenPanel==='decorate'?'':'decorate';gardenMessage='';render()},'day-wood'));scene.append(action);
  const selected=g.plots[gardenSelected],details=el('section',null,'garden-bed-details day-paper');
  details.append(el('strong','Plot '+(gardenSelected+1)+' · '+(selected?gardenFlowers[selected.type]:'Empty bed')));
  if(selected){details.append(el('span',selected.stage===3?'Ready to harvest or keep blooming.':selected.lastWater===dateKey()?'Watered today · next watering tomorrow.':(3-selected.stage)+' watering day'+(selected.stage===1?'s':'')+' until bloom.'));if(selected.plantedAt)details.append(el('small','Planted '+plannerDateLabel(selected.plantedAt)));
@@ -2472,6 +2483,243 @@ document.addEventListener('touchstart',privacyActivity,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)privacyCheckIdle()});
 setInterval(privacyCheckIdle,15000);
 
+
+// V3.1.0 — Supabase cloud sync. Local-first: no data is uploaded until the user signs in
+// and explicitly chooses initial upload/download. Subsequent local saves sync after a short debounce.
+function cloudReadConfig(){
+ try{
+  const x=JSON.parse(localStorage.getItem(cloudConfigKey)||'null');
+  if(!x||typeof x.url!=='string'||typeof x.key!=='string')return null;
+  return {url:x.url.trim().replace(/\/+$/,''),key:x.key.trim()};
+ }catch{return null}
+}
+function cloudReadMeta(){
+ try{const x=JSON.parse(localStorage.getItem(cloudMetaKey)||'null');return x&&typeof x==='object'?x:null}catch{return null}
+}
+function cloudWriteMeta(userId,revision,updatedAt){
+ const meta={userId,revision:Number(revision)||0,syncedAt:Date.now(),remoteUpdatedAt:updatedAt||new Date().toISOString()};
+ localStorage.setItem(cloudMetaKey,JSON.stringify(meta));
+ localStorage.removeItem(cloudLocalChangeKey);
+}
+function cloudSetStatus(message){
+ cloudStatusText=message;
+ if(cloudStatusNode?.isConnected)cloudStatusNode.textContent=message;
+}
+async function cloudEnsureClient(){
+ const config=cloudReadConfig();
+ if(!config)throw Error('Enter your Supabase Project URL and publishable/anon key first.');
+ try{const u=new URL(config.url);if(u.protocol!=='https:'||!u.hostname.endsWith('.supabase.co'))throw Error()}catch{throw Error('Enter a valid HTTPS Supabase project URL, such as https://your-project.supabase.co.')}
+ if(!config.key||config.key.length<20)throw Error('Enter your Supabase publishable/anon key.');
+ if(!window.supabase?.createClient)throw Error('Supabase library did not load. Check your internet connection and refresh the page.');
+ if(!cloudClient||cloudClientConfig!==config.url+'|'+config.key){
+  cloudClient=window.supabase.createClient(config.url,config.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  cloudClientConfig=config.url+'|'+config.key;
+  cloudClient.auth.onAuthStateChange((_event,session)=>{cloudUser=session?.user||null;if(!cloudUser){clearTimeout(cloudSyncTimer);cloudPendingRemote=null;cloudSetStatus('Signed out. Your local data is still available.')}});
+ }
+ const {data,error}=await cloudClient.auth.getSession();
+ if(error)throw error;
+ cloudUser=data.session?.user||null;
+ return {client:cloudClient,user:cloudUser};
+}
+async function cloudGetRemote(client,user){
+ const {data,error}=await client.from(cloudTable).select('user_id,data,revision,updated_at').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;
+ return data||null;
+}
+function cloudPayload(){
+ const payload=JSON.parse(JSON.stringify(db));
+ const serialized=JSON.stringify(payload);
+ const bytes=new Blob([serialized]).size;
+ if(bytes>8*1024*1024)throw Error('Your app data is larger than the 8 MB sync limit. Export a backup and reduce large photo files before syncing.');
+ return payload;
+}
+async function cloudApplyRemote(row,user){
+ if(!row?.data)throw Error('The cloud backup is empty or unavailable.');
+ const restored=validateBackup(row.data);
+ const previous=db,previousMode=mode;
+ try{
+  cloudApplying=true;
+  db=restored;mode=savedMode();
+  save();
+  cloudWriteMeta(user.id,row.revision,row.updated_at);
+  cloudPendingRemote=null;
+ }catch(error){db=previous;mode=previousMode;throw Error('Could not save the cloud copy on this device. Your existing local data was kept. '+(error.message||''))}
+ finally{cloudApplying=false}
+ render();
+}
+async function cloudInsertLocal(client,user){
+ const payload=cloudPayload(),now=new Date().toISOString();
+ const {data,error}=await client.from(cloudTable).insert({user_id:user.id,data:payload,revision:1,updated_at:now}).select('revision,updated_at').maybeSingle();
+ if(error)throw error;
+ if(!data)throw Error('Cloud upload did not return a saved revision.');
+ cloudWriteMeta(user.id,data.revision,data.updated_at);
+ cloudSetStatus('First backup uploaded. This device is now linked to your cloud account.');
+}
+async function cloudUpdateLocal(client,user,expectedRevision){
+ const payload=cloudPayload(),next=Number(expectedRevision)+1,now=new Date().toISOString();
+ const {data,error}=await client.from(cloudTable).update({data:payload,revision:next,updated_at:now}).eq('user_id',user.id).eq('revision',Number(expectedRevision)).select('revision,updated_at').maybeSingle();
+ if(error)throw error;
+ if(!data)throw Error('A newer cloud version exists. Sync again and review the conflict before uploading.');
+ cloudWriteMeta(user.id,data.revision,data.updated_at);
+ cloudSetStatus('Cloud backup updated · '+new Date(data.updated_at).toLocaleString());
+}
+async function cloudSyncNow(automatic=false){
+ try{
+  const {client,user}=await cloudEnsureClient();
+  if(!user)throw Error('Sign in to your cloud account first.');
+  const remote=await cloudGetRemote(client,user),meta=cloudReadMeta();
+  const localChanged=Number(localStorage.getItem(cloudLocalChangeKey)||0);
+  if(!remote){
+   if(meta?.userId===user.id&&Number(meta.revision)>0){
+    cloudPendingRemote=null;cloudSetStatus('The cloud copy is missing. Use Upload this device to create a new cloud backup.');
+    return;
+   }
+   await cloudInsertLocal(client,user);return;
+  }
+  if(!meta||meta.userId!==user.id){
+   cloudPendingRemote=remote;
+   cloudSetStatus('A cloud backup already exists. Choose Download cloud copy or Upload this device; nothing has been overwritten.');
+   return;
+  }
+  const remoteChanged=Number(remote.revision)!==Number(meta.revision);
+  const localIsChanged=localChanged>Number(meta.syncedAt||0);
+  if(remoteChanged&&localIsChanged){
+   cloudPendingRemote=remote;
+   cloudSetStatus('Sync conflict: this device and the cloud both changed. Choose which copy to keep.');
+   return;
+  }
+  if(remoteChanged){
+   await cloudApplyRemote(remote,user);
+   cloudSetStatus('Downloaded the latest cloud changes.');
+   return;
+  }
+  if(localIsChanged){
+   await cloudUpdateLocal(client,user,remote.revision);return;
+  }
+  cloudWriteMeta(user.id,remote.revision,remote.updated_at);
+  cloudSetStatus('Everything is up to date · '+new Date(remote.updated_at).toLocaleString());
+ }catch(error){cloudSetStatus(error.message||'Cloud sync failed. Your local data remains available.')}
+}
+async function cloudUseRemote(){
+ try{
+  const {client,user}=await cloudEnsureClient();if(!user)throw Error('Sign in first.');
+  const remote=cloudPendingRemote||await cloudGetRemote(client,user);
+  if(!remote)throw Error('No cloud backup was found.');
+  if(!confirm('Replace this device’s local AlphaLifaLounge data with the cloud copy? A local automatic snapshot will be saved first.'))return;
+  await cloudApplyRemote(remote,user);cloudSetStatus('Cloud copy restored to this device.');
+ }catch(error){cloudSetStatus(error.message||'Could not download the cloud copy.')}
+}
+async function cloudUploadThisDevice(){
+ try{
+  const {client,user}=await cloudEnsureClient();if(!user)throw Error('Sign in first.');
+  const remote=await cloudGetRemote(client,user);
+  if(remote&&!confirm('Replace the existing cloud backup with the data on THIS device? Other devices will receive this version after their next sync.'))return;
+  if(remote)await cloudUpdateLocal(client,user,remote.revision);else await cloudInsertLocal(client,user);
+ }catch(error){cloudSetStatus(error.message||'Could not upload this device.')}
+}
+function cloudScheduleSync(){
+ if(cloudApplying||!cloudUser)return;
+ const meta=cloudReadMeta();if(!meta||meta.userId!==cloudUser.id)return;
+ clearTimeout(cloudSyncTimer);
+ cloudSyncTimer=setTimeout(()=>cloudSyncNow(true),2200);
+}
+async function cloudSignIn(email,password){
+ const {client}=await cloudEnsureClient();
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ if(error)throw error;
+ cloudUser=data.user||data.session?.user||null;
+ cloudSetStatus('Signed in as '+(cloudUser?.email||email)+'. Checking cloud backup…');
+ await cloudSyncNow();
+}
+async function cloudSignUp(email,password){
+ const {client}=await cloudEnsureClient();
+ const {data,error}=await client.auth.signUp({email,password});
+ if(error)throw error;
+ cloudUser=data.session?.user||null;
+ cloudSetStatus(data.session?'Account created. Checking cloud backup…':'Account created. Check your email to confirm the address, then sign in.');
+ if(data.session)await cloudSyncNow();
+}
+async function cloudSignOut(){
+ clearTimeout(cloudSyncTimer);
+ if(!cloudClient){cloudSetStatus('No active cloud session.');return}
+ const {error}=await cloudClient.auth.signOut();if(error)throw error;
+ cloudUser=null;cloudPendingRemote=null;cloudSetStatus('Signed out. Your local data is still available.');
+}
+
+
+// V3.1.1 — dedicated Character Studio page.
+let characterStudioActive='Bubu';
+function renderCharacterStudio(){
+ const style=characterStyleState(),progress=characterProgress(),studio=card('Character Studio',true);
+ studio.classList.add('character-studio-card');
+ studio.append(el('p','A little wardrobe for your two garden companions. Choose each character, preview their look, and save it to your garden and homepage.','hint'));
+ const characterTabs=el('div',null,'character-studio-tabs');
+ for(const name of ['Bubu','Dudu']){
+  const b=btn(name,()=>{characterStudioActive=name;render()},'character-studio-tab'+(characterStudioActive===name?' active':''));
+  b.setAttribute('aria-pressed',String(characterStudioActive===name));characterTabs.append(b);
+ }
+ studio.append(characterTabs);
+ const previewPanel=el('section',null,'character-studio-preview-panel');
+ previewPanel.append(el('div','Your companions','character-studio-eyebrow'));
+ const art=el('div',null,'character-studio-preview character-art-wrap');
+ const image=el('img');image.src='./assets/characters/reference-sweet-moment.gif';image.alt='Bubu and Dudu together in the Character Studio preview';
+ image.onerror=()=>{image.onerror=null;image.src='./assets/characters/reference-affectionate-pose.gif'};
+ art.append(image,characterOverlayMarkup());
+ previewPanel.append(art);
+ const activeOutfit=characterOutfits.find(x=>x.id===style[characterStudioActive.toLowerCase()+'Outfit']);
+ const activeAccessory=characterAccessories.find(x=>x.id===style[characterStudioActive.toLowerCase()+'Accessory']);
+ previewPanel.append(el('strong',characterStudioActive+' is wearing '+(activeOutfit?.name||'Classic'),'character-studio-current'));
+ previewPanel.append(el('small',(activeAccessory?.id==='none'?'No accessory':activeAccessory?.name||'No accessory')+' · Changes appear in the homepage and My Garden.','character-studio-current-note'));
+ studio.append(previewPanel);
+ const progressNote=el('p',progress.blooms+' garden blooms · '+progress.allTasks+' completed tasks · '+progress.bible+' Bible chapters read','character-unlock-progress');
+ studio.append(progressNote);
+ const outfitKey=characterStudioActive.toLowerCase()+'Outfit';
+ const accessoryKey=characterStudioActive.toLowerCase()+'Accessory';
+ const addChoices=(title,key,items)=>{
+  const section=el('section',null,'character-studio-section');
+  section.append(el('h3',title));
+  const choices=el('div',null,'character-style-choices');
+  for(const item of items){
+   const unlocked=item.unlock(progress),selected=style[key]===item.id;
+   const b=btn('',()=>characterStyleCommit(key,item.id),'character-style-choice'+(selected?' selected':''));
+   b.disabled=!unlocked;b.setAttribute('aria-pressed',String(selected));
+   b.append(el('span',item.emoji,'character-style-emoji'),el('strong',item.name),el('small',unlocked?(selected?'Currently selected':'Unlocked'):item.cost));
+   if(!unlocked)b.append(el('span','🔒','character-lock'));
+   choices.append(b);
+  }
+  section.append(choices);studio.append(section);
+ };
+ addChoices('Outfits for '+characterStudioActive,outfitKey,characterOutfits);
+ addChoices('Accessories for '+characterStudioActive,accessoryKey,characterAccessories);
+ const actions=el('div',null,'character-studio-actions');
+ actions.append(btn('Reset '+characterStudioActive+' look',()=>{
+  const previous=JSON.stringify(db);
+  try{
+   const next=characterStyleState();next[outfitKey]='classic';next[accessoryKey]='none';
+   db.characterStyle={...next};save();gardenMessage=characterStudioActive+' is back to the classic look.';
+   applyCharacterCustomization();render();
+  }catch{db=JSON.parse(previous);gardenMessage='Could not reset the look. Your previous style was kept.';render()}
+ },'secondary'));
+ actions.append(btn('Reset both characters',()=>{
+  if(!confirm('Return both Bubu and Dudu to their classic outfits with no accessories? Your seasonal garden theme will stay the same.'))return;
+  const previous=JSON.stringify(db);
+  try{
+   const next=characterStyleState();next.bubuOutfit='classic';next.duduOutfit='classic';next.bubuAccessory='none';next.duduAccessory='none';
+   db.characterStyle={...next};save();applyCharacterCustomization();gardenMessage='Both characters are back to their classic looks.';render();
+  }catch{db=JSON.parse(previous);gardenMessage='Could not reset both looks. Your previous styles were kept.';render()}
+ },'secondary'));
+ studio.append(actions);
+ const seasonCard=el('section',null,'character-studio-season');
+ seasonCard.append(el('h3','Seasonal garden theme'),el('p','This setting is shared by the homepage and My Garden.','hint'));
+ const seasonChoices=el('div',null,'character-season-choices');
+ for(const item of characterSeasons){
+  const b=btn(item.emoji+' '+item.name,()=>characterStyleCommit('season',item.id),'character-season-choice'+(style.season===item.id?' selected':''));
+  b.setAttribute('aria-pressed',String(style.season===item.id));seasonChoices.append(b);
+ }
+ seasonCard.append(seasonChoices);studio.append(seasonCard);
+ studio.append(el('p','Outfits and accessories are saved automatically. Unlocks are based on your recorded garden blooms, completed tasks and Bible reading progress.','hint'));
+}
+
 function render(){if(privacyHasPin()&&!privacyUnlocked){renderPrivacyLockScreen();return}if(page!=='Memories'){journalPrivateOnly=false;privateFolderUnlocked=false}focusFinish();focusEnsureInterval();homeCleanup();homeCleanup=()=>{};applyPersonalization();applyCharacterCustomization();let m=timeMode(),isEverydayTool=groups['My Day'].includes(page);if(journalPages.includes(page)){window.clearInterval(window.homeClockTimer);document.body.classList.toggle('home',false);document.body.classList.toggle('evening',m==='Evening');document.body.classList.toggle('afternoon',m==='Afternoon');document.body.classList.toggle('early-morning',m==='Early Morning');document.body.dataset.page=page;document.body.dataset.tool='no';document.body.dataset.mode=m;document.body.dataset.journal='yes';$('hero').append($('mascot'));renderJournal(m);return}document.body.dataset.journal='no';window.clearInterval(window.homeClockTimer);document.body.classList.toggle('evening',m==='Evening');document.body.classList.toggle('early-morning',m==='Early Morning');let bg={ 'My Life':'path',Journal:'journal',Habits:'habits',Finance:'finance',Wellness:'wellness',Tasks:'path',Calendar:'path',Schedules:'path',Notes:'journal',Memories:'journal',Mood:'wellness',Focus:'wellness',Savings:'finance','Debt Tracker':'finance',Bible:'journal',Goals:'habits','My Garden':'habits'}[page]||(m==='Early Morning'?'morning':m.toLowerCase());document.body.style.setProperty('--garden',`url(assets/${bg}.webp)`);document.body.classList.toggle('home',page==='Home');document.body.classList.toggle('afternoon',m==='Afternoon');$('heading').textContent=page==='Home'?greeting(m):page;$('subtitle').textContent=page==='Home'?({'Early Morning':'A quiet little beginning. Take your time.',Morning:'A fresh day is waiting. Make it lovely.',Afternoon:'Take a little moment to grow.',Evening:'Rest well. Tomorrow is a new beginning.'}[m]):'Small steps make lovely things happen.';let completedForPage=['Tasks','Habits','Goals'].includes(page)?list(page).filter(x=>x.done).length:0;
 let character=page==='Home'?'home_pair_wave':
   (page==='My Garden'||page==='Garden')?'gardening_together':
@@ -2485,7 +2733,7 @@ let character=page==='Home'?'home_pair_wave':
   page==='My Day'?'standing_smile':'reading_garden';
 const mascot=$('mascot');$('hero').append(mascot);setCharacter(mascot,character);$('content').replaceChildren();
 const characterStage=el('section',null,'character-stage');
-const stageCopy={Home:m==='Early Morning'?'Bubu and Dudu are waking up slowly with you.':m==='Morning'?'Bubu and Dudu are ready to start the day.':m==='Afternoon'?'A little adventure together!':'Time to slow down and rest together.', 'My Garden':'Bubu and Dudu are tending the garden together.','My Day':'Little steps deserve a little celebration.','Journal':'A quiet moment to read and reflect.','Bible':'A peaceful moment for reading and reflection.',Achievements:'You did it! Bubu and Dudu are celebrating.',Reports:'Look how much your little garden has grown.'};
+const stageCopy={Home:m==='Early Morning'?'Bubu and Dudu are waking up slowly with you.':m==='Morning'?'Bubu and Dudu are ready to start the day.':m==='Afternoon'?'A little adventure together!':'Time to slow down and rest together.', 'My Garden':'Bubu and Dudu are tending the garden together.','Character Studio':'Choose a little look for Bubu and Dudu.','My Day':'Little steps deserve a little celebration.','Journal':'A quiet moment to read and reflect.','Bible':'A peaceful moment for reading and reflection.',Achievements:'You did it! Bubu and Dudu are celebrating.',Reports:'Look how much your little garden has grown.'};
 $('mascot').alt='Bubu and Dudu: '+(stageCopy[page]||'spending time together');
 if(!isEverydayTool&&page!=='Home'&&page!=='My Day'&&page!=='Everyday Tools'&&page!=='My Garden'&&page!=='Garden'&&page!=='Reminders')characterStage.append(mascot);if(page!=='Home')characterStage.append(el('p',stageCopy[page]||'Bubu and Dudu are here with you.'));
 if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)){let back=btn('‹ Back',()=>go(dayToolReturn===page?'Everyday Tools':page==='Settings'?(journalSettingsReturn|| (settingsFromGarden?'My Garden':settingsFromDay?'My Day':'Home')):page==='Reminders'?reminderBack:page==='About'?'Home':Object.keys(groups).find(k=>groups[k].includes(page))||'Home'),'back');const nav=el('div',null,'internal-header');back.className='day-wood back';nav.append(back,el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));$('content').append(nav,el('h1',page,'day-wood day-title internal-page-title'))}if(!isEverydayTool&&page!=='Home'&&page!=='My Day'&&page!=='Everyday Tools'&&page!=='My Garden'&&page!=='Garden'&&page!=='Reminders')$('content').append(characterStage);$('hero').querySelector('.landmarks')?.remove();document.body.dataset.page=page;document.body.dataset.tool=isEverydayTool?'yes':'no';document.body.dataset.mode=m;document.body.style.setProperty('--scene-tint',page==='Home'?'transparent':m==='Evening'?'#80508030':m==='Afternoon'?'#ffd88b18':'transparent');if(page==='Home'){
@@ -2665,7 +2913,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   homeCleanup=()=>{phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
   const clockTick=()=>{updateBell();signDate.textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});};
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(clockTick,30000);
-}else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){renderEverydayTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
+}else if(page==='Character Studio'){renderCharacterStudio()}else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){renderEverydayTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
   const nameLabel=el('label','Nickname');nameLabel.htmlFor='nickname';
   const name=el('input');name.id='nickname';name.type='text';name.maxLength=24;name.placeholder='e.g. Sky';name.value=nickname();name.autocomplete='nickname';
@@ -2733,8 +2981,60 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   }
   security.append(el('p','Private Memories uses this PIN for a second check when opening the private folder. Device biometrics are not included in this browser-only release. For stronger protection, use your phone or computer screen lock.','hint'));
   const notifications=card('Reminders & notifications',true);notifications.append(btn('Open Reminder Center',()=>{reminderBack='Settings';reminderView='Today';reminderPrefsOpen=true;reminderMessage='';go('Reminders')},'primary'));
+
+  const cloudCard=card('Cloud Sync & Cross-Device Backup',true);
+  cloudCard.append(el('p','Keep a private copy of your AlphaLifaLounge data in your own Supabase project and sync it across devices. Your local copy continues working even when you are offline.','hint'));
+  const cloudConfig=cloudReadConfig();
+  const cloudConfigForm=el('form',null,'cloud-config-form');
+  const cloudUrl=el('input');cloudUrl.type='url';cloudUrl.placeholder='https://your-project.supabase.co';cloudUrl.autocomplete='url';cloudUrl.value=cloudConfig?.url||'';
+  const cloudKey=el('input');cloudKey.type='password';cloudKey.placeholder='Supabase publishable / anon key';cloudKey.autocomplete='off';cloudKey.value=cloudConfig?.key||'';
+  const cloudField=(label,input)=>{const wrap=el('label',null,'task-field');wrap.append(el('span',label),input);return wrap};
+  cloudConfigForm.append(cloudField('Supabase Project URL',cloudUrl),cloudField('Supabase publishable / anon key',cloudKey));
+  const saveCloudConfig=el('button','Save cloud connection','primary');saveCloudConfig.type='submit';cloudConfigForm.append(saveCloudConfig);
+  cloudConfigForm.onsubmit=async event=>{
+   event.preventDefault();
+   const url=cloudUrl.value.trim().replace(/\/+$/,''),key=cloudKey.value.trim();
+   try{const parsed=new URL(url);if(parsed.protocol!=='https:'||!parsed.hostname.endsWith('.supabase.co'))throw Error()}
+   catch{cloudSetStatus('Enter a valid HTTPS Supabase project URL.');return}
+   if(key.length<20){cloudSetStatus('Enter your Supabase publishable/anon key.');return}
+   try{
+    localStorage.setItem(cloudConfigKey,JSON.stringify({url,key}));
+    cloudClient=null;cloudClientConfig='';cloudUser=null;cloudPendingRemote=null;
+    const {user}=await cloudEnsureClient();
+    cloudSetStatus(user?'Cloud connection saved. Signed in as '+user.email+'.':'Cloud connection saved. Sign in or create your account below.');
+   }catch(error){cloudSetStatus(error.message||'Could not save cloud connection.')}
+  };
+  cloudCard.append(cloudConfigForm);
+  const authForm=el('form',null,'cloud-auth-form'),email=el('input'),password=el('input');
+  email.type='email';email.placeholder='you@example.com';email.autocomplete='email';email.required=true;
+  password.type='password';password.placeholder='At least 8 characters';password.autocomplete='current-password';password.minLength=8;password.required=true;
+  authForm.append(cloudField('Email address',email),cloudField('Password',password));
+  const authActions=el('div',null,'cloud-action-row');
+  const signIn=el('button','Sign in','primary');signIn.type='submit';
+  const signUp=btn('Create account',async()=>{
+   if(!cloudConfig){cloudSetStatus('Save your Supabase connection settings first.');return}
+   if(!email.value.trim()||password.value.length<8){cloudSetStatus('Enter a valid email and a password with at least 8 characters.');return}
+   try{await cloudSignUp(email.value.trim(),password.value)}catch(error){cloudSetStatus(error.message||'Could not create account.')}
+  },'secondary');signUp.type='button';
+  authActions.append(signIn,signUp);authForm.append(authActions);
+  authForm.onsubmit=async event=>{
+   event.preventDefault();
+   try{await cloudSignIn(email.value.trim(),password.value)}catch(error){cloudSetStatus(error.message||'Sign-in failed.')}
+  };
+  cloudCard.append(authForm);
+  const cloudStatus=el('p',cloudUser?'Signed in as '+cloudUser.email+'.':cloudConfig?'Cloud connection settings saved. Sign in to begin syncing.':cloudStatusText,'cloud-sync-status');cloudStatus.setAttribute('role','status');cloudStatus.setAttribute('aria-live','polite');cloudStatusNode=cloudStatus;cloudCard.append(cloudStatus);
+  const syncActions=el('div',null,'cloud-action-row');
+  syncActions.append(btn('Sync now',()=>cloudSyncNow(false),'primary'));
+  syncActions.append(btn('Download cloud copy',cloudUseRemote,'secondary'));
+  syncActions.append(btn('Upload this device',cloudUploadThisDevice,'secondary'));
+  syncActions.append(btn('Sign out',async()=>{try{await cloudSignOut()}catch(error){cloudSetStatus(error.message||'Sign out failed.')}},'secondary'));
+  cloudCard.append(syncActions);
+  cloudCard.append(el('p','Conflict protection: if both this device and the cloud changed since the last sync, the app pauses and asks you to choose which copy to keep. Uploading replaces the cloud copy; downloading replaces this device’s app data after confirmation.','hint'));
+  cloudCard.append(el('p','Privacy: Supabase row-level security restricts each account to its own data. Data is sent over HTTPS and protected by Supabase access controls, but this is not end-to-end encryption. Your app PIN is device-local and is not uploaded.','hint'));
+  cloudCard.append(el('p','Reset all app data clears this device’s records and its saved cloud connection settings, but it does not delete the backup stored in Supabase. Manage or delete that cloud row from your own Supabase project dashboard.','hint'));
+
   let c=card('Your data & offline access',true);
-  c.append(el('p','Your data stays in this browser. Export a backup before clearing site data or changing devices. Backups contain your personal entries and photos.','hint'));
+  c.append(el('p','Your local copy stays on this device. Optional cloud sync can keep a separate copy in your Supabase project. Export a backup before clearing site data or changing devices.','hint'));
   const storageSummary=el('div',null,'storage-summary');
   const dataBytes=localDataBytes();
   const prettyBytes=n=>n<1024?Math.round(n)+' B':n<1048576?(n/1024).toFixed(1)+' KB':(n/1048576).toFixed(2)+' MB';
@@ -2800,7 +3100,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.0.9').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
