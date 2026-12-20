@@ -2280,3 +2280,202 @@ body.home[data-character-season="christmas"] .garden-signpost .home-season-badge
  .character-studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr)}
  .character-studio-preview-controls button{width:100%}
 }
+
+
+/* V3.1.1.2 — clean character art and fitted wardrobe layers in Character Studio. */
+.character-studio-card{
+ margin-top:12px;
+ padding-bottom:clamp(20px,5vw,30px);
+ scroll-margin-top:calc(84px + env(safe-area-inset-top));
+}
+body[data-page="Character Studio"] #content{
+ padding-bottom:max(120px,calc(108px + env(safe-area-inset-bottom)));
+ scroll-padding-top:calc(82px + env(safe-area-inset-top));
+}
+body[data-page="Character Studio"] .internal-header{
+ scroll-margin-top:calc(8px + env(safe-area-inset-top));
+}
+.character-studio-preview-panel{
+ padding:clamp(12px,3vw,20px);
+ gap:10px;
+}
+.character-studio-preview{
+ width:min(100%,430px);
+ min-height:0;
+ aspect-ratio:432 / 404;
+ isolation:isolate;
+}
+.character-studio-preview>img{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ max-height:none;
+ object-fit:contain;
+ object-position:center;
+}
+.character-studio-preview>.character-custom-overlay{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+
+/* Focus ring identifies which character's wardrobe is being edited. */
+.character-studio-preview .character-focus-ring{
+ position:absolute;
+ z-index:1;
+ top:22%;
+ width:44%;
+ height:69%;
+ border:2px dashed #c27d9b;
+ border-radius:48% 48% 38% 38%;
+ background:#fff0f408;
+ box-shadow:0 0 0 4px #fff8,0 3px 12px #81536b20;
+ pointer-events:none;
+}
+.character-studio-preview .character-focus-ring[data-character="bubu"]{left:7%}
+.character-studio-preview .character-focus-ring[data-character="dudu"]{left:51%}
+.character-studio-preview .character-garment{
+ z-index:2;
+ top:68%;
+ width:23%;
+ height:23%;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+ opacity:1;
+ overflow:visible;
+ filter:drop-shadow(0 1.5px 0 #67412f) drop-shadow(1px 0 0 #67412f) drop-shadow(-1px 0 0 #67412f);
+ clip-path:polygon(20% 0,80% 0,91% 13%,100% 35%,88% 100%,12% 100%,0 35%,9% 13%);
+ background:transparent;
+}
+.character-studio-preview .outfit-bubu{left:21.5%}
+.character-studio-preview .outfit-dudu{left:65.5%}
+.character-studio-preview .character-garment:before,
+.character-studio-preview .character-garment:after{
+ content:"";
+ position:absolute;
+ display:block;
+ pointer-events:none;
+}
+
+/* Classic is genuinely clean: no costume layer and no built-in sling bags. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="classic"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="classic"] .outfit-dudu{display:none}
+
+/* Cozy scarf: a curved neck wrap with a short hanging tail. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu{
+ top:63%;
+ width:25%;
+ height:13%;
+ clip-path:polygon(7% 0,93% 0,100% 43%,78% 64%,72% 100%,57% 100%,51% 64%,19% 60%,0 42%);
+ background:repeating-linear-gradient(90deg,#d98eaa 0 18%,#fff0df 18% 31%,#d98eaa 31% 49%);
+ filter:drop-shadow(0 1.5px 0 #704532) drop-shadow(1px 0 0 #704532);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:before{
+ left:16%;top:5%;width:68%;height:50%;border-radius:50%;
+ background:linear-gradient(90deg,#f0b5ca,#fff0df 50%,#e6a4bd);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:after{
+ left:66%;top:38%;width:17%;height:65%;border-radius:5px;
+ background:repeating-linear-gradient(0deg,#d98eaa 0 7px,#f8dce5 7px 10px);
+ transform:rotate(-8deg);
+}
+
+/* Garden apron: shaped bib, shoulder straps and a little front pocket. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu{
+ top:68%;width:22%;height:24%;
+ clip-path:polygon(17% 0,83% 0,91% 15%,100% 37%,88% 100%,12% 100%,0 37%,9% 15%);
+ background:linear-gradient(90deg,#e8d2ad,#fff0d2 48%,#e6cda4);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:before{
+ left:25%;top:-3%;width:50%;height:39%;
+ border:1.5px solid #b28d60;border-radius:7px 7px 4px 4px;
+ background:linear-gradient(90deg,#f7e8c9,#fff5df);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:after{
+ left:34%;top:52%;width:32%;height:24%;
+ border:1px solid #b28d60;border-radius:4px 4px 7px 7px;
+ background:#fff4dd;
+}
+
+/* Celebration outfit: soft party tunic with a ruffled hem and buttons. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu{
+ top:68%;width:23%;height:24%;
+ clip-path:polygon(18% 0,82% 0,93% 16%,100% 37%,92% 88%,82% 100%,68% 94%,50% 100%,32% 94%,18% 100%,8% 88%,0 37%,7% 16%);
+ background:linear-gradient(115deg,#f2a9c3,#ffe2d3 48%,#d9b8e7);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:before{
+ left:24%;top:0;width:52%;height:20%;
+ border-radius:0 0 12px 12px;
+ background:#fff2d8;border:1px solid #c48ca5;
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:after{
+ content:"✦  ✦";left:24%;top:45%;width:52%;height:22%;
+ color:#a96b91;background:transparent;border:0;
+ font-size:clamp(8px,1.8vw,13px);text-align:center;letter-spacing:5px;
+}
+
+/* Holiday sweater: a fitted torso with shaped sleeves, ribbed hem and collar. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu{
+ top:68%;width:24%;height:23%;
+ clip-path:polygon(20% 0,80% 0,91% 12%,100% 31%,88% 46%,84% 100%,16% 100%,12% 46%,0 31%,9% 12%);
+ background:repeating-linear-gradient(0deg,#b75c67 0 13%,#f6ead5 13% 20%,#527d5d 20% 33%,#f6ead5 33% 40%);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:before{
+ left:32%;top:-2%;width:36%;height:20%;
+ border:2px solid #704632;border-radius:0 0 12px 12px;
+ background:#fff0dc;
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:after{
+ content:"✦";left:39%;top:43%;width:22%;height:23%;
+ border:0;background:transparent;color:#fff0cf;
+ font-size:clamp(9px,1.8vw,14px);text-align:center;
+}
+
+/* Accessories sit on the clean character art, not on top of pre-drawn bags. */
+.character-studio-preview .character-accessory{
+ z-index:3;
+ position:absolute;
+ display:block;
+ font-size:clamp(17px,4vw,27px);
+ line-height:1;
+ filter:drop-shadow(0 1px 2px #553c3155);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="none"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="none"] .accessory-dudu{display:none}
+.character-studio-preview .accessory-bubu{left:28%;top:24%}
+.character-studio-preview .accessory-dudu{left:72%;top:24%}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="flower"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="flower"] .accessory-dudu{top:22%;font-size:clamp(21px,4.8vw,31px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="ribbon"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="ribbon"] .accessory-dudu{top:63%;font-size:clamp(18px,4vw,26px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="backpack"] .accessory-bubu{left:15%;top:67%;font-size:clamp(19px,4.2vw,28px)}
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="backpack"] .accessory-dudu{left:59%;top:67%;font-size:clamp(19px,4.2vw,28px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="star"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="star"] .accessory-dudu{top:70%;font-size:clamp(15px,3.3vw,22px)}
+.character-studio-preview .character-accessory{transform:translateY(0)}
+.character-studio-current{font-size:15px;font-weight:800;line-height:1.35}
+.character-studio-current-note{max-width:32em;line-height:1.4}
+.character-style-choice{min-height:76px}
+.character-style-choice small{display:block;min-height:2.3em}
+.character-style-choice.selected{transform:translateY(-1px)}
+@media(max-width:480px){
+ .character-studio-preview{width:min(100%,360px)}
+ .character-studio-preview-panel{padding:10px}
+ .character-studio-preview>img{max-height:none}
+ .character-studio-card{padding:13px;margin-top:10px}
+}

@@ -1778,16 +1778,16 @@ function characterDailyReaction(){
  if(p.blooms>0)return {message:'Your little garden is growing, just like you. ♡',animation:'strawberry_picking.gif'};
  return {message:'We’re right here cheering you on, one little step at a time. ♡',animation:''};
 }
-function characterOverlayMarkup(overrideStyle=null){
+function characterOverlayMarkup(overrideStyle=null,focusCharacter=''){
  const style=overrideStyle||characterStyleState();
  const layer=el('div',null,'character-custom-overlay');
  layer.dataset.bubuOutfit=style.bubuOutfit;layer.dataset.duduOutfit=style.duduOutfit;
- layer.dataset.bubuAccessory=style.bubuAccessory;layer.dataset.duduAccessory=style.duduAccessory;layer.dataset.accessory='individual';
+ layer.dataset.bubuAccessory=style.bubuAccessory;layer.dataset.duduAccessory=style.duduAccessory;layer.dataset.accessory='individual';if(focusCharacter)layer.dataset.focus=focusCharacter.toLowerCase();
  const b=el('span',null,'character-garment outfit-bubu'),d=el('span',null,'character-garment outfit-dudu');
  const bubuIcon=characterAccessories.find(x=>x.id===style.bubuAccessory)?.emoji||'';
  const duduIcon=characterAccessories.find(x=>x.id===style.duduAccessory)?.emoji||'';
  const a=el('span',bubuIcon,'character-accessory accessory-bubu'),z=el('span',duduIcon,'character-accessory accessory-dudu');
- layer.append(b,d,a,z);
+ layer.append(b,d,a,z);if(focusCharacter){const ring=el('span',null,'character-focus-ring');ring.dataset.character=focusCharacter.toLowerCase();layer.append(ring)}
  return layer;
 }
 function characterStyleCommit(key,value){
@@ -2652,7 +2652,7 @@ let characterStudioActive='Bubu',characterStudioPreviewMode=false,characterStudi
 function renderCharacterStudio(){
  const style=characterStyleState(),displayStyle={...style,...characterStudioPreview},progress=characterProgress(),studio=card('Character Studio',true);
  studio.classList.add('character-studio-card');
- studio.append(el('p','A little wardrobe for your two garden companions. Choose each character, preview their look, and save it to your garden and homepage.','hint'));
+ studio.append(el('p','A little wardrobe for your two garden companions. Start with a clean look, choose each character, and preview outfits and accessories separately.','hint'));
  const characterTabs=el('div',null,'character-studio-tabs');
  for(const name of ['Bubu','Dudu']){
   const b=btn(name,()=>{characterStudioActive=name;render()},'character-studio-tab'+(characterStudioActive===name?' active':''));
@@ -2671,14 +2671,14 @@ function renderCharacterStudio(){
  const previewPanel=el('section',null,'character-studio-preview-panel');
  previewPanel.append(el('div','Your companions','character-studio-eyebrow'));
  const art=el('div',null,'character-studio-preview character-art-wrap');
- const image=el('img');image.src='./assets/characters/reference-sweet-moment.gif';image.alt='Bubu and Dudu together in the Character Studio preview';
- image.onerror=()=>{image.onerror=null;image.src='./assets/characters/reference-affectionate-pose.gif'};
- art.append(image,characterOverlayMarkup(displayStyle));
+ const image=el('img');image.src='./assets/characters/reference-relaxed-idle.gif';image.alt='Bubu and Dudu standing together without built-in bags, ready for outfit previews';
+ image.onerror=()=>{image.onerror=null;image.src='./assets/characters/reference-relaxed-idle.gif'};
+ art.append(image,characterOverlayMarkup(displayStyle,characterStudioActive));
  previewPanel.append(art);
  const activeOutfit=characterOutfits.find(x=>x.id===displayStyle[characterStudioActive.toLowerCase()+'Outfit']);
  const activeAccessory=characterAccessories.find(x=>x.id===displayStyle[characterStudioActive.toLowerCase()+'Accessory']);
  previewPanel.append(el('strong',(characterStudioPreviewMode?'Previewing ':'')+characterStudioActive+' · '+(activeOutfit?.name||'Classic'),'character-studio-current'));
- previewPanel.append(el('small',(activeAccessory?.id==='none'?'No accessory':activeAccessory?.name||'No accessory')+(characterStudioPreviewMode?' · Preview only — your saved look is unchanged.':' · Saved look appears in the homepage and My Garden.'),'character-studio-current-note'));
+ previewPanel.append(el('small',(activeAccessory?.id==='none'?'No accessory':activeAccessory?.name||'No accessory')+(characterStudioPreviewMode?' · Preview only — your saved look is unchanged.':' · Your saved look is used across the app.'),'character-studio-current-note'));
  studio.append(previewPanel);
  const progressNote=el('p',progress.blooms+' garden blooms · '+progress.allTasks+' completed tasks · '+progress.bible+' Bible chapters read','character-unlock-progress');
  studio.append(progressNote);
