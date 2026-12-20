@@ -1958,3 +1958,524 @@ body.home .story-walkers.idle-active[data-idle-mode="early morning"] img{
  .calendar-week-view .calendar-cell{min-height:66px;font-size:12px}
  .calendar-week-view .calendar-weekday{font-size:9px}
 }
+
+
+/* V3.0.7 — Bubu & Dudu wardrobe overlays and seasonal atmosphere. */
+.character-art-wrap{position:relative;display:block;width:100%;max-width:100%;line-height:0}
+.character-art-wrap>img{display:block;width:100%;height:auto}
+.character-custom-overlay{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:visible}
+.character-garment{position:absolute;display:block;top:66%;width:18%;height:16%;border:1.5px solid #68452f88;border-radius:9px 9px 45% 45%;box-shadow:0 2px 3px #38251e30;opacity:.96}
+.outfit-bubu{left:29%}
+.outfit-dudu{left:62%}
+.character-garment[data-none="true"]{display:none}
+.character-custom-overlay[data-bubu-outfit="classic"] .outfit-bubu,
+.character-custom-overlay[data-dudu-outfit="classic"] .outfit-dudu{display:none}
+.character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu,
+.character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu{top:58%;height:8%;width:20%;border:0;border-radius:50%;background:linear-gradient(90deg,#f4b2c8 0 42%,#fff0dc 42% 58%,#eaa2bb 58%);transform:rotate(-5deg)}
+.character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu,
+.character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu{top:65%;height:18%;border-radius:7px 7px 12px 12px;background:linear-gradient(90deg,#f3dfb7,#fff0d2 48%,#e8d0a6);border-color:#9d805d}
+.character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu,
+.character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu{top:64%;height:17%;background:linear-gradient(135deg,#f6a9c5,#fbe1a2 55%,#d5b4e8);border-color:#ad7899}
+.character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu,
+.character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu{top:64%;height:17%;background:repeating-linear-gradient(135deg,#b44e62 0 5px,#f4e8cf 5px 10px,#4f8566 10px 15px);border-color:#754b3e}
+.character-accessory{position:absolute;top:3%;font-size:clamp(15px,3.2vw,24px);line-height:1;filter:drop-shadow(0 2px 2px #4b302c55)}
+.accessory-bubu{left:28%}
+.accessory-dudu{left:65%}
+.character-custom-overlay[data-accessory="none"] .character-accessory{display:none}
+.character-custom-overlay[data-accessory="backpack"] .character-accessory{top:45%;font-size:clamp(17px,3.5vw,26px)}
+.character-custom-overlay[data-accessory="star"] .character-accessory{top:8%;font-size:clamp(13px,2.8vw,20px)}
+.home-season-badge,.character-season-badge{position:absolute;z-index:7;display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid #fff2d9;border-radius:999px;background:#fff7e8df;color:#76533a;font-size:11px;font-weight:800;box-shadow:0 2px 8px #4b33251c;pointer-events:none}
+.home-season-badge{top:8%;right:5%}
+.character-season-badge{top:7px;right:8px}
+body[data-character-season="christmas"] .home-season-badge,
+body[data-character-season="christmas"] .character-season-badge{background:#edf5e8ed;border-color:#b8d0b0;color:#45664a}
+body[data-character-season="valentine"] .home-season-badge,
+body[data-character-season="valentine"] .character-season-badge{background:#fff0f5ed;border-color:#e9b9cc;color:#99536e}
+body[data-character-season="birthday"] .home-season-badge,
+body[data-character-season="birthday"] .character-season-badge{background:#fff2d8ed;border-color:#e6c28d;color:#8a6035}
+body[data-character-season="spring"] .home-season-badge,
+body[data-character-season="spring"] .character-season-badge{background:#fff5e8ed;border-color:#e8c9a6;color:#7a6547}
+.character-wardrobe{display:grid;gap:12px}
+.character-wardrobe h2{margin:0;color:#704a32}
+.character-wardrobe h3{margin:8px 0 0;color:#805b40;font-size:15px}
+.character-wardrobe-preview{position:relative;width:min(100%,310px);margin:0 auto;padding:8px 18px 0;border-radius:18px;background:linear-gradient(180deg,#fff5df,#f6e6cb);overflow:hidden}
+.character-wardrobe-preview>img{display:block;width:100%;height:auto;object-fit:contain}
+.character-wardrobe-preview .character-custom-overlay{inset:8px 18px 0}
+.character-unlock-progress{margin:0;padding:9px 11px;border-radius:12px;background:#f7edda;color:#795c43;font-size:12px;text-align:center}
+.character-style-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.character-style-choice{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;gap:2px 8px;min-width:0;padding:10px;border:1px solid #d9bd99;border-radius:13px;background:#fff8e9;color:#704a32;text-align:left}
+.character-style-choice.selected{border:2px solid #bd7a98;background:#fff0f5;box-shadow:0 0 0 2px #f8dce7}
+.character-style-choice:disabled{opacity:.55;filter:saturate(.55)}
+.character-style-emoji{grid-row:1/3;font-size:25px;text-align:center}
+.character-style-choice strong{font-size:12px;overflow-wrap:anywhere}
+.character-style-choice small{font-size:10px;line-height:1.25;color:#866e57;overflow-wrap:anywhere}
+.character-lock{position:absolute;top:5px;right:7px;font-size:11px}
+.character-season-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.character-season-choice{min-width:0;padding:9px;border:1px solid #d8bb97;border-radius:12px;background:#fff7e7;color:#704a32;font-size:12px;font-weight:700}
+.character-season-choice.selected{border:2px solid #b77c98;background:#fff0f5}
+@media(max-width:380px){
+ .character-style-choices,.character-season-choices{grid-template-columns:minmax(0,1fr)}
+ .character-style-choice{grid-template-columns:40px minmax(0,1fr)}
+ .home-season-badge{top:6%;right:3%;font-size:10px}
+}
+
+/* Keep the character overlay aligned to the garden companion artwork. */
+.garden-field>.character-custom-overlay{position:absolute;inset:auto;top:0;left:50%;transform:translateX(-50%);width:76%;height:clamp(155px,43vw,265px)}
+.garden-actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:480px){.garden-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* V3.0.8 — personal memories scrapbook, annual recap and photo timeline. */
+.memories-life-recap{display:grid;gap:12px;min-width:0}
+.memories-recap-card,.memories-photo-card,.memories-timeline-card,.memories-month-card,.memories-throwback{padding:clamp(13px,3vw,19px);min-width:0}
+.memories-recap-heading{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 10px}
+.memories-recap-heading h2{grid-column:1;margin:0;color:#704a32;font-size:clamp(19px,4.8vw,25px)}
+.memories-recap-heading select{grid-column:2;grid-row:1/3;max-width:110px;min-width:78px;padding:8px;border:1px solid #d4b48c;border-radius:10px;background:#fff8e9;color:#704a32;font-weight:700}
+.memories-eyebrow{grid-column:1;color:#a56d83;font-size:12px;font-weight:800;letter-spacing:.04em}
+.memories-recap-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.memories-recap-stat{display:grid;justify-items:center;gap:3px;min-width:0;padding:10px 5px;border:1px solid #ead7bd;border-radius:13px;background:#fff9ec;text-align:center}
+.memories-recap-stat>span{font-size:20px}
+.memories-recap-stat small{font-size:10px;line-height:1.2;color:#886f59}
+.memories-recap-stat strong{font-size:clamp(18px,4.5vw,23px);color:#68482f;overflow-wrap:anywhere}
+.memories-recap-card>.journal-small{width:100%;margin-top:5px}
+.memories-month-card h2,.memories-photo-card h2,.memories-timeline-card h2,.memories-throwback h2{margin:0;color:#704a32;font-size:clamp(17px,4.4vw,21px)}
+.memories-month-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}
+.memories-month-cell{display:grid;justify-items:center;gap:4px;min-width:0}
+.memories-month-meter{height:58px;width:100%;display:flex;align-items:end;justify-content:center;padding:3px;border-radius:9px;background:#f4ead9;overflow:hidden}
+.memories-month-meter span{display:block;width:100%;min-height:3px;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,#d991ad,#b87b93)}
+.memories-month-cell small{font-size:10px;color:#856b55}
+.memories-month-cell strong{font-size:11px;color:#704a32}
+.memories-throwback{display:grid;gap:8px;border-color:#e8bfd0;background:linear-gradient(135deg,#fff1f6,#fff8e9)}
+.memories-throwback img{display:block;width:100%;max-height:230px;object-fit:cover;border-radius:12px}
+.memories-throwback .journal-small{justify-self:start}
+.memories-photo-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.memories-photo-tile{position:relative;min-width:0;padding:0;overflow:hidden;border:1px solid #dfc8a8;border-radius:12px;background:#fff7e8;color:#704a32;text-align:left}
+.memories-photo-tile img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.memories-photo-tile span{display:block;padding:6px;font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.memories-timeline{display:grid;gap:0;margin-top:12px}
+.memories-timeline-item{position:relative;display:grid;grid-template-columns:25px minmax(0,1fr);gap:8px;padding:0 0 16px}
+.memories-timeline-item:not(:last-child):before{content:"";position:absolute;left:11px;top:21px;bottom:0;width:2px;background:#e6d4bd}
+.memories-timeline-marker{position:relative;z-index:1;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#f8e6ed;color:#a55f7e;font-weight:900}
+.memories-timeline-copy{display:grid;gap:4px;min-width:0}
+.memories-timeline-copy small{font-size:11px;color:#8c735d}
+.memories-timeline-copy strong{font-size:14px;color:#68482f;overflow-wrap:anywhere}
+.memories-timeline-copy p{margin:0;font-size:12px;line-height:1.4;color:#765e4b;white-space:pre-wrap;overflow-wrap:anywhere}
+.memories-timeline-copy img{display:block;width:min(100%,240px);max-height:170px;object-fit:cover;border-radius:11px;margin-top:5px}
+.memories-timeline-copy .journal-small{justify-self:start;margin-top:3px}
+@media(min-width:650px){
+ .memories-recap-stats{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .memories-photo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .memories-month-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+ .memories-recap-card,.memories-photo-card,.memories-timeline-card,.memories-month-card,.memories-throwback{padding:20px}
+}
+@media(max-width:360px){
+ .memories-recap-stats{gap:5px}
+ .memories-recap-stat{padding:8px 3px}
+ .memories-recap-stat small{font-size:9px}
+ .memories-photo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+
+/* V3.0.9 — app PIN gate, privacy settings and private memory folder. */
+.privacy-lock-screen{
+ position:fixed;inset:0;z-index:100000;display:grid;place-items:center;
+ padding:clamp(16px,5vw,30px);
+ padding-top:max(20px,env(safe-area-inset-top));
+ padding-bottom:max(20px,env(safe-area-inset-bottom));
+ background:radial-gradient(circle at 18% 15%,#f8dce8 0,transparent 38%),radial-gradient(circle at 85% 82%,#e5edd9 0,transparent 40%),linear-gradient(145deg,#fff7e9,#f6e7ed 55%,#e9efdf);
+ overflow:auto;
+}
+.privacy-lock-card{
+ width:min(100%,390px);display:grid;justify-items:center;gap:14px;
+ padding:clamp(20px,5vw,30px);border:1px solid #e4c9cf;border-radius:25px;
+ background:#fffaf1f2;box-shadow:0 18px 55px #60445a24;text-align:center;
+}
+.privacy-lock-card>img{width:88px;height:88px;object-fit:cover;border-radius:22px;box-shadow:0 4px 14px #65454b20}
+.privacy-lock-card h1{margin:0;color:#704a5d;font-size:25px}
+.privacy-lock-card>.hint{margin:0;color:#846d78;line-height:1.45}
+.privacy-unlock-form{width:100%;display:grid;gap:11px}
+.privacy-unlock-form input{
+ width:100%;min-height:54px;border:1px solid #d9b9c7;border-radius:14px;
+ background:#fff;color:#543d4a;text-align:center;letter-spacing:.45em;
+ font-size:24px;font-weight:800;padding:10px;
+}
+.privacy-unlock-form .primary{width:100%;min-height:48px}
+.privacy-lock-status{min-height:20px;margin:0;color:#8b566e;font-size:12px}
+.privacy-lock-note{margin:0;color:#8a7b80;font-size:10px;line-height:1.45}
+.privacy-settings-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.privacy-settings-form .task-field{min-width:0}
+.privacy-settings-form input{width:100%;min-width:0}
+.privacy-settings-form .task-field:nth-child(3){grid-column:1/-1}
+.privacy-settings-form .primary{grid-column:1/-1;justify-self:start}
+.privacy-security-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.privacy-security-actions button{flex:1 1 130px}
+.memory-private-toggle{padding:10px;border:1px solid #e1c7d1;border-radius:12px;background:#fff3f7}
+.journal-private-badge{display:inline-flex;width:max-content;margin-top:4px;padding:3px 7px;border-radius:99px;background:#f8e8ef;color:#8a4e68;font-size:10px;font-weight:800}
+@media(max-width:420px){
+ .privacy-settings-form{grid-template-columns:minmax(0,1fr)}
+ .privacy-settings-form .task-field:nth-child(3),.privacy-settings-form .primary{grid-column:auto}
+ .privacy-security-actions{display:grid;grid-template-columns:minmax(0,1fr)}
+}
+
+body.privacy-locked{overflow:hidden!important;overscroll-behavior:none}
+
+
+
+}
+
+
+/* V3.0.9.2 — homepage shows the selected seasonal theme name as a text badge only. */
+body.home .home-season-badge{
+ display:inline-flex!important;
+ position:absolute!important;
+ top:14%!important;
+ right:4%!important;
+ z-index:8!important;
+ max-width:min(52%,260px)!important;
+ padding:7px 12px!important;
+ border:1px solid #d8bd98!important;
+ border-radius:999px!important;
+ background:#fff7e9f2!important;
+ color:#755236!important;
+ box-shadow:0 3px 10px #4b33252b!important;
+ font-size:clamp(11px,2.7vw,14px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+@media(max-width:600px) and (orientation:portrait){
+ body.home .home-season-badge{top:17%!important;right:4%!important;max-width:55%!important}
+}
+
+
+/* V3.0.9.3 — put the existing seasonal wording inside the wooden signboard. */
+body.home .garden-signpost .home-season-badge{
+ display:inline-flex!important;
+ position:static!important;
+ inset:auto!important;
+ align-self:center!important;
+ justify-self:center!important;
+ width:max-content!important;
+ max-width:100%!important;
+ margin:3px auto 0!important;
+ padding:5px 11px!important;
+ border:1px solid #c9a778!important;
+ border-radius:999px!important;
+ background:#fff2d5!important;
+ color:#69482f!important;
+ box-shadow:inset 0 1px 0 #fff9e9,0 1px 3px #603f2722!important;
+ font-size:clamp(10px,2.8vw,13px)!important;
+ font-weight:800!important;
+ line-height:1.2!important;
+ text-align:center!important;
+ white-space:normal!important;
+ pointer-events:none!important;
+}
+body.home .home-story>.home-season-badge{display:none!important}
+body.home[data-character-season="christmas"] .garden-signpost .home-season-badge{
+ background:#edf5e8!important;
+ border-color:#b8d0b0!important;
+ color:#45664a!important;
+}
+
+
+/* V3.1.0 — local-first cloud sync settings. */
+.cloud-config-form,.cloud-auth-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.cloud-config-form .primary{grid-column:1/-1;justify-self:start}
+.cloud-auth-form .cloud-action-row{grid-column:1/-1}
+.cloud-action-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.cloud-action-row button{flex:1 1 145px;min-width:0}
+.cloud-sync-status{padding:10px 12px;border:1px solid #d9c4a4;border-radius:12px;background:#fff7e8;color:#725237;font-size:13px;line-height:1.45;overflow-wrap:anywhere}
+@media(max-width:480px){
+ .cloud-config-form,.cloud-auth-form{grid-template-columns:minmax(0,1fr)}
+ .cloud-config-form .primary,.cloud-auth-form .cloud-action-row{grid-column:auto}
+ .cloud-action-row{display:grid;grid-template-columns:minmax(0,1fr)}
+ .cloud-action-row button{width:100%}
+}
+
+
+/* V3.1.1 — dedicated Character Studio, responsive preview and individual accessory layers. */
+.character-studio-card{display:grid;gap:14px;min-width:0}
+.character-studio-card>.hint{margin:0;line-height:1.45}
+.character-studio-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.character-studio-tab{min-height:44px;border:1px solid #d9bd99;border-radius:13px;background:#fff7e8;color:#704a32;font-weight:800}
+.character-studio-tab.active{border:2px solid #bd7a98;background:#fff0f5;color:#7c4960;box-shadow:0 0 0 2px #f8dce7}
+.character-studio-preview-panel{display:grid;justify-items:center;gap:8px;padding:13px;border:1px solid #ead6ba;border-radius:18px;background:linear-gradient(180deg,#fff8e9,#f6e9d6);overflow:hidden}
+.character-studio-eyebrow{color:#a56d83;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.character-studio-preview{position:relative;width:min(100%,390px);margin:0 auto;line-height:0}
+.character-studio-preview>img{display:block;width:100%;max-height:300px;object-fit:contain;object-position:center bottom}
+.character-studio-preview>.character-custom-overlay{inset:0}
+.character-studio-current{font-size:14px;color:#704a32;text-align:center}
+.character-studio-current-note{font-size:11px;color:#8b735b;text-align:center}
+.character-studio-section,.character-studio-season{display:grid;gap:9px}
+.character-studio-section h3,.character-studio-season h3{margin:0;color:#805b40;font-size:16px}
+.character-studio-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.character-studio-actions button{min-height:42px;white-space:normal}
+.character-studio-season{padding:12px;border:1px solid #ead6ba;border-radius:16px;background:#fffaf0}
+.character-studio-season>p{margin:0}
+.character-custom-overlay[data-bubu-accessory="none"] .accessory-bubu,
+.character-custom-overlay[data-dudu-accessory="none"] .accessory-dudu{display:none}
+.character-custom-overlay[data-bubu-accessory="backpack"] .accessory-bubu,
+.character-custom-overlay[data-dudu-accessory="backpack"] .accessory-dudu{top:44%;font-size:clamp(17px,3.5vw,26px)}
+.character-custom-overlay[data-bubu-accessory="star"] .accessory-bubu,
+.character-custom-overlay[data-dudu-accessory="star"] .accessory-dudu{top:8%;font-size:clamp(13px,2.8vw,20px)}
+.character-custom-overlay[data-bubu-accessory="flower"] .accessory-bubu,
+.character-custom-overlay[data-dudu-accessory="flower"] .accessory-dudu{top:1%;font-size:clamp(18px,3.8vw,27px)}
+.character-custom-overlay[data-bubu-accessory="ribbon"] .accessory-bubu,
+.character-custom-overlay[data-dudu-accessory="ribbon"] .accessory-dudu{top:5%;font-size:clamp(16px,3.4vw,24px)}
+@media(max-width:480px){
+ .character-studio-preview-panel{padding:10px}
+ .character-studio-preview>img{max-height:240px}
+ .character-style-choices{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .character-studio-actions{grid-template-columns:minmax(0,1fr)}
+}
+@media(min-width:760px){
+ .character-studio-card{max-width:900px;margin-inline:auto}
+ .character-studio-preview-panel{grid-template-columns:minmax(0,1fr);padding:20px}
+ .character-studio-preview{width:min(100%,440px)}
+ .character-style-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+
+
+/* V3.1.1 — add small garment details so outfit overlays read as clothing layers. */
+.character-garment{overflow:visible}
+.character-garment:before{content:"";position:absolute;left:30%;top:-5%;width:40%;height:16%;border-radius:0 0 8px 8px;background:#fff5df88}
+.character-garment:after{content:"";position:absolute;left:31%;top:44%;width:38%;height:24%;border:1px solid #7a543855;border-radius:4px;background:#fff4d655}
+.character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:before,
+.character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:before{left:15%;top:15%;width:70%;height:38%;border-radius:8px;background:linear-gradient(90deg,#f6d2df,#fff1e2 50%,#e9b6c8)}
+.character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:after,
+.character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:after{left:67%;top:40%;width:17%;height:65%;border:0;border-radius:5px;background:#e8a9bf;transform:rotate(-10deg)}
+.character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:before,
+.character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:before{left:18%;top:-13%;width:64%;height:22%;background:#f2dfbd;border:1px solid #b3946c;border-radius:7px 7px 2px 2px}
+.character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:after,
+.character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:after{left:35%;top:42%;width:30%;height:25%;background:#fff0cf;border:1px solid #9e805d;border-radius:3px}
+.character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:before,
+.character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:before{left:25%;top:12%;width:50%;height:20%;background:#fff4d8;border-radius:50%}
+.character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:after,
+.character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:after{content:"✦";left:40%;top:42%;width:20%;height:30%;border:0;background:transparent;color:#a76d92;font-size:clamp(8px,1.6vw,13px);text-align:center}
+.character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:before,
+.character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:before{left:12%;top:-12%;width:76%;height:24%;background:#f5e7d1;border-radius:7px 7px 2px 2px}
+.character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:after,
+.character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:after{content:"✦";left:41%;top:40%;width:18%;height:26%;border:0;background:transparent;color:#f5e4b7;font-size:clamp(8px,1.6vw,13px);text-align:center}
+
+
+/* V3.1.1.1 — temporary Character Studio Preview Mode. */
+.character-studio-preview-controls{display:flex;flex-wrap:wrap;gap:8px}
+.character-studio-preview-controls button{flex:1 1 180px;min-height:42px}
+.character-preview-notice{
+ margin:0;padding:10px 12px;border:1px solid #dfbdd0;border-radius:12px;
+ background:#fff0f6;color:#80516a;font-size:12px;line-height:1.45;font-weight:700;
+}
+.character-style-choice.preview-locked-choice{
+ border-style:dashed;border-color:#bf8ba4;background:#fff6fa;opacity:1;filter:none;
+}
+.character-style-choice.preview-locked-choice .character-lock{
+ display:grid;place-items:center;width:22px;height:22px;border-radius:50%;
+ background:#f3dce7;color:#8a526c;font-size:11px;
+}
+.character-studio-current{line-height:1.35}
+@media(max-width:480px){
+ .character-studio-preview-controls{display:grid;grid-template-columns:minmax(0,1fr)}
+ .character-studio-preview-controls button{width:100%}
+}
+
+
+/* V3.1.1.2 — clean character art and fitted wardrobe layers in Character Studio. */
+.character-studio-card{
+ margin-top:12px;
+ padding-bottom:clamp(20px,5vw,30px);
+ scroll-margin-top:calc(84px + env(safe-area-inset-top));
+}
+body[data-page="Character Studio"] #content{
+ padding-bottom:max(120px,calc(108px + env(safe-area-inset-bottom)));
+ scroll-padding-top:calc(82px + env(safe-area-inset-top));
+}
+body[data-page="Character Studio"] .internal-header{
+ scroll-margin-top:calc(8px + env(safe-area-inset-top));
+}
+.character-studio-preview-panel{
+ padding:clamp(12px,3vw,20px);
+ gap:10px;
+}
+.character-studio-preview{
+ width:min(100%,430px);
+ min-height:0;
+ aspect-ratio:432 / 404;
+ isolation:isolate;
+}
+.character-studio-preview>img{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+ max-height:none;
+ object-fit:contain;
+ object-position:center;
+}
+.character-studio-preview>.character-custom-overlay{
+ position:absolute;
+ inset:0;
+ width:100%;
+ height:100%;
+}
+
+/* Focus ring identifies which character's wardrobe is being edited. */
+.character-studio-preview .character-focus-ring{
+ position:absolute;
+ z-index:1;
+ top:22%;
+ width:44%;
+ height:69%;
+ border:2px dashed #c27d9b;
+ border-radius:48% 48% 38% 38%;
+ background:#fff0f408;
+ box-shadow:0 0 0 4px #fff8,0 3px 12px #81536b20;
+ pointer-events:none;
+}
+.character-studio-preview .character-focus-ring[data-character="bubu"]{left:7%}
+.character-studio-preview .character-focus-ring[data-character="dudu"]{left:51%}
+.character-studio-preview .character-garment{
+ z-index:2;
+ top:68%;
+ width:23%;
+ height:23%;
+ border:0;
+ border-radius:0;
+ box-shadow:none;
+ opacity:1;
+ overflow:visible;
+ filter:drop-shadow(0 1.5px 0 #67412f) drop-shadow(1px 0 0 #67412f) drop-shadow(-1px 0 0 #67412f);
+ clip-path:polygon(20% 0,80% 0,91% 13%,100% 35%,88% 100%,12% 100%,0 35%,9% 13%);
+ background:transparent;
+}
+.character-studio-preview .outfit-bubu{left:21.5%}
+.character-studio-preview .outfit-dudu{left:65.5%}
+.character-studio-preview .character-garment:before,
+.character-studio-preview .character-garment:after{
+ content:"";
+ position:absolute;
+ display:block;
+ pointer-events:none;
+}
+
+/* Classic is genuinely clean: no costume layer and no built-in sling bags. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="classic"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="classic"] .outfit-dudu{display:none}
+
+/* Cozy scarf: a curved neck wrap with a short hanging tail. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu{
+ top:63%;
+ width:25%;
+ height:13%;
+ clip-path:polygon(7% 0,93% 0,100% 43%,78% 64%,72% 100%,57% 100%,51% 64%,19% 60%,0 42%);
+ background:repeating-linear-gradient(90deg,#d98eaa 0 18%,#fff0df 18% 31%,#d98eaa 31% 49%);
+ filter:drop-shadow(0 1.5px 0 #704532) drop-shadow(1px 0 0 #704532);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:before{
+ left:16%;top:5%;width:68%;height:50%;border-radius:50%;
+ background:linear-gradient(90deg,#f0b5ca,#fff0df 50%,#e6a4bd);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="cozy"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="cozy"] .outfit-dudu:after{
+ left:66%;top:38%;width:17%;height:65%;border-radius:5px;
+ background:repeating-linear-gradient(0deg,#d98eaa 0 7px,#f8dce5 7px 10px);
+ transform:rotate(-8deg);
+}
+
+/* Garden apron: shaped bib, shoulder straps and a little front pocket. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu{
+ top:68%;width:22%;height:24%;
+ clip-path:polygon(17% 0,83% 0,91% 15%,100% 37%,88% 100%,12% 100%,0 37%,9% 15%);
+ background:linear-gradient(90deg,#e8d2ad,#fff0d2 48%,#e6cda4);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:before{
+ left:25%;top:-3%;width:50%;height:39%;
+ border:1.5px solid #b28d60;border-radius:7px 7px 4px 4px;
+ background:linear-gradient(90deg,#f7e8c9,#fff5df);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="garden"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="garden"] .outfit-dudu:after{
+ left:34%;top:52%;width:32%;height:24%;
+ border:1px solid #b28d60;border-radius:4px 4px 7px 7px;
+ background:#fff4dd;
+}
+
+/* Celebration outfit: soft party tunic with a ruffled hem and buttons. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu{
+ top:68%;width:23%;height:24%;
+ clip-path:polygon(18% 0,82% 0,93% 16%,100% 37%,92% 88%,82% 100%,68% 94%,50% 100%,32% 94%,18% 100%,8% 88%,0 37%,7% 16%);
+ background:linear-gradient(115deg,#f2a9c3,#ffe2d3 48%,#d9b8e7);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:before{
+ left:24%;top:0;width:52%;height:20%;
+ border-radius:0 0 12px 12px;
+ background:#fff2d8;border:1px solid #c48ca5;
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="celebration"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="celebration"] .outfit-dudu:after{
+ content:"✦  ✦";left:24%;top:45%;width:52%;height:22%;
+ color:#a96b91;background:transparent;border:0;
+ font-size:clamp(8px,1.8vw,13px);text-align:center;letter-spacing:5px;
+}
+
+/* Holiday sweater: a fitted torso with shaped sleeves, ribbed hem and collar. */
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu{
+ top:68%;width:24%;height:23%;
+ clip-path:polygon(20% 0,80% 0,91% 12%,100% 31%,88% 46%,84% 100%,16% 100%,12% 46%,0 31%,9% 12%);
+ background:repeating-linear-gradient(0deg,#b75c67 0 13%,#f6ead5 13% 20%,#527d5d 20% 33%,#f6ead5 33% 40%);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:before,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:before{
+ left:32%;top:-2%;width:36%;height:20%;
+ border:2px solid #704632;border-radius:0 0 12px 12px;
+ background:#fff0dc;
+}
+.character-studio-preview .character-custom-overlay[data-bubu-outfit="festive"] .outfit-bubu:after,
+.character-studio-preview .character-custom-overlay[data-dudu-outfit="festive"] .outfit-dudu:after{
+ content:"✦";left:39%;top:43%;width:22%;height:23%;
+ border:0;background:transparent;color:#fff0cf;
+ font-size:clamp(9px,1.8vw,14px);text-align:center;
+}
+
+/* Accessories sit on the clean character art, not on top of pre-drawn bags. */
+.character-studio-preview .character-accessory{
+ z-index:3;
+ position:absolute;
+ display:block;
+ font-size:clamp(17px,4vw,27px);
+ line-height:1;
+ filter:drop-shadow(0 1px 2px #553c3155);
+}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="none"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="none"] .accessory-dudu{display:none}
+.character-studio-preview .accessory-bubu{left:28%;top:24%}
+.character-studio-preview .accessory-dudu{left:72%;top:24%}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="flower"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="flower"] .accessory-dudu{top:22%;font-size:clamp(21px,4.8vw,31px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="ribbon"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="ribbon"] .accessory-dudu{top:63%;font-size:clamp(18px,4vw,26px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="backpack"] .accessory-bubu{left:15%;top:67%;font-size:clamp(19px,4.2vw,28px)}
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="backpack"] .accessory-dudu{left:59%;top:67%;font-size:clamp(19px,4.2vw,28px)}
+.character-studio-preview .character-custom-overlay[data-bubu-accessory="star"] .accessory-bubu,
+.character-studio-preview .character-custom-overlay[data-dudu-accessory="star"] .accessory-dudu{top:70%;font-size:clamp(15px,3.3vw,22px)}
+.character-studio-preview .character-accessory{transform:translateY(0)}
+.character-studio-current{font-size:15px;font-weight:800;line-height:1.35}
+.character-studio-current-note{max-width:32em;line-height:1.4}
+.character-style-choice{min-height:76px}
+.character-style-choice small{display:block;min-height:2.3em}
+.character-style-choice.selected{transform:translateY(-1px)}
+@media(max-width:480px){
+ .character-studio-preview{width:min(100%,360px)}
+ .character-studio-preview-panel{padding:10px}
+ .character-studio-preview>img{max-height:none}
+ .character-studio-card{padding:13px;margin-top:10px}
+}
