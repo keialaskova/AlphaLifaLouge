@@ -2249,7 +2249,7 @@ body[data-page="Finance"] .finance-dashboard-panels .finance-budget-form{display
 body[data-page="Finance"] .finance-top{background:#d7e7f3ee;border-radius:0 0 15px 15px}
 body[data-page="Finance"] .finance-dashboard-panels .finance-opening summary{min-height:44px;display:list-item;padding:8px 0}
 
-/* 3.1.5 • My Day and Everyday Tools */
+/* 3.1.6 • My Day and Everyday Tools */
 .cozy .day-scene{gap:14px;padding:16px clamp(9px,3vw,28px) max(18px,env(safe-area-inset-bottom));background-size:cover;background-position:center bottom}
 .cozy .day-title{padding:7px 29px;border-radius:50px;font-size:clamp(21px,5vw,29px)}
 .cozy-columns,.cozy-directory,.cozy-stack{display:grid;gap:12px;width:100%;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -2314,7 +2314,7 @@ body:not(.home) .cozy .day-brand{overflow-wrap:anywhere;font-size:13px;padding:6
 .cozy .day-top,.cozy .tools-header{gap:4px}
 }
 
-/* V3.1.5 • Daily tools */
+/* V3.1.6 • Daily tools */
 body[data-tool=yes] .bloom .feature-banner,.bloom .bloom-stack{width:min(100%,720px);max-width:720px;min-width:0;grid-template-columns:minmax(0,1fr)}
 body[data-tool=yes] .bloom .feature-banner{grid-template-columns:40% minmax(0,1fr);padding:10px 14px;gap:12px}
 .bloom .feature-art-wrap{max-width:156px}
@@ -2374,7 +2374,7 @@ body[data-tool=yes] .bloom .feature-panels .task-filters button{font-size:12px}
 }
 
 
-/* 3.1.5 • My Organizer */
+/* 3.1.6 • My Organizer */
 body[data-tool=yes] .organizer .org-tabs,body[data-tool=yes] .organizer .org-stack{width:min(100%,760px);max-width:760px;min-width:0}
 .organizer .org-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
 .organizer .org-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:3px}
@@ -2424,3 +2424,61 @@ body[data-tool=yes] .organizer .org-stack .org-add{width:100%;border-radius:26px
 @media(min-width:620px){.organizer .planner-controls{grid-template-columns:1.4fr 1fr}.organizer .planner-nav{grid-column:1}}
 @media(max-width:520px){.organizer .org-tab{flex-direction:column;gap:3px}.org-tab .cozy-icon{width:26px}.organizer .schedule-main,.organizer .planner-row-main{gap:6px}}
 @media(max-width:370px){body[data-tool=yes] .organizer .org-calendar-head{grid-template-columns:1fr}.organizer .org-calendar-head .feature-art-wrap{display:none}.organizer .calendar-entry .org-icon{display:none}}
+
+
+/* 3.1.6 · Journal and Spiritual Corner */
+body[data-journal=yes] .leaf{max-width:760px;gap:14px;padding:16px clamp(10px,3vw,22px) max(24px,env(safe-area-inset-bottom));background:linear-gradient(var(--journal-light,transparent),var(--journal-light,transparent)),url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
+body[data-journal=yes]::before{background:url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
+.leaf[data-phase="early morning"]{--journal-light:#5c59854d}
+.leaf .journal-title{font-size:clamp(23px,6vw,31px);border-radius:40px;margin:0}
+.leaf .day-paper{background:linear-gradient(#fffaeb,#ffefcc);border:2px solid #ac7135;border-radius:21px;box-shadow:inset 0 0 0 3px #fff7e2,0 3px #9363338c,0 4px 10px #74452b20;padding:14px;color:#522f19;min-width:0}
+.leaf .leaf-tabs,.leaf .bible-tabs{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:4px;padding:5px}
+.leaf .bible-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+body[data-journal=yes] .leaf :is(.leaf-tab,.bible-tabs button,.journal-mood){min-width:0;border:0;background:transparent;box-shadow:none;display:flex;justify-content:center;align-items:center;gap:5px;color:#58331d;border-radius:15px;padding:6px 2px;line-height:1.2}
+.leaf .leaf-tab{font-size:clamp(13px,3.8vw,19px)}
+.leaf .leaf-tab span,.leaf .bible-tabs button span{font-size:23px}
+body[data-journal=yes] .leaf :is(.bible-tabs button,.journal-mood){flex-direction:column;font-size:clamp(12px,3.6vw,16px)}
+body[data-journal=yes] .leaf button[aria-pressed=true]{background:linear-gradient(#f0fab6,#cae577)!important;color:#38490d!important;outline-color:#9faf46}
+.leaf-hero{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr);align-items:center;gap:10px}
+.leaf .leaf-hero .journal-art{height:clamp(95px,30vw,172px);align-items:center}
+.leaf .leaf-hero .journal-art img{width:100%;height:100%;object-fit:contain;object-position:center}
+.leaf-words{display:grid;gap:8px;min-width:0;padding:8px 0 8px 12px;border-left:1px solid #dfac72;overflow-wrap:anywhere}
+body[data-journal=yes] .leaf-words h2{margin:0;font-size:clamp(18px,5.6vw,26px);line-height:1.2;text-align:left}
+.leaf .journal-moods{padding-top:8px;border-top:1px solid #deb47f;gap:3px}
+.leaf .journal-face{font-size:clamp(27px,8vw,42px)}
+.leaf-shortcuts,.leaf-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.leaf-shortcuts button{display:grid;justify-items:center;gap:6px;padding:11px 2px!important;font-size:clamp(13px,3.7vw,18px)}
+.leaf-shortcuts span{font-size:clamp(32px,10vw,52px)}
+body[data-journal=yes] .leaf .journal-primary{background:linear-gradient(#f2fab9,#c7df6c)!important;color:#3c4213!important;border:2px solid #94803c!important;border-radius:17px;box-shadow:0 2px #85562c}
+body[data-journal=yes] .leaf .journal-primary.leaf-write{font-size:clamp(20px,5vw,24px);min-height:56px;border-radius:24px}
+.leaf .journal-entry{border:none;background:none;border-top:1px solid #d7ac73;border-radius:0;padding:4px 0}
+body[data-journal=yes] .leaf .leaf-entry{display:grid;grid-template-columns:auto minmax(0,1fr) 20px;align-items:center;width:100%;min-width:0;gap:10px;padding:5px 0;color:#58331f;background:transparent;box-shadow:none;border:0;text-align:left}
+.leaf-arrow{font-size:26px;color:#618220}
+.leaf .journal-entry-text,.leaf .bible-saved p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
+.leaf-spiritual{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.leaf-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.leaf-heading h2{margin:0}
+.leaf-words blockquote{font:700 clamp(16px,4.5vw,22px)/1.4 Georgia,serif;margin:0;color:#512c15}
+.leaf-actions{grid-template-columns:1fr 1fr;border-top:1px solid #d9ac73;padding-top:10px}
+.leaf .leaf-fold{text-align:left;font-size:17px;font-weight:800}
+.leaf .bible-navigation{grid-template-columns:1fr 1fr}
+.leaf .bible-navigation .journal-primary{grid-row:1;grid-column:1/-1;font-size:17px}
+.leaf .bible-verse p{line-height:1.7}
+.leaf-reading>:not(.leaf-spiritual),.leaf-reading .bible-corner>:not(.bible-reading,.leaf-focus-toggle,.journal-primary,.journal-status){display:none!important}
+.leaf-reading .bible-verse p{font-size:18px}
+.leaf-reading .leaf-focus-toggle{position:sticky;top:5px;z-index:2}
+.leaf-modal{width:min(94vw,590px);max-height:90dvh;overscroll-behavior:contain;background:#fff6de}
+.leaf-modal .journal-editor{margin:0;border:none;box-shadow:none}
+.leaf-write-mode{align-self:flex-end}
+.leaf-modal[data-focus=yes]{width:min(96vw,780px);max-height:96dvh}
+.leaf-modal[data-focus=yes] .journal-editor h2,.leaf-modal[data-focus=yes] .journal-form>label:nth-child(2),.leaf-modal[data-focus=yes] .journal-form>label:nth-child(4){display:none}
+body[data-journal=yes] .leaf-modal[data-focus=yes] .journal-form>label:nth-child(3) textarea{height:48dvh;line-height:1.7;font-size:18px}
+@media(max-width:390px){
+.leaf .leaf-tab{flex-direction:column}
+.leaf .day-paper.journal-panel{padding:11px}
+.leaf .leaf-words{padding-left:8px}
+.leaf .journal-mood{font-size:12px!important}
+.leaf-shortcuts{gap:5px}
+.leaf .journal-brand{overflow-wrap:anywhere}
+.leaf .journal-top button{padding:4px;font-size:13px}
+}

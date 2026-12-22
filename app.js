@@ -227,7 +227,7 @@ function setCharacter(img,name){
   img.onerror=()=>{img.onerror=null;img.src='./assets/characters/standing_smile.gif'};
   img.src=characterPath(name);
 }
-const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){if(p!==page){newEntryPage='';expandedGoal=null;syncBackContext=null;dayAgendaOpen=false;if(p==='Wellness'){wellnessBack=['Home','Everyday Tools'].includes(page)?page:'My Day';wellnessDate=dateKey();wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';wellnessMessageAt='checkin'}if(p==='Debt Tracker'){debtBack=['Home','Everyday Tools','Calendar','Planner','Finance'].includes(page)?page:'My Day';debtSelected=null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='';debtMessageAt='goal';debtFilter='All'}if(p==='Savings'){savingsBack=['Home','Everyday Tools','Finance'].includes(page)?page:'My Day';savingsSelected=null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';savingsFilter='All'}if(p==='Finance'){financeBack=['Home','Everyday Tools'].includes(page)?page:'My Day';financeMonth=dateKey().slice(0,7);financeScope='Month';financeFilter='All';financeEdit=null;financeDraft=null;financeMessage='';financeView='Overview';financeEditorReturn='Overview';financeSearch='';financeWalletOpen='';financeHistoryAccount='All'}if(p==='Focus')focusBack=['Home','Everyday Tools'].includes(page)?page:'My Day';if(p==='Schedules'){scheduleBack=['Planner','Calendar','Home','Everyday Tools'].includes(page)?page:'My Day';if(page==='Planner')scheduleDate=plannerDate||dateKey();else if(page==='Calendar')scheduleDate=calendarDate||dateKey();else{scheduleDate=dateKey();scheduleView='Day'}scheduleEdit=null;scheduleDraft=null;scheduleMessage=''}plannerEdit=null;plannerDraft=null;plannerMessage='';if(p==='Planner'&&!((page==='Tasks'&&taskBack==='Planner')||(page==='Calendar'&&calendarBack==='Planner')||(page==='Schedules'&&scheduleBack==='Planner')||(page==='Debt Tracker'&&debtBack==='Planner'))){plannerBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page==='Home'||page==='My Day'){plannerDate=dateKey();plannerView='Day'}}if(p==='Calendar'){calendarFilter='All entries';if(page==='Debt Tracker'&&debtBack==='Calendar'){}else if(page==='Schedules'&&scheduleBack==='Calendar'){calendarDate=scheduleDate;}else{calendarBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page!=='Planner')calendarDate=dateKey();}calendarEdit=null;calendarDraft=null;calendarMessage='';}goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='';goalFilter='All';if(p==='Goals')goalBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';habitEdit=null;habitDraft=null;habitMessage='';habitView='Active';if(p==='Habits')habitBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';taskEdit=null;taskDraft=null;taskMessage='';taskFilter='Today';if(p==='Tasks')taskBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';dayEditing=null;dayDraft='';dayScheduleOpen=false;dayHistoryOpen=false;dayMessage='';dayCelebrating=false;window.clearTimeout(dayCelebrationTimer);journalEditor=null;journalMessage='';journalSavedOnly=false;journalMoodChoice='';journalMoodDraft=null;journalMoodDate=dateKey();journalFilterOpen=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalExpanded=null;journalCelebrating=false;if(p!=='Settings'&&page!=='Settings'&&p!=='Reminders'&&page!=='Reminders')journalSettingsReturn='';}dayToolReturn=page==='Everyday Tools'&&groups['My Day'].includes(p)?p:null;if(p==='Home'){journalSettingsReturn='';dayPhase=null;settingsFromDay=false;settingsFromGarden=false;gardenPanel='';}page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;if(type==='number')i.step='any';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();item.done=ch.checked;if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}// V2.9.2: My Day dashboard, independent of home animation and settings.
+const el=(tag,text,cls)=>{let e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e};function btn(text,fn,cls){let b=el('button',text,cls);b.onclick=fn;return b}function go(p){if(p!==page){journalAll=false;reflectionList=false;readingFocus=false;newEntryPage='';expandedGoal=null;syncBackContext=null;dayAgendaOpen=false;if(p==='Wellness'){wellnessBack=['Home','Everyday Tools'].includes(page)?page:'My Day';wellnessDate=dateKey();wellnessDraft=null;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';wellnessMessageAt='checkin'}if(p==='Debt Tracker'){debtBack=['Home','Everyday Tools','Calendar','Planner','Finance'].includes(page)?page:'My Day';debtSelected=null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='';debtMessageAt='goal';debtFilter='All'}if(p==='Savings'){savingsBack=['Home','Everyday Tools','Finance'].includes(page)?page:'My Day';savingsSelected=null;savingsEdit=null;savingsDraft=null;savingsTxEdit=null;savingsTxDraft=null;savingsMessage='';savingsFilter='All'}if(p==='Finance'){financeBack=['Home','Everyday Tools'].includes(page)?page:'My Day';financeMonth=dateKey().slice(0,7);financeScope='Month';financeFilter='All';financeEdit=null;financeDraft=null;financeMessage='';financeView='Overview';financeEditorReturn='Overview';financeSearch='';financeWalletOpen='';financeHistoryAccount='All'}if(p==='Focus')focusBack=['Home','Everyday Tools'].includes(page)?page:'My Day';if(p==='Schedules'){scheduleBack=['Planner','Calendar','Home','Everyday Tools'].includes(page)?page:'My Day';if(page==='Planner')scheduleDate=plannerDate||dateKey();else if(page==='Calendar')scheduleDate=calendarDate||dateKey();else{scheduleDate=dateKey();scheduleView='Day'}scheduleEdit=null;scheduleDraft=null;scheduleMessage=''}plannerEdit=null;plannerDraft=null;plannerMessage='';if(p==='Planner'&&!((page==='Tasks'&&taskBack==='Planner')||(page==='Calendar'&&calendarBack==='Planner')||(page==='Schedules'&&scheduleBack==='Planner')||(page==='Debt Tracker'&&debtBack==='Planner'))){plannerBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page==='Home'||page==='My Day'){plannerDate=dateKey();plannerView='Day'}}if(p==='Calendar'){calendarFilter='All entries';if(page==='Debt Tracker'&&debtBack==='Calendar'){}else if(page==='Schedules'&&scheduleBack==='Calendar'){calendarDate=scheduleDate;}else{calendarBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';if(page!=='Planner')calendarDate=dateKey();}calendarEdit=null;calendarDraft=null;calendarMessage='';}goalEdit=null;goalDraft=null;goalMilestoneEdit=null;goalMessage='';goalFilter='All';if(p==='Goals')goalBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';habitEdit=null;habitDraft=null;habitMessage='';habitView='Active';if(p==='Habits')habitBack=page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';taskEdit=null;taskDraft=null;taskMessage='';taskFilter='Today';if(p==='Tasks')taskBack=page==='Planner'?'Planner':page==='Home'?'Home':page==='Everyday Tools'?'Everyday Tools':'My Day';dayEditing=null;dayDraft='';dayScheduleOpen=false;dayHistoryOpen=false;dayMessage='';dayCelebrating=false;window.clearTimeout(dayCelebrationTimer);journalEditor=null;journalMessage='';journalSavedOnly=false;journalMoodChoice='';journalMoodDraft=null;journalMoodDate=dateKey();journalFilterOpen=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalExpanded=null;journalCelebrating=false;if(p!=='Settings'&&page!=='Settings'&&p!=='Reminders'&&page!=='Reminders')journalSettingsReturn='';}dayToolReturn=page==='Everyday Tools'&&groups['My Day'].includes(p)?p:null;if(p==='Home'){journalSettingsReturn='';dayPhase=null;settingsFromDay=false;settingsFromGarden=false;gardenPanel='';}page=p;render();window.scrollTo(0,0)}function card(title,wide=false){let c=el('article',null,'card'+(wide?' wide':''));let iconMap={Tasks:'checklist',Habits:'sprout',Memories:'gallery',Journal:'book',Calendar:'calendar',Goals:'trophy',Settings:'settings',Finance:'star_button',Wellness:'heart_button',Notes:'panda_memo',Focus:'star', 'My Garden':'flower_patch'};if(iconMap[title]){let im=el('img');im.className='card-icon';im.src='assets/icons/'+iconMap[title]+'.png';im.alt='';c.append(im)}c.append(el('h2',title));$('content').append(c);return c}function linkCard(c,p){c.classList.add('clickable');c.tabIndex=0;c.setAttribute('role','button');c.onclick=()=>go(p);c.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(p)}};return c}function list(p){return db[p]||(db[p]=[])}function add(p,fields){let c=card('Add '+p.toLowerCase(),true),f=el('form'),inputs=fields.map(([label,type])=>{let i=el(type==='textarea'?'textarea':'input');if(type!=='textarea')i.type=type;if(type==='number')i.step='any';i.placeholder=label;i.setAttribute('aria-label',label);i.required=true;f.append(i);return i});let b=el('button','Add','primary');f.append(b);f.onsubmit=e=>{e.preventDefault();list(p).push({values:inputs.map(i=>i.value),done:false});save();render()};c.append(f);let l=card(p,true);list(p).forEach((item,index)=>{let r=el('div',null,'line');if(['Tasks','Habits','Goals','Schedules','Wellness','Bible'].includes(p)){let ch=el('input');ch.type='checkbox';ch.checked=item.done;ch.setAttribute('aria-label','Complete '+item.values[0]);ch.onchange=()=>{if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();item.done=ch.checked;if(['Tasks','Habits','Goals'].includes(p))gardenSyncRewards();save();render()};r.append(ch)}r.append(el('span',item.values.join(' · ')));r.append(btn('Delete',()=>{if(confirm('Delete this entry?')){list(p).splice(index,1);save();render()}}));l.append(r)});if(!list(p).length)l.append(el('p','Nothing here yet. Start with a little step.'))}// V2.9.2: My Day dashboard, independent of home animation and settings.
 let dayPhase=null,dayToolReturn=null,dayEditing=null,dayDraft='',dayScheduleOpen=false,dayHistoryOpen=false,dayMessage='',dayCelebrating=false,dayCelebrationTimer=null;
 const routineTemplates={
  Morning:['Wake up and stretch','Drink a glass of water','Plan my day','Enjoy a nourishing breakfast'],
@@ -2120,16 +2120,26 @@ function bibleChoose(book,chapter,load=false,highlight=null){if(!bibleValidChapt
 function bibleAdjacent(delta){const s=bibleState(),i=bibleBooks.findIndex(b=>b[0]===s.book),b=bibleBooks[i];if(bibleValidChapter(s.book,s.chapter+delta))return bibleChoose(s.book,s.chapter+delta,true);const next=bibleBooks[i+delta];if(next)return bibleChoose(next[0],delta>0?1:next[2],true)}
 function bibleToggleBookmark(v){const s=bibleState(),bookmarks={...s.bookmarks},k=bibleVerseKey(v);if(bookmarks[k])delete bookmarks[k];else bookmarks[k]=v;bibleSave({...s,bookmarks});render()}
 function bibleMarkRead(){const s=bibleState(),key=bibleChapterKey(s.book,s.chapter);if(!bibleCache.has(key))return;const read={...s.read};if(read[key])delete read[key];else read[key]=true;bibleSave({...s,read,...(read[key]?{lastReadDate:dateKey()}:{})});render()}
-function bibleReflect(v){journalStartEdit('Bible');journalEditor.title=bibleRef(v);journalEditor.category='Faith';render()}
-function biblePrayer(){journalStartEdit('Bible');journalEditor.category='Prayer';render()}
+function bibleReflect(v){journalStartEdit('Bible',-1,{title:bibleRef(v),category:'Faith'})}
+function biblePrayer(){journalStartEdit('Bible',-1,{category:'Prayer'})}
 function bibleBookmarkButton(v){const saved=!!bibleState().bookmarks[bibleVerseKey(v)],b=btn(saved?'♥ Saved':'♡ Save',()=>bibleToggleBookmark(v),'journal-small');b.setAttribute('aria-label',(saved?'Remove saved verse ':'Save verse ')+bibleRef(v));b.setAttribute('aria-pressed',String(saved));return b}
-function biblePanel(){
+function biblePanel(art){
  const s=bibleState(),daily=bibleToday(),panel=el('section',null,'day-paper journal-panel bible-corner');
- panel.append(el('h2','Spiritual Corner 🌿'));
- const card=el('div',null,'bible-daily');card.append(el('h3','Daily Scripture'),el('small',journalDate(dateKey())+' · WEB','journal-note'),el('blockquote',daily.text),el('strong',bibleRef(daily)));
- const dailyActions=el('div',null,'bible-actions');dailyActions.append(bibleBookmarkButton(daily),btn('Read chapter',()=>bibleChoose(daily.book,daily.chapter,true,daily.verse),'journal-small'),btn('Reflect',()=>bibleReflect(daily),'journal-small'));card.append(dailyActions);panel.append(card);
- const tabs=el('div',null,'bible-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Spiritual Corner sections');
- for(const name of ['Reader','Saved Verses','Prayers']){const b=btn(name,()=>{bibleTab=name;bibleMessage='';render()},'journal-small');b.setAttribute('aria-pressed',String(bibleTab===name));tabs.append(b)}panel.append(tabs);
+ const dailyCard=el('section',null,'day-paper journal-panel leaf-daily');
+ const heading=el('div',null,'leaf-heading');
+ heading.append(el('h2','Daily Scripture'),bibleBookmarkButton(daily));
+ const words=el('div',null,'leaf-words');
+ words.append(el('blockquote',daily.text),el('strong',bibleRef(daily)),el('small','WEB'));
+ const hero=el('div',null,'leaf-hero');hero.append(art,words);
+ const actions=el('div',null,'leaf-actions');
+ actions.append(btn('📖 Read chapter',()=>bibleChoose(daily.book,daily.chapter,true,daily.verse),'journal-small'),btn('🪶 Reflect',()=>bibleReflect(daily),'journal-small'));
+ dailyCard.append(heading,hero,actions);
+ const tabs=el('div',null,'day-paper bible-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Spiritual Corner sections');
+ for(const [name,icon] of [['Reader','📖'],['Saved Verses','🔖'],['Prayers','🙏']]){
+  const b=btn('',()=>{readingFocus=false;bibleTab=name;bibleMessage='';render()},'journal-small');
+  b.setAttribute('aria-label',name);b.setAttribute('aria-pressed',String(bibleTab===name));
+  b.append(el('span',icon),el('strong',name));tabs.append(b)
+ }
  if(bibleMessage){const msg=el('p',bibleMessage,'journal-status');msg.setAttribute('role','status');panel.append(msg)}
  if(bibleTab==='Reader'){
   panel.append(el('h3','Bible reader'),el('p','World English Bible (English) · 66 books','journal-note'));
@@ -2144,7 +2154,9 @@ function biblePanel(){
   const load=btn(busy?'Loading…':verses?'Chapter loaded':'Open chapter',()=>bibleFetch(s.book,s.chapter),'journal-primary');load.disabled=busy||!!verses;nav.append(prev,load,next);panel.append(nav);
   const progress=el('div',null,'bible-progress');const count=Object.keys(s.read).length,bar=el('progress');bar.max=bibleTotal;bar.value=count;bar.setAttribute('aria-label','Bible reading progress');progress.append(el('strong','Reading progress · '+count+' / '+bibleTotal+' chapters'),bar);panel.append(progress);
   if(bibleErrors.has(key)){const msg=el('p',bibleErrors.get(key),'journal-status');msg.setAttribute('role','status');panel.append(msg)}
-  if(verses){const reader=el('div',null,'bible-reading');reader.append(el('h3',bibleBook(s.book)[1]+' '+s.chapter));
+  if(verses){
+   panel.append(btn(readingFocus?'‹ Exit reading mode':'⛶ Reading mode',()=>{readingFocus=!readingFocus;render();window.scrollTo(0,0)},'journal-small leaf-focus-toggle'));
+   const reader=el('div',null,'bible-reading');reader.append(el('h3',bibleBook(s.book)[1]+' '+s.chapter));
    for(const v of verses){const row=el('article',null,'bible-verse'+(bibleHighlight===v.verse?' bible-highlight':''));const words=el('p');words.append(el('strong',String(v.verse)+' '),el('span',v.text));row.append(words,bibleBookmarkButton(v));reader.append(row)}
    panel.append(reader,btn(s.read[key]?'✓ Read · undo':'Mark chapter as read',bibleMarkRead,'journal-primary'));
   }else if(!busy&&!bibleErrors.has(key))panel.append(el('p','Choose a book and chapter, then open it to start reading.','journal-note'));
@@ -2158,7 +2170,10 @@ function biblePanel(){
   if(!rows.length)panel.append(el('p','Keep your prayers and gratitude here.','journal-note'));
   for(const {e,i} of rows){const row=el('article',null,'bible-saved');row.append(el('strong',e.values[0]),el('small',journalDate(e.date)+' · '+(e.prayerAnswered?'Answered':'Ongoing'),'journal-note'));if(e.values[1])row.append(el('p',e.values[1]));if(e.prayer)row.append(el('p',e.prayer));const a=el('div',null,'bible-actions');a.append(btn(e.prayerAnswered?'Mark ongoing':'Mark answered',()=>{journalCommit('Bible',journalList('Bible').map((x,j)=>j===i?{...x,prayerAnswered:!x.prayerAnswered}:x));render()},'journal-small'),btn('Edit prayer',()=>journalStartEdit('Bible',i),'journal-small'));row.append(a);panel.append(row)}
  }
- return panel
+ const wrap=el('div',null,'leaf-spiritual');
+ if(readingFocus&&panel.querySelector('.bible-reading'))wrap.append(panel);
+ else{readingFocus=false;wrap.append(dailyCard,tabs,panel)}
+ return wrap
 }
 
 const journalPages=['Journal','Notes','Mood','Memories','Bible'];
@@ -2166,6 +2181,7 @@ const journalArt={Journal:'journal',Notes:'notes',Mood:'mood',Memories:'memories
 const journalMoodOptions=[['Happy','😊'],['Calm','😌'],['Okay','😐'],['Sad','😟'],['Upset','😢']];
 const journalCategories={Journal:['Reflection','Gratitude','Milestone','Personal'],Notes:['Idea','Personal','Work','Study','Reminder'],Memories:['Family','Friends','Travel','Celebration','Everyday'],Bible:['Faith','Prayer','Gratitude','Hope','Study']};
 const journalFields={Journal:['Title','Your reflection'],Notes:['Title','Your note'],Memories:['Memory title','Caption or description'],Bible:['Verse or passage','My reflection']};
+let journalAll=false,reflectionList=false,readingFocus=false;
 let journalPrivateOnly=false,privateFolderUnlocked=false;let journalEditor=null,journalMoodChoice='',journalMoodDraft=null,journalMessage='',journalSettingsReturn='',journalSavedOnly=false,journalCelebrating=false,journalTimer=null,journalMoodDate=null,journalFilterOpen=false,journalQuery='',journalCategoryFilter='All',journalSort='Newest',journalExpanded=null;
 function journalList(p){if(!Array.isArray(db[p]))db[p]=[];return db[p]}
 function journalCommit(p,next){const prev=db[p];db[p]=next;try{save();return true}catch(e){db[p]=prev;journalMessage='Storage is full or unavailable. Your changes were not saved.';return false}}
@@ -2186,9 +2202,9 @@ function journalChooseIconRow(selected,onSelect){
  const row=el('div',null,'journal-moods');row.setAttribute('role','group');row.setAttribute('aria-label','Select mood');
  for(const [name,icon] of journalMoodOptions){const b=btn('',()=>onSelect(name),'journal-mood');b.setAttribute('aria-pressed',String(selected===name));b.setAttribute('aria-label',name);b.append(el('span',icon,'journal-face'),el('span',name));row.append(b)}return row
 }
-function journalStartEdit(p,i=-1){
+function journalStartEdit(p,i=-1,initial={}){
  const e=i>=0?journalList(p)[i]:null;
- journalEditor={page:p,index:i,title:e?.values?.[0]||'',body:e?.values?.[1]||'',date:e?(e.date||''):dateKey(),category:journalCategories[p].includes(e?.category)?e.category:'',prayer:e?.prayer||'',photo:typeof e?.photo==='string'&&e.photo.startsWith('data:image/')?e.photo:'',private:e?.private===true||(p==='Memories'&&journalPrivateOnly)};
+ journalEditor={page:p,index:i,title:e?.values?.[0]||'',body:e?.values?.[1]||'',date:e?(e.date||''):dateKey(),category:journalCategories[p].includes(e?.category)?e.category:'',prayer:e?.prayer||'',photo:typeof e?.photo==='string'&&e.photo.startsWith('data:image/')?e.photo:'',private:e?.private===true||(p==='Memories'&&journalPrivateOnly),...initial};
  journalMessage='';render()
 }
 function journalCompressPhoto(file){
@@ -2212,7 +2228,7 @@ function journalEditorPanel(p){
  if(e.index>=0&&!e.date)form.append(el('small','This older entry has no recorded date. You can leave it undated.','journal-note'));
  let prayer=null;if(p==='Bible'){prayer=el('textarea');prayer.value=e.prayer;prayer.rows=3;prayer.maxLength=4000;prayer.placeholder='My prayer or action for today';prayer.setAttribute('aria-label','Prayer or action');prayer.oninput=()=>e.prayer=prayer.value;form.append(field('Prayer or action (optional)',prayer))}
 
- let uploading=false;const submit=el('button',p==='Bible'?'Save Reflection':'Save Entry','journal-primary');submit.type='submit';
+ let uploading=false;const submit=el('button',p==='Bible'?(e.category==='Prayer'?'Save prayer':'Save reflection'):'Save entry','journal-primary');submit.type='submit';
  if(p==='Memories'){
   const privateToggle=el('input');privateToggle.type='checkbox';privateToggle.checked=e.private===true;privateToggle.onchange=()=>e.private=privateToggle.checked;
   const privateLabel=el('label',null,'home-pref memory-private-toggle');privateLabel.append(privateToggle,el('span','Keep this memory in my Private Memories folder'));
@@ -2222,21 +2238,37 @@ function journalEditorPanel(p){
   f.onchange=async()=>{if(!f.files?.[0])return;uploading=true;submit.disabled=true;f.disabled=true;photoStatus.textContent='Preparing photo…';try{e.photo=await journalCompressPhoto(f.files[0]);refresh();photoStatus.textContent='Photo ready.'}catch(err){photoStatus.textContent=err.message}finally{uploading=false;submit.disabled=false;f.disabled=false}};form.append(field('Photo (optional)',f),holder,photoStatus)
  }
  const cancel=btn('Cancel',()=>{journalEditor=null;journalMessage='';render()},'day-wood');cancel.type='button';const actions=el('div',null,'journal-editor-actions');actions.append(submit,cancel);form.append(actions);
- form.onsubmit=ev=>{ev.preventDefault();if(uploading)return;const t=title.value.trim(),v=body.value.trim();if(!t||(!date.value&&e.index<0)||(date.value&&(!validCalendarDate(date.value)||date.value>dateKey()))){journalMessage='Enter a title and a valid date (today or earlier).';render();return}const old=journalList(p),prior=e.index>=0?old[e.index]:null;const entry={...(prior||{}),values:[t.slice(0,120),v.slice(0,16000)],date:date.value,category:journalCategories[p].includes(category.value)?category.value:'',prayer:p==='Bible'?(prayer?.value||'').trim().slice(0,4000):undefined,photo:p==='Memories'?e.photo:undefined,private:p==='Memories'&&e.private===true};const next=[...old];if(e.index>=0)next[e.index]=entry;else next.push(entry);if(journalCommit(p,next)){journalEditor=null;journalSavedOnly=false;journalQuery='';journalCategoryFilter='All';journalExpanded=null;journalMessage='Saved successfully ♡';journalCelebrating=true;window.clearTimeout(journalTimer);journalTimer=setTimeout(()=>{journalCelebrating=false;if(journalPages.includes(page)&&!journalEditor)render()},2000)}render()};panel.append(form);return panel
+ form.onsubmit=ev=>{ev.preventDefault();if(uploading)return;const t=title.value.trim(),v=body.value.trim();if(!t||(!date.value&&e.index<0)||(date.value&&(!validCalendarDate(date.value)||date.value>dateKey()))){journalMessage='Enter a title and a valid date (today or earlier).';render();return}if(p==='Memories'&&e.private&&!privacyHasPin()){journalMessage='Set up an app PIN in Settings before saving private memories.';render();return}
+ const old=journalList(p),prior=e.index>=0?old[e.index]:null;const entry={...(prior||{}),values:[t.slice(0,120),v.slice(0,16000)],date:date.value,category:journalCategories[p].includes(category.value)?category.value:'',prayer:p==='Bible'?(prayer?.value||'').trim().slice(0,4000):undefined,photo:p==='Memories'?e.photo:undefined,private:p==='Memories'&&e.private===true};const next=[...old];if(e.index>=0)next[e.index]=entry;else next.push(entry);if(journalCommit(p,next)){if(p==='Bible'&&entry.category!=='Prayer')reflectionList=true;journalEditor=null;journalSavedOnly=false;journalQuery='';journalCategoryFilter='All';journalExpanded=null;journalMessage='Saved successfully ♡';journalCelebrating=true;window.clearTimeout(journalTimer);journalTimer=setTimeout(()=>{journalCelebrating=false;if(journalPages.includes(page)&&!journalEditor)render()},2000)}render()};panel.append(form);return panel
 }
 function journalEntries(p,heading){
- const panel=el('section',null,'day-paper journal-panel');const header=el('div',null,'journal-list-head');header.append(el('h2',heading));const filter=btn(journalSavedOnly?'All':'♡ Saved',()=>{journalSavedOnly=!journalSavedOnly;render()},'journal-small');filter.setAttribute('aria-pressed',String(journalSavedOnly));const toggle=btn('Filter',()=>{journalFilterOpen=!journalFilterOpen;render()},'journal-small');toggle.setAttribute('aria-expanded',String(journalFilterOpen));const controls=el('div',null,'journal-filter-buttons');controls.append(filter,toggle);header.append(controls);panel.append(header);
+ const panel=el('section',null,'day-paper journal-panel');const header=el('div',null,'journal-list-head');header.append(el('h2',p==='Journal'&&journalAll?'All entries':heading));const filter=btn(journalSavedOnly?'All':'♡ Saved',()=>{journalSavedOnly=!journalSavedOnly;render()},'journal-small');filter.setAttribute('aria-pressed',String(journalSavedOnly));const toggle=btn('Search',()=>{journalAll=true;journalFilterOpen=!journalFilterOpen;render()},'journal-small');toggle.setAttribute('aria-expanded',String(journalFilterOpen));const controls=el('div',null,'journal-filter-buttons');if(p==='Journal'){
+  controls.append(toggle,btn(journalAll?'Recent':'View all ›',()=>{
+   journalAll=!journalAll;journalExpanded=null;
+   if(!journalAll){journalFilterOpen=false;journalSavedOnly=false;journalQuery='';journalCategoryFilter='All';journalSort='Newest'}
+   render()
+  },'journal-small leaf-all'));
+  if(journalAll)controls.append(filter)
+ }else controls.append(filter,toggle);
+ header.append(controls);panel.append(header);
  const all=journalList(p),query=journalQuery.trim().toLowerCase(),rows=all.map((item,i)=>({item,i})).filter(({item})=>(p!=='Memories'||Boolean(item.private)===journalPrivateOnly)&&(!journalSavedOnly||item.bookmarked)&&(journalCategoryFilter==='All'||(item.category||'Uncategorized')===journalCategoryFilter)&&(!query||[...(item.values||[]),item.category,item.prayer].some(v=>String(v||'').toLowerCase().includes(query)))).sort((a,b)=>{if(!a.item.date&&b.item.date)return 1;if(a.item.date&&!b.item.date)return -1;const d=String(b.item.date||'').localeCompare(String(a.item.date||''));return journalSort==='Oldest'?-d||a.i-b.i:d||b.i-a.i});
  if(journalFilterOpen){const form=el('form',null,'journal-filters'),q=el('input'),category=el('select'),sort=el('select');q.type='search';q.placeholder='Find an entry';q.value=journalQuery;q.setAttribute('aria-label','Find an entry');category.setAttribute('aria-label','Filter category');sort.setAttribute('aria-label','Sort entries');for(const name of ['All',...journalCategories[p],'Uncategorized']){const o=el('option',name);o.value=name;category.append(o)}category.value=journalCategoryFilter;for(const name of ['Newest','Oldest']){const o=el('option',name+' first');o.value=name;sort.append(o)}sort.value=journalSort;function field(label,control){const l=el('label',label);l.append(control);return l}const apply=el('button','Apply','journal-small');apply.type='submit';const reset=btn('Reset',()=>{journalQuery='';journalCategoryFilter='All';journalSort='Newest';journalSavedOnly=false;render()},'journal-small');reset.type='button';const actions=el('div',null,'journal-filter-buttons');actions.append(apply,reset);form.append(field('Find',q),field('Category',category),field('Order',sort),actions);form.onsubmit=e=>{e.preventDefault();journalQuery=q.value.slice(0,150);journalCategoryFilter=category.value;journalSort=sort.value;render()};panel.append(form)}
- panel.append(el('p',rows.length+' of '+(p==='Memories'?all.filter(x=>Boolean(x.private)===journalPrivateOnly).length:all.length)+' entries','journal-note journal-count'));
+ if(p!=='Journal'||journalAll)panel.append(el('p',rows.length+' of '+(p==='Memories'?all.filter(x=>Boolean(x.private)===journalPrivateOnly).length:all.length)+' entries','journal-note journal-count'));
  if(!rows.length)panel.append(el('p',all.length?'No matching entries.':'No entries yet.','journal-note'));
- for(const {item,i} of rows){const row=el('article',null,'journal-entry');const lead=el('div',null,'journal-entry-main');const expanded=journalExpanded===i,hasPhoto=p==='Memories'&&typeof item.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(item.photo);
+ for(const {item,i} of (p==='Journal'&&!journalAll?rows.slice(0,3):rows)){
+  const row=el('article',null,'journal-entry');
+  const lead=btn('',()=>{journalExpanded=journalExpanded===i?null:i;render()},'journal-entry-main leaf-entry');
+  lead.setAttribute('aria-expanded',String(journalExpanded===i));const expanded=journalExpanded===i,hasPhoto=p==='Memories'&&typeof item.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(item.photo);
   if(hasPhoto){const im=el('img');im.className='journal-thumb';im.src=item.photo;im.alt='Memory photo';lead.append(im)}
-  else lead.append(el('span',p==='Notes'?'📝':p==='Memories'?'📷':p==='Bible'?'📖':'📔','journal-entry-icon'));
-  const words=el('div');words.append(el('strong',item.values?.[0]||'Untitled'),el('small',journalDate(item.date)+(item.category?' · '+item.category:'')));const body=String(item.values?.[1]||'');if(body)words.append(el('p',!expanded&&body.length>220?body.slice(0,220)+'…':body,'journal-entry-text'));if(p==='Memories'&&item.private)words.append(el('small','🔒 Private memory','journal-private-badge'));lead.append(words);row.append(lead);
+  else lead.append(el('span',p==='Notes'?'📝':p==='Memories'?'📷':p==='Bible'?'📖':({Gratitude:'🌸',Milestone:'🏅',Reflection:'🌄',Personal:'💌'})[item.category]||'📔','journal-entry-icon'));
+  const words=el('span');words.append(el('strong',item.values?.[0]||'Untitled'),el('small',journalDate(item.date)+(item.category?' · '+item.category:'')));
+  if(p==='Memories'&&item.private)words.append(el('small','🔒 Private memory','journal-private-badge'));
+  lead.append(words,el('span',expanded?'⌄':'›','leaf-arrow'));row.append(lead);
+  if(!expanded){panel.append(row);continue}
+  const body=String(item.values?.[1]||'');if(body)row.append(el('p',body,'journal-entry-text'));
   if(expanded&&hasPhoto){const im=el('img');im.className='journal-full-photo';im.src=item.photo;im.alt=item.values?.[0]?'Photo for '+item.values[0]:'Memory photo';row.append(im)}
   if(expanded&&p==='Bible'&&item.prayer){const prayer=el('div',null,'journal-prayer');prayer.append(el('strong','Prayer or action'),el('p',item.prayer,'journal-entry-text'));row.append(prayer)}
-  const actions=el('div',null,'journal-row-actions');if(body.length>220||hasPhoto||item.prayer){const view=btn(expanded?'Close':'Read / View',()=>{journalExpanded=expanded?null:i;render()},'journal-small');view.setAttribute('aria-expanded',String(expanded));actions.append(view)}
+  const actions=el('div',null,'journal-row-actions');
   const pin=btn(item.bookmarked?'♥':'♡',()=>{const n=journalList(p).map((x,j)=>j===i?{...x,bookmarked:!x.bookmarked}:x);journalCommit(p,n);render()},'journal-small');pin.setAttribute('aria-label',item.bookmarked?'Remove bookmark':'Bookmark entry');pin.setAttribute('aria-pressed',String(Boolean(item.bookmarked)));actions.append(pin,btn('Edit',()=>journalStartEdit(p,i),'journal-small'),btn('Delete',()=>{if(confirm('Delete this entry?')){journalCommit(p,journalList(p).filter((_,j)=>j!==i));journalExpanded=null;render()}},'journal-small'));row.append(actions);panel.append(row)
  }return panel
 }
@@ -2364,13 +2396,38 @@ function renderMemoriesLifeRecap(){
 }
 
 function renderJournal(m){
- const p=page,scene=el('section',null,'journal-scene');scene.dataset.phase=m.toLowerCase();
- const top=el('div',null,'journal-top'),gear=btn('⚙',()=>{journalSettingsReturn=p;settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood journal-gear');gear.setAttribute('aria-label','Journal settings');const journalActions=el('div',null,'journal-header-actions');if(p!=='Journal')journalActions.append(btn('Home',()=>go('Home'),'day-wood journal-home'));journalActions.append(gear);top.append(btn(p==='Journal'?'‹ Home':'‹ Back',()=>go(p==='Journal'?'Home':'Journal'),'day-wood journal-back'),el('div','The AlphaLifaLounge','day-wood journal-brand'),journalActions);scene.append(top,el('h1',p==='Journal'?'My Journal':p,'day-wood journal-title'));
- const art=el('div',null,'journal-art');const im=el('img');im.alt='Bubu and Dudu '+({Journal:'writing and reading',Notes:'writing notes',Mood:'comforting each other',Memories:'looking through memories',Bible:'reading the Bible'}[p]);const name=journalArt[p],still=matchMedia('(prefers-reduced-motion: reduce)').matches;im.src='assets/my-journal/'+name+(still?'-still.png':'.webp');im.onerror=()=>{im.onerror=null;im.src='assets/my-journal/'+name+'-still.png'};art.append(im);if(journalCelebrating)art.append(el('span','♡','journal-celebrate'));scene.append(art);
+ const p=page,scene=el('section',null,'journal-scene leaf');scene.dataset.phase=m.toLowerCase();
+ const top=el('div',null,'journal-top'),gear=btn('⚙',()=>{journalSettingsReturn=p;settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood journal-gear');gear.setAttribute('aria-label','Journal settings');const journalActions=el('div',null,'journal-header-actions');if(p!=='Journal')journalActions.append(btn('Home',()=>go('Home'),'day-wood journal-home'));journalActions.append(gear);top.append(btn(p==='Journal'?'‹ Home':'‹ Back',()=>go(p==='Journal'?'Home':'Journal'),'day-wood journal-back'),el('div','The AlphaLifaLounge','day-wood journal-brand'),journalActions);scene.append(top,el('h1',p==='Journal'||p==='Bible'?'My Journal':p,'day-wood journal-title'));
+ const art=el('div',null,'journal-art');const im=el('img');im.alt='Bubu and Dudu '+({Journal:'writing and reading',Notes:'writing notes',Mood:'comforting each other',Memories:'looking through memories',Bible:'reading the Bible'}[p]);const name=journalArt[p],still=matchMedia('(prefers-reduced-motion: reduce)').matches;im.src='assets/my-journal/'+name+(still?'-still.png':'.webp');im.onerror=()=>{im.onerror=null;im.src='assets/my-journal/'+name+'-still.png'};art.append(im);if(journalCelebrating)art.append(el('span','♡','journal-celebrate'));if(p==='Journal'||p==='Bible'){
+  const tabs=el('nav',null,'day-paper leaf-tabs');tabs.setAttribute('aria-label','Journal sections');
+  for(const [key,title,icon] of [['Journal','Journal','📒'],['Bible','Spiritual Corner','📖']]){
+   const b=btn('',()=>{if(page!==key)go(key)},'leaf-tab');
+   b.setAttribute('aria-pressed',String(p===key));b.setAttribute('aria-label',title);
+   b.append(el('span',icon),el('strong',title));tabs.append(b)
+  }
+  scene.append(tabs)
+ }else scene.append(art);
  if(journalMessage){const status=el('p',journalMessage,'journal-status');status.setAttribute('role','status');scene.append(status)}
- if(p==='Bible'&&!journalEditor)scene.append(biblePanel());
- if(p==='Journal'){
-  const mood=el('section',null,'day-paper journal-panel');mood.append(el('h2','How are you feeling?'));const today=journalMoodAt(dateKey());mood.append(journalChooseIconRow(today?.values?.[0],v=>journalSaveMood(v,today?.values?.[1]||'')));if(today)mood.append(el('p','Today: '+today.values[0],'journal-note'));mood.append(btn('+ New Entry',()=>journalStartEdit(p),'journal-primary'));scene.append(mood);
+ if(journalEditor?.page===p){
+  const dialog=el('dialog',null,'bloom-dialog leaf-modal'),editor=journalEditorPanel(p);
+  const status=scene.querySelector('.journal-status');if(status)editor.prepend(status);
+  const focus=btn('⛶ Writing mode',()=>{const full=dialog.dataset.focus!=='yes';dialog.dataset.focus=full?'yes':'no';focus.textContent=full?'Exit writing mode':'⛶ Writing mode';editor.querySelector('textarea')?.focus()},'journal-small leaf-write-mode');
+  editor.prepend(focus);
+  dialog.oncancel=event=>{event.preventDefault();journalEditor=null;journalMessage='';render()};
+  dialog.append(editor);scene.append(dialog);$('content').replaceChildren(scene);
+  if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
+  return
+ }
+ if(p==='Bible'){
+  scene.append(biblePanel(art));
+  if(readingFocus){scene.classList.add('leaf-reading');$('content').replaceChildren(scene);return}
+ }else if(p==='Journal'){
+  const mood=el('section',null,'day-paper journal-panel'),today=journalMoodAt(dateKey());
+  const hero=el('div',null,'leaf-hero'),words=el('div',null,'leaf-words');
+  words.append(el('h2','How are you feeling?'),el('strong',new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})));
+  hero.append(art,words);
+  mood.append(hero,journalChooseIconRow(today?.values?.[0],v=>journalSaveMood(v,today?.values?.[1]||'')));
+  scene.append(mood,btn('🪶 Write an entry',()=>journalStartEdit(p),'journal-primary leaf-write'));
  }else if(p==='Mood'){
   const key=journalMoodDate||dateKey(),todayKey=dateKey(),selected=journalMoodAt(key);
   const panel=el('section',null,'day-paper journal-panel');panel.append(el('h2','How are you feeling?'));const date=el('input');date.type='date';date.max=todayKey;date.value=key;date.setAttribute('aria-label','Mood date');date.onchange=()=>journalMoodSelect(date.value);const chooser=el('div',null,'journal-mood-date');chooser.append(date,btn('Today',()=>journalMoodSelect(todayKey),'journal-small'));panel.append(chooser,journalChooseIconRow(journalMoodChoice||selected?.values?.[0],journalPickMood));
@@ -2395,10 +2452,21 @@ function renderJournal(m){
   }
   scene.append(panel)
  }
- if(journalEditor?.page===p)scene.append(journalEditorPanel(p));
+
  if(p==='Memories')scene.append(renderMemoriesLifeRecap());
- if(p==='Journal'){const nav=el('div',null,'journal-nav');for(const [key,icon] of [['Notes','📝'],['Mood','💗'],['Memories','📷'],['Bible','📖']]){const b=btn('',()=>go(key),'day-wood');b.append(el('span',icon),el('strong',key));nav.append(b)}scene.append(nav)}
- if(p!=='Mood')scene.append(journalEntries(p,p==='Journal'?'Recent Entries':p==='Notes'?'My Notes':p==='Memories'?(journalPrivateOnly?'Private Memories':'My Memories'):'Saved Reflections'));
+ if(p==='Journal'){
+  const nav=el('div',null,'leaf-shortcuts');
+  for(const [key,icon,label] of [['Notes','📝','Notes'],['Mood','💗','Mood log'],['Memories','🖼️','Memories']]){
+   const b=btn('',()=>go(key),'day-paper');b.setAttribute('aria-label',label);
+   b.append(el('span',icon),el('strong',label));nav.append(b)
+  }
+  scene.append(nav)
+ }
+ if(p==='Bible'){
+  const fold=btn('📔 Saved reflections '+(reflectionList?'⌄':'›'),()=>{reflectionList=!reflectionList;render()},'day-paper leaf-fold');
+  fold.setAttribute('aria-expanded',String(reflectionList));scene.append(fold);
+  if(reflectionList)scene.append(btn('＋ New reflection',()=>journalStartEdit('Bible'),'journal-primary'),journalEntries(p,'Reflections'))
+ }else if(p!=='Mood')scene.append(journalEntries(p,p==='Journal'?'Recent entries':p==='Notes'?'My Notes':journalPrivateOnly?'Private Memories':'My Memories'));
  $('content').replaceChildren(scene)
 }
 
@@ -2628,6 +2696,7 @@ function privacyLockNow(){
  privacyUnlocked=false;render();
 }
 function renderPrivacyLockScreen(){
+ for(const dialog of document.querySelectorAll("dialog[open]"))dialog.close();
  if(privacyLockOverlay?.isConnected)return;
  privacyLockOverlay=el('main',null,'privacy-lock-screen');
  privacyLockOverlay.setAttribute('role','dialog');privacyLockOverlay.setAttribute('aria-modal','true');privacyLockOverlay.setAttribute('aria-label','Unlock AlphaLifaLounge');
@@ -3207,7 +3276,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.5').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.6').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3231,7 +3300,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.5. These views share the original record editors and commit handlers.
+// V3.1.6. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));
