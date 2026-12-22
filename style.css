@@ -2249,7 +2249,7 @@ body[data-page="Finance"] .finance-dashboard-panels .finance-budget-form{display
 body[data-page="Finance"] .finance-top{background:#d7e7f3ee;border-radius:0 0 15px 15px}
 body[data-page="Finance"] .finance-dashboard-panels .finance-opening summary{min-height:44px;display:list-item;padding:8px 0}
 
-/* 3.1.3 • My Day and Everyday Tools */
+/* 3.1.4 • My Day and Everyday Tools */
 .cozy .day-scene{gap:14px;padding:16px clamp(9px,3vw,28px) max(18px,env(safe-area-inset-bottom));background-size:cover;background-position:center bottom}
 .cozy .day-title{padding:7px 29px;border-radius:50px;font-size:clamp(21px,5vw,29px)}
 .cozy-columns,.cozy-directory,.cozy-stack{display:grid;gap:12px;width:100%;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -2312,4 +2312,63 @@ body:not(.home) .cozy .day-checklist .day-check{min-height:42px;font-size:15px;g
 body:not(.home) .cozy .day-brand{overflow-wrap:anywhere;font-size:13px;padding:6px 3px}
 .cozy .day-icon{width:35px;min-width:35px}
 .cozy .day-top,.cozy .tools-header{gap:4px}
+}
+
+/* V3.1.4 • Daily tools */
+body[data-tool=yes] .bloom .feature-banner,.bloom .bloom-stack{width:min(100%,720px);max-width:720px;min-width:0;grid-template-columns:minmax(0,1fr)}
+body[data-tool=yes] .bloom .feature-banner{grid-template-columns:40% minmax(0,1fr);padding:10px 14px;gap:12px}
+.bloom .feature-art-wrap{max-width:156px}
+.bloom .feature-stats{display:grid;gap:8px;text-align:left;padding-left:12px;border-left:1px solid #ddaa6e;min-width:0;overflow-wrap:anywhere}
+.bloom .feature-stats strong{font-size:clamp(16px,4.3vw,21px);color:#543016}
+.bloom progress{appearance:none;height:16px;overflow:hidden;width:100%;background:#f8e2bc;border:1px solid #b88142;border-radius:20px}
+.bloom progress::-webkit-progress-bar{background:#f8e2bc}
+.bloom progress::-webkit-progress-value{background:linear-gradient(#a5c933,#7da011);border-radius:20px}
+.bloom progress::-moz-progress-bar{background:#8eb422}
+.bloom .bloom-records{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.bloom .bloom-records>*,.bloom .task-filters,.bloom .task-status{background:linear-gradient(#fff9ea,#ffefcf);color:#512d19;border:2px solid #ad733b;border-radius:21px;box-shadow:inset 0 0 0 3px #fff7df,0 3px #87512880;padding:14px;margin:0;min-width:0}
+.bloom .task-filters{padding:5px;display:flex;align-items:center;gap:3px}
+body[data-tool=yes] .bloom .feature-panels .task-filters button{background:transparent;border:0;font-size:clamp(12px,3.5vw,17px);padding:5px 2px!important;min-width:0;flex:1;box-shadow:none;border-radius:15px;min-height:41px;color:#5d321b}
+body[data-tool=yes] .bloom .feature-panels button.task-filter[aria-pressed=true]{background:#dce990!important;color:#34400c!important}
+body[data-tool=yes] .bloom .feature-panels .task-filters .bloom-filter{flex:0 0 37px;font-size:23px}
+.bloom-extra{display:flex;flex-basis:100%;border-top:1px solid #deb881;padding-top:5px}
+.bloom .task-list-row{background:transparent;border:0;border-top:1px solid #dcb984;padding:10px 0 3px;border-radius:0;display:grid;grid-template-columns:minmax(0,1fr)}
+.bloom .task-row-main{grid-template-columns:24px auto minmax(0,1fr) 36px;align-items:center;gap:8px;width:100%}
+.bloom .bloom-records input[type=checkbox]{width:22px;height:22px;accent-color:#789718!important;flex:none;margin:0}
+.bloom .habit-head,.bloom .goal-head{display:flex;align-items:center;gap:9px}
+.bloom :is(.habit-copy,.goal-copy){min-width:0;flex:1;overflow-wrap:anywhere}
+.bloom :is(.task-row-copy,.habit-copy,.goal-copy)>strong{font-size:clamp(16px,4.6vw,20px);line-height:1.25;overflow-wrap:anywhere}
+.bloom-icon{display:grid;place-items:center;font-size:clamp(30px,9vw,49px);width:1.24em;flex:none;line-height:1.3}
+.bloom-icon .cozy-icon{width:100%}
+body[data-tool=yes] .bloom .feature-panels button.bloom-more{color:#63391c!important;background:transparent!important;border:0;box-shadow:none;min-width:32px;font-size:14px;padding:3px!important}
+body[data-tool=yes] .bloom .feature-panels .goal-head button.bloom-more{font-size:27px;color:#638919!important}
+.bloom .goal-head .bloom-more[aria-expanded=true]{transform:rotate(90deg)}
+.bloom .bloom-streak{display:inline-block;border-radius:18px;padding:4px 8px;background:#ffda9f;font-size:13px;margin-top:5px}
+.bloom .habit-week{border-top:1px solid #d4a76c;padding-top:9px}
+.bloom-day{width:min(100%,36px);aspect-ratio:1;display:grid;place-items:center;justify-self:center;background:#fbe4b9;border-radius:50%;font-weight:800}
+.bloom-day.hit{background:#c1df69;color:#374600}
+.bloom-day.rest{background:#eee6d7;color:#746550}
+.bloom-day.missed{background:#ffd7bc;color:#923714}
+.bloom-day[aria-current=date]{outline:2px solid #527505;outline-offset:-2px}
+body[data-page=Habits] .bloom .habit-head button[aria-pressed]{font-size:21px;min-width:39px;padding:5px!important}
+body[data-page=Habits] .bloom .habit-head button[aria-pressed=false]:enabled{background:#fffaf0!important;color:#77552a!important}
+body[data-page=Habits] .bloom .habit-head button[aria-pressed=true]{background:#739601!important;color:white!important}
+body[data-page=Habits] .bloom .habit-head button:disabled{font-size:12px;white-space:normal;max-width:56px}
+.bloom .bloom-next{display:flex;gap:10px;align-items:center;border-top:1px solid #d4a76c;padding:10px 0 1px;overflow-wrap:anywhere;cursor:pointer}
+.bloom .goal-meter-label{font-size:14px}
+.bloom .goal-meter{min-width:0}
+.bloom .goal-meter progress::-webkit-progress-value{background:#93b720}
+body[data-tool=yes] .bloom .feature-panels .bloom-add{width:100%;border-radius:25px;border:2px solid #8b732b;background:linear-gradient(#f1f9b8,#c6e06d);color:#38420b;font-size:21px;min-height:53px;box-shadow:0 3px #83622b}
+.bloom-dialog{padding:0;background:#fff4df;color:#5b331a;border:2px solid #a1652e;border-radius:22px;width:min(510px,94vw);max-height:88dvh;margin:auto;box-shadow:0 12px 42px #381c1355}
+.bloom-dialog::backdrop{background:#36200f80;backdrop-filter:blur(3px)}
+.bloom-dialog .card{margin:0;position:relative}
+.bloom-dialog h2{padding:6px 42px 5px 0}
+.bloom-dialog .bloom-close{position:absolute;top:8px;right:8px;min-width:38px;font-size:20px}
+.bloom .task-status{padding:9px 14px;font-size:14px}
+.bloom .bloom-stack [hidden]{display:none!important}
+@media(max-width:390px){
+.bloom .bloom-records>*{padding:10px}
+.bloom .habit-head,.bloom .task-row-main{gap:5px}
+.bloom .bloom-icon{font-size:27px}
+.bloom .bloom-streak{font-size:12px;padding:4px}
+body[data-tool=yes] .bloom .feature-panels .task-filters button{font-size:12px}
 }
