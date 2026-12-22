@@ -1811,7 +1811,8 @@ function renderWellness(){
  const today=dateKey();if(!validCalendarDate(wellnessDate)||wellnessDate>today)wellnessDate=today;
  const key=wellnessDate,record=wellnessDay(key),mood=wellnessMood(key);
  const c=card('Daily wellness check-in',true),nav=el('div',null,'planner-nav'),prev=btn('‹',()=>wellnessSelect(habitShift(key,-1))),next=btn('›',()=>wellnessSelect(habitShift(key,1))),picker=el('input');
- prev.setAttribute('aria-label','Previous wellness day');next.setAttribute('aria-label','Next wellness day');next.disabled=key>=today;picker.type='date';picker.max=today;picker.value=key;picker.setAttribute('aria-label','Wellness date');picker.onchange=()=>wellnessSelect(picker.value);nav.append(prev,picker,next);c.append(nav,btn('Today',()=>wellnessSelect(today),'task-filter'));
+ prev.setAttribute('aria-label','Previous wellness day');next.setAttribute('aria-label','Next wellness day');next.disabled=key>=today;picker.type='date';picker.max=today;picker.value=key;picker.setAttribute('aria-label','Wellness date');picker.onchange=()=>wellnessSelect(picker.value);nav.append(prev,picker,next);c.firstChild.remove();nav.classList.add('care-date');c.append(nav);
+ if(key!==today)nav.append(btn('Today',()=>wellnessSelect(today),'task-filter'));
  if(!wellnessDraft)wellnessDraft={mood:mood||'No change',energy:record.energy||'Not recorded',sleep:record.sleep??'',water:record.water??'',movement:record.movement??'',note:record.note||''};
  const form=el('form',null,'wellness-form');
  const moodWrap=el('div',null,'wellness-mood-wrap');moodWrap.append(el('strong','How are you feeling?'));const moods=el('div',null,'wellness-moods');
@@ -1820,27 +1821,53 @@ function renderWellness(){
  function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=String(wellnessDraft[k]??'');v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>wellnessDraft[k]=v.value;w.append(v);form.append(w);return v}
  const energy=field('Energy','energy','select',wellnessEnergy),sleep=field('Sleep hours (optional)','sleep','number'),water=field('Water glasses (optional)','water','number'),movement=field('Movement minutes (optional)','movement','number'),note=field('Wellness note (optional)','note','textarea');
  for(const [v,max,step] of [[sleep,24,.25],[water,100,1],[movement,1440,1]]){v.min=0;v.max=max;v.step=step;v.placeholder='Not recorded'}note.maxLength=1000;note.rows=3;
- const actions=el('div',null,'task-form-actions'),submit=el('button','Save check-in','primary');submit.type='submit';actions.append(submit);
- if(wellnessHasDay(record)){const clear=btn('Clear wellness entry',()=>{if(!confirm('Clear wellness details for this date? Your journal mood will be kept.'))return;wellnessMessageAt='checkin';wellnessDraft=null;wellnessCommit(()=>{delete db.wellnessDays[key]},'Wellness details cleared. Journal mood kept.')});clear.type='button';actions.append(clear)}form.append(actions);
- form.onsubmit=e=>{e.preventDefault();wellnessMessageAt='checkin';Object.assign(wellnessDraft,{energy:energy.value,sleep:sleep.value,water:water.value,movement:movement.value,note:note.value});const sh=wellnessNumber(sleep.value,24),wg=wellnessNumber(water.value,100,true),mv=wellnessNumber(movement.value,1440,true);
-  if([sh,wg,mv].some(Number.isNaN)||!wellnessEnergy.includes(energy.value)){wellnessMessage='Enter valid nonnegative values within the displayed limits.';render();return}
-  const nextRecord={};if(energy.value!=='Not recorded')nextRecord.energy=energy.value;if(sh!==null)nextRecord.sleep=sh;if(wg!==null)nextRecord.water=wg;if(mv!==null)nextRecord.movement=mv;if(note.value.trim())nextRecord.note=note.value.trim().slice(0,1000);
+ const options=el('details',null,'care-note day-paper');
+ options.append(el('summary',wellnessDraft.note?'📝 Edit note & options':'📝 Note & options'),note.parentElement);
+ energy.parentElement.remove();
+ const choices=el('div',null,'care-energy');choices.append(el('strong','⚡ Energy'));
+ for(const val of wellnessEnergy.slice(1)){
+  const b=btn(val,()=>{
+   wellnessDraft.energy=wellnessDraft.energy===val?'Not recorded':val;
+   for(const child of choices.children)if(child!==choices.firstChild)child.setAttribute('aria-pressed',String(child.textContent===wellnessDraft.energy))
+  },'care-choice');b.type='button';b.setAttribute('aria-pressed',String(wellnessDraft.energy===val));choices.append(b)
+ }
+ moodWrap.append(choices);moodWrap.classList.add('day-paper');
+ const metrics=el('div',null,'care-metrics');
+ for(const [key,title,unit,icon,v,delta] of [['water','Water','glasses','💧',water,1],['sleep','Sleep','hours','🌙',sleep,.25],['movement','Movement','minutes','👟',movement,5]]){
+  const tile=el('div',null,'day-paper care-metric'),label=v.parentElement;
+  label.firstChild.textContent=title;v.placeholder='—';v.setAttribute('aria-label',title+' in '+unit);
+  const buttons=el('div',null,'care-step');
+  for(const direction of [-1,1]){
+   const b=btn(direction===1?'+':'−',()=>{
+    const next=Number(v.value||0)+direction*delta;
+    v.value=String(Math.max(0,Math.min(Number(v.max),next)));wellnessDraft[key]=v.value
+   },'care-stepper');b.type='button';b.setAttribute('aria-label',(direction===1?'Increase ':'Decrease ')+title.toLowerCase());buttons.append(b)
+  }
+  tile.append(el('span',icon,'care-icon'),label,el('small',unit),buttons);metrics.append(tile)
+ }
+ form.append(metrics);
+ const actions=el('div',null,'task-form-actions'),submit=el('button','✓ Save check-in','primary');submit.type='submit';actions.append(submit);
+ if(wellnessHasDay(record)){const clear=btn('Clear wellness entry',()=>{if(!confirm('Clear wellness details for this date? Your journal mood will be kept.'))return;wellnessMessageAt='checkin';wellnessDraft=null;wellnessCommit(()=>{delete db.wellnessDays[key]},'Wellness details cleared. Journal mood kept.')});clear.type='button';options.append(clear)}form.append(actions,options);
+ form.onsubmit=e=>{e.preventDefault();wellnessMessageAt='checkin';Object.assign(wellnessDraft,{sleep:sleep.value,water:water.value,movement:movement.value,note:note.value});const sh=wellnessNumber(sleep.value,24),wg=wellnessNumber(water.value,100,true),mv=wellnessNumber(movement.value,1440,true);
+  if([sh,wg,mv].some(Number.isNaN)||!wellnessEnergy.includes(wellnessDraft.energy)){wellnessMessage='Enter valid nonnegative values within the displayed limits.';render();return}
+  const nextRecord={};if(wellnessDraft.energy!=='Not recorded')nextRecord.energy=wellnessDraft.energy;if(sh!==null)nextRecord.sleep=sh;if(wg!==null)nextRecord.water=wg;if(mv!==null)nextRecord.movement=mv;if(note.value.trim())nextRecord.note=note.value.trim().slice(0,1000);
   const selected=wellnessDraft.mood;if(!wellnessHasDay(nextRecord)&&!journalMoodOptions.some(x=>x[0]===selected)){wellnessMessage='Add at least one detail or choose a mood.';render();return}
   wellnessDraft=null;wellnessCommit(()=>{if(!db.wellnessDays||typeof db.wellnessDays!=='object'||Array.isArray(db.wellnessDays))db.wellnessDays={};if(wellnessHasDay(nextRecord))db.wellnessDays[key]=nextRecord;else delete db.wellnessDays[key];if(journalMoodOptions.some(x=>x[0]===selected)){const old=journalList('Mood'),existing=old.find(e=>e.date===key);db.Mood=[...old.filter(e=>e.date!==key),{...(existing||{}),values:[selected,existing?.values?.[1]||''],date:key}]}},'Wellness check-in saved.')
- };c.append(form,el('p','Record only what you want to track. These are personal observations, not health assessments.','hint'));
+ };c.append(form);options.append(el('p','All fields are optional. Tap a selected energy level again to clear it.','hint'));
  if(db.energy&&db.energy!=='Not logged'||db.sleep)c.append(el('p','Earlier undated entry: '+(db.energy&&db.energy!=='Not logged'?'Energy '+db.energy:'')+(db.sleep?' · Sleep '+db.sleep:'')+'. Kept separately from dated records.','hint'));
  if(wellnessMessage&&wellnessMessageAt==='checkin'){const status=el('p',wellnessMessage,'task-status');status.setAttribute('role','status');c.append(status)}
- const tasks=card('My self-care activities',true),due=wellnessDue(key),completed=due.filter(a=>wellnessChecked(a,key)).length,bar=el('progress');bar.max=Math.max(1,due.length);bar.value=completed;bar.setAttribute('aria-label','Self-care activity progress');tasks.append(el('p',completed+' / '+due.length+' activities recorded'),bar);
+ const tasks=card('💗 Self-care',true),due=wellnessDue(key),completed=due.filter(a=>wellnessChecked(a,key)).length;tasks.firstChild.append(el('span',completed+' of '+due.length,'care-count'));
  const all=wellnessActivities();for(const a of all){
   const row=el('article',null,'wellness-activity'),main=el('div',null,'wellness-activity-main'),checkbox=el('input');checkbox.type='checkbox';checkbox.checked=wellnessChecked(a,key);checkbox.disabled=!due.includes(a);checkbox.setAttribute('aria-label','Complete wellness '+a.values[0]+' on '+key);checkbox.onchange=()=>wellnessToggle(a,key,checkbox.checked);
   const copy=el('div');copy.append(el('strong',a.values[0],checkbox.checked?'task-done':''));if(!due.includes(a))copy.append(el('p','Starts '+plannerDateLabel(a.wellnessStart),'finance-entry-meta'));main.append(checkbox,copy);row.append(main);
   const controls=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{wellnessActivityEdit=a;wellnessActivityDraft=a.values[0];wellnessMessage='';render()}),del=btn('Delete',()=>{if(!confirm('Delete this self-care activity and its completion history?'))return;if(wellnessActivityEdit===a){wellnessActivityEdit=null;wellnessActivityDraft=''}wellnessMessageAt='activity';wellnessCommit(()=>{db.Wellness=wellnessActivities().filter(x=>x!==a)},'Activity deleted.')});
-  edit.setAttribute('aria-label','Edit wellness activity '+a.values[0]);del.setAttribute('aria-label','Delete wellness activity '+a.values[0]);controls.append(edit,del);row.append(controls);tasks.append(row)
+  edit.setAttribute('aria-label','Edit wellness activity '+a.values[0]);del.setAttribute('aria-label','Delete wellness activity '+a.values[0]);controls.append(edit,del);bloomOptions(row,main,controls,a.values[0]);tasks.append(row)
  }
  if(!all.length)tasks.append(el('p','Add a self-care activity that feels meaningful to you.','task-empty'));
  const af=el('form',null,'wellness-activity-form'),label=el('label',null,'task-field'),input=el('input');label.append(el('span',wellnessActivityEdit?'Edit activity':'New activity'));input.type='text';input.required=true;input.maxLength=100;input.value=wellnessActivityDraft;input.setAttribute('aria-label','Wellness activity name');input.oninput=()=>wellnessActivityDraft=input.value;label.append(input);const add=el('button',wellnessActivityEdit?'Save activity':'Add activity','primary');add.type='submit';af.append(label,add);
  if(wellnessActivityEdit){const cancel=btn('Cancel activity edit',()=>{wellnessActivityEdit=null;wellnessActivityDraft='';wellnessMessage='';render()});cancel.type='button';af.append(cancel)}
- af.onsubmit=e=>{e.preventDefault();wellnessMessageAt='activity';const title=input.value.trim().slice(0,100);if(!title)return;const existing=wellnessActivityEdit;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessCommit(()=>{if(existing)existing.values[0]=title;else list('Wellness').push({values:[title],done:false,wellnessStart:key,wellnessHistory:{}})},existing?'Activity updated.':'Daily self-care activity added.')};tasks.append(af);
+ af.onsubmit=e=>{e.preventDefault();wellnessMessageAt='activity';const title=input.value.trim().slice(0,100);if(!title)return;const existing=wellnessActivityEdit;wellnessActivityEdit=null;wellnessActivityDraft='';wellnessCommit(()=>{if(existing)existing.values[0]=title;else list('Wellness').push({values:[title],done:false,wellnessStart:key,wellnessHistory:{}})},existing?'Activity updated.':'Daily self-care activity added.')};const addPanel=el('details',null,'care-edit');addPanel.open=!!wellnessActivityEdit||!!wellnessActivityDraft;
+ addPanel.append(el('summary',wellnessActivityEdit?'Edit activity':'＋ Add activity'),af);tasks.append(addPanel);
  if(wellnessMessage&&wellnessMessageAt==='activity'){const status=el('p',wellnessMessage,'task-status');status.setAttribute('role','status');tasks.append(status)}
  const history=card('Recent wellness check-ins',true),days=Array.from({length:7},(_,i)=>habitShift(key,-6+i));
  const moodGrid=el('div',null,'wellness-week');for(const day of days){const rec=wellnessDay(day),m=wellnessMood(day),icon=journalMoodOptions.find(x=>x[0]===m)?.[1]||'—',b=btn('',()=>wellnessSelect(day),'wellness-week-day');b.setAttribute('aria-label','View wellness '+day+(m?' '+m:''));b.setAttribute('aria-pressed',String(day===key));b.append(el('span',new Date(day+'T12:00:00').toLocaleDateString(undefined,{weekday:'short'})),el('strong',icon),el('span',rec.sleep===undefined?'—':rec.sleep+'h'));moodGrid.append(b)}history.append(moodGrid,el('p','Mood and recorded sleep hours for seven days. A dash means not recorded.','finance-entry-meta'));
@@ -1884,7 +1911,7 @@ function decorateToolPage(p,m){
  const top=el('div',null,'tools-header');
  top.append(btn('‹ Back',()=>{if(syncBackAction())return;go(p==='Tasks'?taskBack:p==='Habits'?habitBack:p==='Goals'?goalBack:p==='Planner'?plannerBack:p==='Calendar'?calendarBack:p==='Schedules'?scheduleBack:p==='Focus'?focusBack:p==='Finance'?financeBack:p==='Savings'?savingsBack:p==='Debt Tracker'?debtBack:p==='Wellness'?wellnessBack:dayToolReturn===p?'Everyday Tools':'My Day')},'day-wood tools-back'),el('div','The AlphaLifaLounge','day-wood day-brand'),btn('Home',()=>go('Home'),'day-wood tools-home'));
  const bloom=['Tasks','Habits','Goals'].includes(p);
- scene.append(top,el('h1',organizerPages.includes(p)?'My Organizer':bloom?'My '+p:p,'day-wood day-title tools-title'));
+ scene.append(top,el('h1',p==='Wellness'?'My Wellness':organizerPages.includes(p)?'My Organizer':bloom?'My '+p:p,'day-wood day-title tools-title'));
  const banner=el('section',null,'day-paper feature-banner');
  const art=el('div',null,'feature-art');art.setAttribute('role','img');art.setAttribute('aria-label',info.alt);
  art.style.setProperty('--sprite-x',(info.cell%4)*100/3+'%');art.style.setProperty('--sprite-y',Math.floor(info.cell/4)*50+'%');
@@ -1907,6 +1934,21 @@ function decorateToolPage(p,m){
  else if(p==='Planner'){const today=dateKey(),rows=plannerRows(today);stats.append(el('strong',String(rows.length),'feature-stat-value'),el('p',rows.filter(r=>r.kind==='Event').length+' events · '+rows.filter(r=>['Task','Plan','Schedule','Habit','Goal'].includes(r.kind)&&!r.done).length+' open activities today'))}
  else{stats.append(el('strong',String(items.length),'feature-stat-value'))}
  const motionToggle=addToolMotion(art,p);const artWrap=el('div',null,'feature-art-wrap');artWrap.append(art,motionToggle);banner.append(artWrap,stats);scene.append(banner);
+ if(p==='Wellness'){
+  dashboard.classList.add('cozy');dashboard.classList.add('care');
+  const gear=btn('⚙',()=>{journalSettingsReturn='Wellness';settingsFromGarden=false;settingsFromDay=false;go('Settings')},'day-wood garden-gear');
+  gear.setAttribute('aria-label','Wellness settings');
+  const right=el('div',null,'care-nav-actions');
+  right.append(top.children[2],gear);top.append(right);
+  document.body.dataset.dayPhase=m;
+  const [check,activities,history]=cards,hero=el('div',null,'care-hero'),mood=check.querySelector('.wellness-mood-wrap');
+  hero.append(artWrap,mood.firstChild);mood.prepend(hero);banner.remove();
+  check.className='care-check';activities.className='day-paper care-activities';
+  const past=el('details',null,'day-paper care-history');history.firstChild.remove();history.className='care-records';
+  past.append(el('summary','📅 Check-in history'),history);
+  const stack=el('div',null,'feature-panels care-stack');stack.append(check,activities,past);
+  scene.append(stack);dashboard.append(scene);root.replaceChildren(dashboard);return
+ }
  if(organizerPages.includes(p))return organizerPage(p,root,dashboard,scene,banner,stats,cards);
  if(bloom)return bloomPage(p,root,dashboard,scene,banner,stats,cards);
  const panels=el('div',null,'feature-panels');panels.append(...cards);scene.append(panels);dashboard.append(scene);root.replaceChildren(dashboard);
@@ -2019,30 +2061,53 @@ function characterDailyReaction(){
 function renderGarden(m){
  gardenSyncRewards();const g=gardenState();try{save()}catch{gardenMessage='Storage is full or unavailable. Export a backup before making changes.'}
  const mature=g.plots.filter(p=>p&&p.stage===3).length, planted=g.plots.filter(Boolean).length, seeds=gardenSeeds(g), lifetime=gardenLifetime(g), harvested=gardenHarvested(g);
- const root=$('content'),scene=el('section',null,'living-garden');scene.dataset.phase=m.toLowerCase();
+ const root=$('content'),scene=el('section',null,'living-garden grove');scene.dataset.phase=m.toLowerCase();
  const top=el('div',null,'garden-top');const gear=btn('⚙',()=>{settingsFromGarden=true;go('Settings')},'day-wood garden-gear');gear.setAttribute('aria-label','Garden settings');top.append(btn('‹ Home',()=>go('Home'),'day-wood garden-home'),el('div','The AlphaLifaLounge','day-wood garden-brand'),gear);
  scene.append(top,el('h1','My Garden','day-wood garden-title'));
- const resources=el('div',null,'garden-resources');resources.append(el('span','🌱 '+seeds+' seeds'),el('span','🌸 '+mature+' blooming'),el('span','🧺 '+harvested+' collected'));scene.append(resources);
+ const resources=el('div',null,'garden-resources day-paper');resources.append(el('span','🌱 '+seeds+' seeds'),el('span','🌸 '+mature+' blooming'),el('span','🧺 '+harvested+' collected'));scene.append(resources);
  const field=el('div',null,'garden-field');const char=el('img');char.className='garden-companions';char.alt='Bubu and Dudu '+({idle:'in their garden',water:'watering',plant:'planting',celebrate:'celebrating'}[gardenAnimation]);char.src=gardenAsset+gardenAnimation+(matchMedia('(prefers-reduced-motion: reduce)').matches?'-still.png':'.webp');char.onerror=()=>{char.onerror=null;char.src=gardenAsset+gardenAnimation+'-still.png'};field.append(char);
  const seasonBadge=el('div',null,'character-season-badge');const activeSeason=characterSeasons.find(x=>x.id===resolvedCharacterSeason());seasonBadge.textContent=(activeSeason?.emoji||'🌸')+' '+(activeSeason?.name||'Spring garden');field.append(seasonBadge);
  if(g.decor.includes('bench')){const img=el('img');img.src=gardenAsset+'bench.png';img.alt='Wooden garden bench';img.className='garden-decor garden-bench';field.append(img)}
  if(g.decor.includes('lantern')){const img=el('img');img.src=gardenAsset+'lantern.png';img.alt='Flowerpot and lantern';img.className='garden-decor garden-lantern';field.append(img)}
  const grid=el('div',null,'garden-plots');grid.setAttribute('role','group');grid.setAttribute('aria-label','Six garden plots');
- g.plots.forEach((p,i)=>{const b=btn('',()=>{gardenSelected=i;gardenMessage='';if(gardenPanel==='plant'&&p)gardenPanel='';render()},'garden-plot');b.setAttribute('aria-pressed',String(i===gardenSelected));const label=p?(gardenFlowers[p.type]+' · '+['','Sprout','Growing','Blooming'][p.stage]):'Empty plot';b.setAttribute('aria-label','Plot '+(i+1)+': '+label);const image=el('img');image.alt='';image.src=gardenAsset+(p?(p.stage===1?'sprout':p.stage===2?'leafy':p.type):'empty')+'.png';b.append(image,el('span',p?['','Sprout','Growing','Bloom'][p.stage]:'Empty','garden-plot-label'));grid.append(b)});
+ g.plots.forEach((p,i)=>{const b=btn('',()=>{gardenSelected=i;gardenMessage='';gardenPanel='';render()},'garden-plot');b.setAttribute('aria-pressed',String(i===gardenSelected));const label=p?(gardenFlowers[p.type]+' · '+['','Sprout','Growing','Blooming'][p.stage]):'Empty plot';b.setAttribute('aria-label','Plot '+(i+1)+': '+label);const image=el('img');image.alt='';image.src=gardenAsset+(p?(p.stage===1?'sprout':p.stage===2?'leafy':p.type):'empty')+'.png';b.append(image);if(!p)b.append(el('span','＋','grove-plus'));grid.append(b)});
  field.append(grid);scene.append(field);
- const action=el('div',null,'garden-actions');
  function play(kind,msg){gardenAnimation=kind;gardenMessage=msg;window.clearTimeout(gardenAnimTimer);render();gardenAnimTimer=setTimeout(()=>{gardenAnimation='idle';if(page==='My Garden'||page==='Garden')render()},2400)}
  function notice(msg){gardenMessage=msg;render()}
  function commit(action,kind,msg){const before=JSON.stringify(db);try{action();save()}catch{db=JSON.parse(before);notice('Could not save your garden changes. Previous garden data was kept.');return}if(kind)play(kind,msg);else notice(msg)}
- action.append(btn('💧 Water',()=>{const p=g.plots[gardenSelected];if(!p)return notice('Choose a planted plot first.');if(p.stage===3)return notice('This flower is already blooming!');if(p.lastWater===dateKey())return notice('Already watered today. Come back tomorrow.');commit(()=>{p.lastWater=dateKey();p.stage++;db.gardenWatered=(Number(db.gardenWatered)||0)+1},p.stage===2?'celebrate':'water',p.stage===2?'Your flower has bloomed! ♡':'A little water, a little growth!')},'day-wood'),btn('🌱 Plant',()=>{if(g.plots[gardenSelected])return notice('Choose an empty plot to plant a seed.');gardenPanel=gardenPanel==='plant'?'':'plant';gardenMessage='';render()},'day-wood'),btn('🪴 Decorate',()=>{gardenPanel=gardenPanel==='decorate'?'':'decorate';gardenMessage='';render()},'day-wood'));scene.append(action);
+ const waterButton=btn('💧 Water',()=>{const p=g.plots[gardenSelected];if(!p)return notice('Choose a planted plot first.');if(p.stage===3)return notice('This flower is already blooming!');if(p.lastWater===dateKey())return notice('Already watered today. Come back tomorrow.');commit(()=>{p.lastWater=dateKey();p.stage++;db.gardenWatered=(Number(db.gardenWatered)||0)+1},p.stage===2?'celebrate':'water',p.stage===2?'Your flower has bloomed! ♡':'A little water, a little growth!')},'grove-primary');
+ function openPanel(name){
+  gardenPanel=gardenPanel===name?'':name;gardenMessage='';render();
+  if(gardenPanel)root.querySelector('.garden-panel')?.scrollIntoView({block:'nearest'})
+ }
+ const plantButton=btn('🌱 Plant',()=>openPanel('plant'),'grove-primary');
  const selected=g.plots[gardenSelected],details=el('section',null,'garden-bed-details day-paper');
- details.append(el('strong','Plot '+(gardenSelected+1)+' · '+(selected?gardenFlowers[selected.type]:'Empty bed')));
- if(selected){details.append(el('span',selected.stage===3?'Ready to harvest or keep blooming.':selected.lastWater===dateKey()?'Watered today · next watering tomorrow.':(3-selected.stage)+' watering day'+(selected.stage===1?'s':'')+' until bloom.'));if(selected.plantedAt)details.append(el('small','Planted '+plannerDateLabel(selected.plantedAt)));
-  if(selected.stage===3){details.append(btn('🧺 Harvest bloom',()=>{const p=g.plots[gardenSelected];if(!p||p.stage!==3)return;if(!confirm('Harvest this flower? It will join your collection and return one seed.'))return;commit(()=>{g.harvested[p.type]++;g.plots[gardenSelected]=null;gardenPanel=''},'celebrate','Flower collected! One seed returned.')},'day-wood garden-harvest'))}
-  else details.append(btn('Clear bed',()=>{if(!confirm('Remove this growing plant? The seed will not be returned.'))return;commit(()=>{g.plots[gardenSelected]=null;gardenPanel=''},null,'The bed is ready for a new seed.')},'garden-clear'));
- }else details.append(el('span','Choose Plant to grow a flower here.'));
+ const info=el('div',null,'grove-info');
+ const icon=el('img');icon.alt='';icon.src=gardenAsset+(selected?selected.type:'empty')+'.png';
+ info.append(el('strong',selected?gardenFlowers[selected.type]:'Empty bed'),el('span','Plot '+(gardenSelected+1)+(selected?' · '+['','Sprout','Growing','Blooming'][selected.stage]:'')));
+ details.append(icon,info);
+ if(selected){
+  const growth=el('progress');growth.max=3;growth.value=selected.stage;growth.setAttribute('aria-label','Plant growth stage');
+  const watered=selected.lastWater===dateKey();
+  info.append(growth,el('small',selected.stage===3?'Ready to collect':watered?'Next watering tomorrow':(3-selected.stage)+' more watering day'+(selected.stage===1?'s':'')));
+  if(selected.stage<3){
+   waterButton.disabled=watered;if(watered)waterButton.textContent='✓ Watered';
+   details.append(waterButton)
+  }
+  const more=el('details',null,'grove-options');more.append(el('summary','Plant details'));
+  if(selected.plantedAt)more.append(el('small','Planted '+plannerDateLabel(selected.plantedAt)));
+  details.append(more);
+  if(selected.stage===3){details.append(btn('🧺 Harvest',()=>{const p=g.plots[gardenSelected];if(!p||p.stage!==3)return;if(!confirm('Harvest this flower? It will join your collection and return one seed.'))return;commit(()=>{g.harvested[p.type]++;g.plots[gardenSelected]=null;gardenPanel=''},'celebrate','Flower collected! One seed returned.')},'grove-primary garden-harvest'))}
+  else more.append(btn('Clear bed',()=>{if(!confirm('Remove this growing plant? The seed will not be returned.'))return;commit(()=>{g.plots[gardenSelected]=null;gardenPanel=''},null,'The bed is ready for a new seed.')},'garden-clear'));
+ }else{info.append(el('small',seeds?'Plant for 1 seed':'Earn seeds in My Day'));plantButton.disabled=!seeds;details.append(plantButton)}
  scene.append(details);
- const status=el('p',gardenMessage||'Choose a bed to tend your garden.','garden-status');status.setAttribute('role','status');scene.append(status);
+ const status=el('p',gardenMessage||'Choose a bed to tend your garden.','garden-status');status.setAttribute('role','status');if(gardenMessage)scene.append(status);
+ const toolbar=el('nav',null,'day-paper grove-nav');toolbar.setAttribute('aria-label','Garden tools');
+ for(const [id,label,icon] of [['rewards','Seeds','🌱'],['decorate','Decor','🪴'],['collection','Collection','🧺'],['progress','Progress','🏆']]){
+  const b=btn('',()=>openPanel(id),'grove-tool');b.setAttribute('aria-pressed',String(gardenPanel===id));b.setAttribute('aria-label',label);
+  b.append(el('span',icon),el('strong',label));toolbar.append(b)
+ }
+ scene.append(toolbar);
  if(gardenPanel){
   const panel=el('section',null,'day-paper garden-panel');const close=btn('✕',()=>{gardenPanel='';render()},'garden-close');close.setAttribute('aria-label','Close garden panel');panel.append(close);
   if(gardenPanel==='plant'){
@@ -2057,15 +2122,17 @@ function renderGarden(m){
    const rows=[['Starter seeds',3],['Earned from My Day',g.earned],['Returned from harvests',harvested],['Used for planting',g.spent]];
    for(const [label,n] of rows){const row=el('div',null,'garden-inventory-row');row.append(el('span',label),el('strong',String(n)));panel.append(row)}
    panel.append(el('p','Complete tasks, habits, goals and daily routine steps to earn seeds. Each completion reward is granted once.'),btn('Go to My Day',()=>go('My Day'),'day-wood garden-confirm'));
-  }else{
+  }else if(gardenPanel==='collection'){
    panel.append(el('h2','Garden Collection'));const choices=el('div',null,'garden-seed-choices');
    for(const [id,name] of Object.entries(gardenFlowers)){const div=el('div',null,'garden-choice');const img=el('img');img.src=gardenAsset+id+'.png';img.alt='';const live=g.plots.filter(p=>p&&p.type===id&&p.stage===3).length,n=live+g.harvested[id];div.append(img,el('strong',name),el('span',n?'Bloomed × '+n:'Not yet bloomed'),el('small',g.harvested[id]+' collected · '+live+' in garden'));choices.append(div)}panel.append(choices);
-  }scene.append(panel);
+  }else if(gardenPanel==='progress'){
+   const meter=el('progress');meter.max=2;meter.value=lifetime%2;meter.setAttribute('aria-label','Progress to next garden level');
+   const links=el('div',null,'garden-extra-links');links.append(btn('Achievements',()=>go('Achievements')),btn('Reports',()=>go('Reports')));
+   panel.append(el('h2','Garden progress'),el('p','Level '+(1+Math.floor(lifetime/2))+' · '+planted+' / 6 planted · '+lifetime+' lifetime blooms'),meter,el('p',(2-lifetime%2)+' more '+(lifetime%2?'bloom':'blooms')+' to next level'),links)
+  }
+  scene.append(panel)
  }
- const progress=el('section',null,'day-paper garden-progress');progress.append(el('h2','🌿 Garden Progress'),el('p','Level '+(1+Math.floor(lifetime/2))+' · '+planted+' / 6 planted · '+lifetime+' lifetime blooms'));
- const meter=el('progress');meter.max=2;meter.value=lifetime%2;meter.setAttribute('aria-label','Progress to next garden level');progress.append(meter,btn('🪴 Garden Collection',()=>{gardenPanel=gardenPanel==='collection'?'':'collection';render()},'day-wood garden-collection'));
- progress.append(el('small',(2-lifetime%2)+' more blooms to next level'));
- const links=el('div',null,'garden-extra-links');links.append(btn('🌱 Seed inventory',()=>{gardenPanel=gardenPanel==='rewards'?'':'rewards';render()}),btn('Achievements',()=>go('Achievements')),btn('Reports',()=>go('Reports')));progress.append(links);scene.append(progress);root.replaceChildren(scene);
+ root.replaceChildren(scene);
 }
 // V2.10.7 — journal organization, dated mood history and personal reflections.
 // V2.11.5 — Bible and Spiritual Corner. Scripture is public-domain WEB.
@@ -3276,7 +3343,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.6').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.7').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3300,7 +3367,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.6. These views share the original record editors and commit handlers.
+// V3.1.7. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));
