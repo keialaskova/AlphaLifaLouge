@@ -2249,7 +2249,7 @@ body[data-page="Finance"] .finance-dashboard-panels .finance-budget-form{display
 body[data-page="Finance"] .finance-top{background:#d7e7f3ee;border-radius:0 0 15px 15px}
 body[data-page="Finance"] .finance-dashboard-panels .finance-opening summary{min-height:44px;display:list-item;padding:8px 0}
 
-/* 3.1.4 • My Day and Everyday Tools */
+/* 3.1.5 • My Day and Everyday Tools */
 .cozy .day-scene{gap:14px;padding:16px clamp(9px,3vw,28px) max(18px,env(safe-area-inset-bottom));background-size:cover;background-position:center bottom}
 .cozy .day-title{padding:7px 29px;border-radius:50px;font-size:clamp(21px,5vw,29px)}
 .cozy-columns,.cozy-directory,.cozy-stack{display:grid;gap:12px;width:100%;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -2314,7 +2314,7 @@ body:not(.home) .cozy .day-brand{overflow-wrap:anywhere;font-size:13px;padding:6
 .cozy .day-top,.cozy .tools-header{gap:4px}
 }
 
-/* V3.1.4 • Daily tools */
+/* V3.1.5 • Daily tools */
 body[data-tool=yes] .bloom .feature-banner,.bloom .bloom-stack{width:min(100%,720px);max-width:720px;min-width:0;grid-template-columns:minmax(0,1fr)}
 body[data-tool=yes] .bloom .feature-banner{grid-template-columns:40% minmax(0,1fr);padding:10px 14px;gap:12px}
 .bloom .feature-art-wrap{max-width:156px}
@@ -2372,3 +2372,55 @@ body[data-tool=yes] .bloom .feature-panels .bloom-add{width:100%;border-radius:2
 .bloom .bloom-streak{font-size:12px;padding:4px}
 body[data-tool=yes] .bloom .feature-panels .task-filters button{font-size:12px}
 }
+
+
+/* 3.1.5 • My Organizer */
+body[data-tool=yes] .organizer .org-tabs,body[data-tool=yes] .organizer .org-stack{width:min(100%,760px);max-width:760px;min-width:0}
+.organizer .org-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+.organizer .org-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:3px}
+.organizer .org-tab{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:46px;padding:5px 1px;background:none;box-shadow:none;border:0;border-radius:16px;font-weight:800;font-size:clamp(13px,3.55vw,18px);color:#582f19}
+.org-tab .cozy-icon{width:32px}
+body[data-tool=yes] .organizer :is(.org-tab,.task-filter,.calendar-cell)[aria-pressed=true]{background:linear-gradient(#ecf7ab,#c3df60)!important;color:#3f4510!important;border-color:#859f34;box-shadow:none}
+body[data-tool=yes] .organizer .feature-banner{grid-template-columns:minmax(0,40%) minmax(0,1fr);padding:10px 14px;gap:12px}
+body[data-tool=yes] .organizer .feature-art-wrap{max-width:152px}
+body[data-tool=yes] .organizer .feature-stats{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-left:12px;border-left:1px solid #dfa663;min-width:0;font-size:clamp(15px,4vw,19px);color:#572e15}
+.organizer .feature-stats progress::-webkit-progress-value{background:#97bc26}
+body[data-tool=yes] .organizer .org-stack>.card{margin:0!important;border-radius:21px!important;border:2px solid #ac7133!important;background:linear-gradient(#fff9e7,#ffedc8)!important;box-shadow:inset 0 0 0 3px #fff9ec,0 3px #90562990;padding:clamp(10px,3vw,18px)!important}
+body[data-tool=yes] .organizer .org-calendar-head{background:none;box-shadow:none;border:0;padding:0 0 8px;grid-template-columns:minmax(0,30%) minmax(0,1fr)}
+body[data-tool=yes] .organizer .org-calendar-head .feature-stats{padding-left:6px;gap:4px}
+body[data-tool=yes] .organizer .org-calendar-head .calendar-nav{grid-template-columns:33px minmax(0,1fr) 33px;text-align:center;gap:0;margin:0}
+body[data-tool=yes] .organizer .org-calendar-head .calendar-nav button{background:none;border:none;font-size:25px;box-shadow:none;padding:0}
+.organizer .calendar-nav strong{font-size:clamp(14px,4vw,20px);line-height:1.2}
+.organizer .calendar-view-controls,.organizer .planner-views{display:flex;gap:4px;flex-wrap:nowrap;margin:0}
+body[data-tool=yes] .organizer .org-stack .task-filter{flex:1;min-width:0;padding:4px 2px!important;border:1px solid #d9b67e;border-radius:16px;font-size:clamp(12px,3.3vw,16px);background:#fff4dc;color:#55321d}
+.organizer .calendar-weekday{background:#ffe1a5;border-radius:9px;color:#673915;font-weight:800}
+body[data-page=Calendar] .organizer .feature-panels .calendar-cell{border:0;background:#fff9e551;box-shadow:none;border-bottom:1px solid #e6c386;font-size:16px;min-width:0}
+body[data-page=Calendar] .organizer .calendar-cell.calendar-today{outline:2px solid #c28632;outline-offset:-2px}
+body[data-tool=yes] .organizer .org-fold .calendar-jump{grid-template-columns:minmax(0,1fr)}
+.org-fold summary{cursor:pointer;font-size:16px;font-weight:800;color:#623819;padding:5px}
+.organizer .org-fold .card{margin:9px 0 0}
+.organizer .planner-controls{display:grid;gap:8px;align-items:center;padding:9px}
+.organizer .planner-nav{grid-row:1}
+.organizer .planner-date-group{border:0;padding:6px 0;gap:0}
+.organizer .planner-date-group h3{font-size:17px;padding:5px 0;color:#653716}
+.organizer :is(.planner-row,.schedule-row){display:grid;grid-template-columns:minmax(0,1fr);background:none;box-shadow:none;border:0;border-top:1px solid #d9b178;border-radius:0;padding:12px 0}
+.organizer :is(.planner-row-main,.schedule-main){display:flex;align-items:center;gap:10px;min-width:0;width:100%}
+.organizer :is(.planner-copy,.schedule-copy){min-width:0;flex:1;overflow-wrap:anywhere}
+.organizer :is(.planner-copy,.schedule-copy,.calendar-entry-copy)>strong{font-size:clamp(16px,4vw,19px);line-height:1.3;color:#532d17}
+.org-icon{font-size:clamp(23px,6vw,36px);flex:none;line-height:1.25}
+body[data-tool=yes] .organizer .feature-panels button.bloom-more{background:none;box-shadow:none;padding:3px!important;color:#654125;border:0;min-width:34px}
+.organizer .calendar-entry .task-row-actions{flex-basis:100%}
+.organizer .schedule-row{position:relative}
+.organizer .schedule-row:before{content:"";position:absolute;left:10px;top:0;bottom:0;width:3px;background:#9eba35;pointer-events:none}
+.organizer :is(.schedule-main,.planner-row-main,.calendar-entry) input[type=checkbox]{accent-color:#73940d!important;position:relative;margin:0;width:23px;height:23px;flex:none;box-shadow:0 0 0 2px #fff3db}
+.organizer .schedule-time{font-size:14px;color:#714125;font-weight:800}
+.organizer .task-meta span{font-size:12px;padding:4px 8px;border-radius:20px;background:#ffdfaa}
+.organizer .task-meta :is(.planner-kind-schedule,.schedule-category){background:#d6edb0}
+.organizer .task-meta .planner-kind-task{background:#ffc8a2}
+.organizer .task-meta .planner-kind-event{background:#efdcf6}
+body[data-tool=yes] .organizer .org-stack .org-add{width:100%;border-radius:26px;min-height:54px;font-size:21px;color:#3c4714;background:linear-gradient(#f1f9b1,#cce774);border:2px solid #90772c;box-shadow:0 3px #85562c}
+.org-stack>.task-status{margin:0;background:#fff5da;border-radius:12px;padding:9px 14px}
+.organizer .org-stack [hidden]{display:none!important}
+@media(min-width:620px){.organizer .planner-controls{grid-template-columns:1.4fr 1fr}.organizer .planner-nav{grid-column:1}}
+@media(max-width:520px){.organizer .org-tab{flex-direction:column;gap:3px}.org-tab .cozy-icon{width:26px}.organizer .schedule-main,.organizer .planner-row-main{gap:6px}}
+@media(max-width:370px){body[data-tool=yes] .organizer .org-calendar-head{grid-template-columns:1fr}.organizer .org-calendar-head .feature-art-wrap{display:none}.organizer .calendar-entry .org-icon{display:none}}
