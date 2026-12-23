@@ -1732,12 +1732,52 @@ function debtPlan(g){
  })
 }
 function debtNext(g){return debtPlan(g).find(r=>r.left>0)}
+function debtReserve(g){
+ const saved=g.debtReserved;
+ return Number.isSafeInteger(saved)&&saved>0?Math.min(saved,debtBalance(g)):0
+}
+function dailyTarget(next,today,saved){
+ const days=(Date.parse(next.date+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000+1;
+ const gap=Math.max(0,next.left-saved);
+ return {days,gap,daily:days>0?Math.ceil(gap/days):null}
+}
+function dailyCard(g,next,today,full){
+ const box=el('div',null,'daily-debt'),title=el('strong'),note=el('small');
+ box.append(title,note);
+ function show(saved){
+  const {days,gap,daily}=dailyTarget(next,today,saved);
+  title.textContent=!gap?'Fully set aside · payment still due':days<=0?'Overdue · '+peso(gap)+' still needed':days===1?'Set aside '+peso(gap)+' today':'Save '+peso(daily)+' per day';
+  note.textContent=(saved?peso(saved)+' set aside · ':'')+(gap&&days>1?peso(gap)+' needed over '+days+' days, including today and the due date.':days<1?'Payment overdue':days===1?'Due today':'Ready for the next payment')
+ }
+ const saved=debtReserve(g);
+ show(saved);
+ if(full){
+  const form=el('form',null,'daily-form'),label=el('label',null,'task-field'),input=el('input'),submit=el('button','Save total','primary'),feedback=el('small');
+  input.type='number';input.min='0';input.max=(debtBalance(g)/100).toFixed(2);input.step='0.01';input.required=true;input.value=(saved/100).toFixed(2);
+  input.setAttribute('aria-label','Already set aside (PHP)');submit.type='submit';
+  label.append(el('span','Already set aside (PHP)'),input);form.append(label,submit);
+  feedback.setAttribute('aria-live','polite');
+  input.oninput=()=>{
+   const total=financeParse(input.value);
+   if(total===null||total>debtBalance(g)){feedback.textContent='Enter a total from ₱0 to '+peso(debtBalance(g));show(saved);return}
+   feedback.textContent=total===saved?'':'Preview · save your new total to keep it.';show(total)
+  };
+  form.onsubmit=e=>{
+   e.preventDefault();const total=financeParse(input.value);
+   if(total===null||total>debtBalance(g))return;
+   debtMessageAt='activity';debtCommit(()=>{g.debtReserved=total},'Savings total updated. No payment recorded.')
+  };
+  box.append(form,feedback,el('small','Enter the total saved for this debt. Recording a payment uses these savings first. No money moves.'))
+ }
+ return box
+}
 function debtPlanCard(g,full=false){
  const rows=debtPlan(g),next=rows.find(r=>r.left),paid=rows.filter(r=>!r.left).length;
  const box=el('section',null,'term-card'),today=dateKey();
  const past=rows.filter(r=>r.left&&r.date<today).reduce((sum,r)=>sum+r.left,0);
  box.append(el('strong',paid+' of '+rows.length+' installments paid','term-count'));
  if(next)box.append(el('div',peso(next.left)+' due '+plannerDateLabel(next.date),'term-next'));
+ if(next)box.append(dailyCard(g,next,today,full));
  if(past)box.append(el('strong',peso(past)+' total overdue','debt-overdue'));
  if(full){
   const detail=el('details',null,'term-table');detail.open=true;
@@ -1772,7 +1812,7 @@ function debtValidLedger(start,entries){
  let balance=start,charges=start;for(const e of [...entries].sort((a,b)=>a.date.localeCompare(b.date))){balance+=e.kind==='Charge'?e.cents:-e.cents;if(e.kind==='Charge')charges+=e.cents;if(balance<0||balance>financeLimit||!Number.isSafeInteger(charges))return false}return true
 }
 function debtNormalize(g){if(!Number.isSafeInteger(g.debtOpening))g.debtOpening=debtOpening(g);if(!Array.isArray(g.debtEntries))g.debtEntries=[]}
-function debtSync(g){if(termValid(g))g.debtDue=debtNext(g)?.date||"";g.values[1]=String(debtBalance(g)/100);g.done=debtClosed(g)}
+function debtSync(g){if(g.debtReserved)g.debtReserved=termValid(g)?debtReserve(g):0;if(termValid(g))g.debtDue=debtNext(g)?.date||"";g.values[1]=String(debtBalance(g)/100);g.done=debtClosed(g)}
 function debtCommit(action,message){
  const old=JSON.stringify(db),idx=debtRecords().indexOf(debtSelected);
  try{action();save();debtMessage=message;render();return true}catch{db=JSON.parse(old);debtSelected=debtRecords()[idx]||null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='Unable to save. Your previous debt data was kept.';render();return false}
@@ -1820,14 +1860,14 @@ function renderDebt(){
    f.onsubmit=e=>{e.preventDefault();debtMessageAt='activity';Object.assign(debtTxDraft,{kind:kind.value,amount:amount.value,date:date.value,note:notes.value});const cents=financeParse(amount.value),key=date.value;if(!cents||!validCalendarDate(key)||key>today||!['Payment','Charge'].includes(kind.value)){debtMessage='Enter a positive amount and valid date through today.';render();return}
     const entry={kind:kind.value,cents,date:key,note:notes.value.trim().slice(0,300)},oldHistory=debtHistory(g),updated=debtTxEdit?oldHistory.map(x=>x===debtTxEdit?entry:x):[...oldHistory,entry];
     if(!debtValidLedger(debtOpening(g),updated)){debtMessage='This activity would overpay the debt, create a negative historical balance, or exceed the supported amount.';render();return}
-    const editing=!!debtTxEdit;debtTxEdit=null;debtTxDraft=null;debtCommit(()=>{debtNormalize(g);g.debtEntries=updated;debtSync(g)},editing?'Debt activity updated.':kind.value+' recorded.')
+    const editing=!!debtTxEdit;debtTxEdit=null;debtTxDraft=null;debtCommit(()=>{debtNormalize(g);const before=debtPaid(g),reserve=debtReserve(g);g.debtEntries=updated;g.debtReserved=Math.max(0,reserve-Math.max(0,debtPaid(g)-before));debtSync(g)},editing?'Debt activity updated.':kind.value+' recorded.')
    };c.append(f,el('p','Charge means an actual additional amount owed, such as a confirmed fee. No interest is calculated automatically.','hint'));
   }else c.append(el('p','Edit the debt and correct its starting balance first.','hint'));
   if(debtBalance(g)>0)c.append(btn(g.debtMonths?'Edit installment plan':'Edit due date or add installments',()=>debtEditRecord(g)));
   c.append(el('h3','Activity history'),el('p','Starting balance: '+(debtOpening(g)===null?'Needs correction':peso(debtOpening(g)))+' (before recorded payments)','finance-entry-meta'));
   const history=[...debtHistory(g)].reverse().sort((a,b)=>b.date.localeCompare(a.date));
   for(const e of history){const row=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy');copy.append(el('strong',e.kind),el('span',plannerDateLabel(e.date),'finance-entry-meta'));if(e.note)copy.append(el('p',e.note,'task-note'));top.append(copy,el('strong',(e.kind==='Charge'?'+':'−')+peso(e.cents),e.kind==='Charge'?'negative':'positive'));row.append(top);
-   const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{debtTxEdit=e;debtTxDraft=null;debtMessage='';render();$('debt-detail')?.scrollIntoView?.({block:'start'})}),remove=btn('Delete',()=>{if(!confirm('Delete this debt activity?'))return;debtMessageAt='activity';const updated=debtHistory(g).filter(x=>x!==e);if(!debtValidLedger(debtOpening(g),updated)){debtMessage='Cannot remove this activity because it would create a negative balance.';render();return}if(debtTxEdit===e){debtTxEdit=null;debtTxDraft=null}debtCommit(()=>{debtNormalize(g);g.debtEntries=updated;debtSync(g)},'Activity deleted.')});edit.setAttribute('aria-label','Edit '+e.kind+' '+e.date+' '+peso(e.cents));remove.setAttribute('aria-label','Delete '+e.kind+' '+e.date+' '+peso(e.cents));actions.append(edit,remove);row.append(actions);c.append(row)
+   const actions=el('div',null,'task-row-actions'),edit=btn('Edit',()=>{debtTxEdit=e;debtTxDraft=null;debtMessage='';render();$('debt-detail')?.scrollIntoView?.({block:'start'})}),remove=btn('Delete',()=>{if(!confirm('Delete this debt activity?'))return;debtMessageAt='activity';const updated=debtHistory(g).filter(x=>x!==e);if(!debtValidLedger(debtOpening(g),updated)){debtMessage='Cannot remove this activity because it would create a negative balance.';render();return}if(debtTxEdit===e){debtTxEdit=null;debtTxDraft=null}debtCommit(()=>{debtNormalize(g);const before=debtPaid(g),reserve=debtReserve(g);g.debtEntries=updated;g.debtReserved=Math.max(0,reserve-Math.max(0,debtPaid(g)-before));debtSync(g)},'Activity deleted.')});edit.setAttribute('aria-label','Edit '+e.kind+' '+e.date+' '+peso(e.cents));remove.setAttribute('aria-label','Delete '+e.kind+' '+e.date+' '+peso(e.cents));actions.append(edit,remove);row.append(actions);c.append(row)
   }if(!history.length)c.append(el('p','No recorded activity yet.','task-empty'))
  }
  const editor=card(debtEdit?'Edit debt':'Add debt',true),form=el('form',null,'debt-form');editor.id='debt-editor';
@@ -1850,6 +1890,7 @@ function renderDebt(){
   preview.append(el('strong',peso(base)+(amount!==base?' – '+peso(amount):'')+' per month'),el('small','Before additional charges. No automatic interest.'));
   const plan={debtOpening:start,debtFirstDue:due.value,debtMonths:n,debtEntries:debtEdit?debtHistory(debtEdit):[]};
   if(!termValid(plan)){preview.append(el('span','Choose a valid first payment date.'));return}
+  const target=debtNext(plan);if(target)preview.append(dailyCard(debtEdit||plan,target,dateKey(),false));
   preview.append(el('span','Final due date · '+plannerDateLabel(installmentDate(due.value,n-1))));
   if(debtEdit&&debtHistory(debtEdit).length)preview.append(el('small','Recalculates from the starting balance and applies all recorded payments. Additional charges go on the last payment.'))
  }
@@ -3429,7 +3470,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.7.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.7.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3453,7 +3494,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.7.1. These views share the original record editors and commit handlers.
+// V3.1.7.2. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));
