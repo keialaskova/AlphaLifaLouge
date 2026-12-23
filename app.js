@@ -209,6 +209,7 @@ function validateBackup(raw){
  if(obj.financeBudgets!==undefined&&(!record(obj.financeBudgets)||Object.entries(obj.financeBudgets).some(([m,v])=>!validCalendarDate(m+'-01')||!Number.isSafeInteger(v)||v<=0||v>financeLimit)))throw Error('Invalid finance budgets.');
  if(obj.Savings?.some(g=>(g.savingsOpening!==undefined&&(!Number.isSafeInteger(g.savingsOpening)||g.savingsOpening<0||g.savingsOpening>financeLimit))||(g.savingsTarget!==undefined&&(!Number.isSafeInteger(g.savingsTarget)||g.savingsTarget<=0||g.savingsTarget>financeLimit))||(g.savingsDue!==undefined&&g.savingsDue!==''&&!validCalendarDate(g.savingsDue))||(g.savingsEntries!==undefined&&(!Array.isArray(g.savingsEntries)||g.savingsEntries.some(e=>!record(e)||typeof e.note!=='string')||!savingsValidLedger(savingsOpening(g),g.savingsEntries)))))throw Error('Invalid savings goal or activity.');
  if(obj['Debt Tracker']?.some(g=>(g.debtOpening!==undefined&&(!Number.isSafeInteger(g.debtOpening)||g.debtOpening<0||g.debtOpening>financeLimit))||(g.debtDue!==undefined&&g.debtDue!==''&&!validCalendarDate(g.debtDue))||(g.debtEntries!==undefined&&(!Array.isArray(g.debtEntries)||g.debtEntries.some(e=>!record(e)||typeof e.note!=='string')||!debtValidLedger(debtOpening(g),g.debtEntries)))))throw Error('Invalid debt or payment history.');
+ for(const g of obj['Debt Tracker']||[])if(g.debtMonths!==undefined&&(!termValid(g)||g.debtDue!==(debtNext(g)?.date||'')))throw Error('Invalid debt installment schedule.');
  if(obj.wellnessDays!==undefined&&(!record(obj.wellnessDays)||Object.entries(obj.wellnessDays).some(([k,v])=>!validCalendarDate(k)||!record(v)||(v.energy!==undefined&&!wellnessEnergy.includes(v.energy))||(v.sleep!==undefined&&(typeof v.sleep!=='number'||!Number.isFinite(v.sleep)||v.sleep<0||v.sleep>24))||(v.water!==undefined&&(!Number.isInteger(v.water)||v.water<0||v.water>100))||(v.movement!==undefined&&(!Number.isInteger(v.movement)||v.movement<0||v.movement>1440))||(v.note!==undefined&&typeof v.note!=='string'))))throw Error('Invalid wellness check-in.');
  if(obj.Wellness?.some(a=>(a.wellnessStart!==undefined&&!validCalendarDate(a.wellnessStart))||(a.wellnessHistory!==undefined&&(!record(a.wellnessHistory)||Object.entries(a.wellnessHistory).some(([d,v])=>!validCalendarDate(d)||typeof v!=='boolean')))))throw Error('Invalid wellness activity history.');
  if(obj.Planner?.some(p=>(p.planDate!==undefined&&typeof p.planDate!=='string')||(p.planTime!==undefined&&typeof p.planTime!=='string')||(p.priority!==undefined&&typeof p.priority!=='string')))throw Error('Invalid planner dates or priority.');
@@ -777,7 +778,10 @@ function syncRows(key,{undated=false,overdue=false}={}){
   for(const g of db.Goals||[])if(validCalendarDate(g.targetDate)&&dueMatch(g.targetDate,g.done))add('Goal',g,'',g.done,g.targetDate);
   for(const e of calendarEventsFor(key))add('Event',e,e.planTime||'',false);
   for(const a of scheduleDue(key))add('Schedule',a,scheduleStart(a),scheduleChecked(a,key));
-  for(const d of debtRecords())if(validCalendarDate(d.debtDue)&&dueMatch(d.debtDue,debtClosed(d))&&!debtClosed(d))add('Debt',d,'',false,d.debtDue);
+  for(const d of debtRecords())if(!debtClosed(d)&&validCalendarDate(d.debtDue)){
+   if(dueMatch(d.debtDue,false))add('Debt',d,'',false,d.debtDue);
+   else if(key>d.debtDue&&d.debtMonths&&debtPlan(d).some(r=>r.date===key&&r.left))add('Debt',d,'',false,key)
+  }
   for(const g of savingsRecords())if(validCalendarDate(g.savingsDue)&&dueMatch(g.savingsDue,savingsReached(g)))add('Savings',g,'',savingsReached(g),g.savingsDue);
   for(const h of holidaysFor(key))add('Holiday',{values:[h.name],holidayType:h.type},'',false);
  }
@@ -1706,6 +1710,49 @@ function renderSavings(){
 // V2.10.4 — manual debt ledger; no automatic interest or bank transfers.
 let debtSelected=null,debtEdit=null,debtDraft=null,debtTxEdit=null,debtTxDraft=null,debtMessage='',debtMessageAt='goal',debtFilter='All',debtBack='My Day';
 const debtTypes=['Personal loan','Credit card','Installment','Family / friend','Other'];
+// Dates are anchored to the first payment day, even after a short month.
+function installmentDate(first,offset){
+ const [y,m,d]=first.split('-').map(Number),month=(m-1+offset)%12,year=y+Math.floor((m-1+offset)/12);
+ const leap=year%4===0&&(year%100!==0||year%400===0);
+ const last=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month];
+ return String(year).padStart(4,'0')+'-'+String(month+1).padStart(2,'0')+'-'+String(Math.min(last,d)).padStart(2,'0')
+}
+function termValid(g){
+ const n=g.debtMonths;
+ return Number.isInteger(n)&&n>=1&&n<=12&&debtOpening(g)>=n&&validCalendarDate(g.debtFirstDue)&&validCalendarDate(installmentDate(g.debtFirstDue,n-1))
+}
+function debtPlan(g){
+ if(!termValid(g))return [];
+ const n=g.debtMonths,start=debtOpening(g),base=Math.floor(start/n),extra=start%n,fees=debtCharges(g);
+ let paid=debtPaid(g);
+ return Array.from({length:n},(_,i)=>{
+  const amount=base+(i<extra?1:0)+(i===n-1?fees:0),applied=Math.min(paid,amount);
+  paid-=applied;
+  return {month:i+1,date:installmentDate(g.debtFirstDue,i),amount,left:amount-applied}
+ })
+}
+function debtNext(g){return debtPlan(g).find(r=>r.left>0)}
+function debtPlanCard(g,full=false){
+ const rows=debtPlan(g),next=rows.find(r=>r.left),paid=rows.filter(r=>!r.left).length;
+ const box=el('section',null,'term-card'),today=dateKey();
+ const past=rows.filter(r=>r.left&&r.date<today).reduce((sum,r)=>sum+r.left,0);
+ box.append(el('strong',paid+' of '+rows.length+' installments paid','term-count'));
+ if(next)box.append(el('div',peso(next.left)+' due '+plannerDateLabel(next.date),'term-next'));
+ if(past)box.append(el('strong',peso(past)+' total overdue','debt-overdue'));
+ if(full){
+  const detail=el('details',null,'term-table');detail.open=true;
+  detail.append(el('summary','Payment schedule'));
+  for(const r of rows){
+   const row=el('div',null,'term-line');
+   const state=!r.left?'Paid':r.date<today?'Overdue':r.date===today?'Due today':'Upcoming';
+   row.append(el('span',r.month+'. '+plannerDateLabel(r.date)),el('strong',peso(r.amount)),el('small',state+(r.left&&r.left<r.amount?' · '+peso(r.left)+' left':''),!r.left?'term-paid':r.date<today?'debt-overdue':''));
+   detail.append(row)
+  }
+  box.append(detail,el('small','Payments cover the earliest installment first. Added charges go on the final installment.'))
+ }
+ return box
+}
+
 function debtRecords(){return Array.isArray(db['Debt Tracker'])?db['Debt Tracker']:[]}
 function debtOpening(g){
  if(Number.isSafeInteger(g.debtOpening)&&g.debtOpening>=0&&g.debtOpening<=financeLimit)return g.debtOpening;
@@ -1717,7 +1764,7 @@ function debtPaid(g){return debtHistory(g).filter(e=>e.kind==='Payment').reduce(
 function debtCharges(g){return debtHistory(g).filter(e=>e.kind==='Charge').reduce((n,e)=>n+e.cents,0)}
 function debtClosed(g){return debtBalance(g)===0}
 function debtTotal(){return debtRecords().reduce((n,g)=>n+(debtBalance(g)||0),0)}
-function debtDueOn(key){return key?debtRecords().filter(g=>g.debtDue===key&&debtBalance(g)>0):[]}
+function debtDueOn(key){return key?debtRecords().filter(g=>debtBalance(g)>0&&(g.debtDue===key||debtPlan(g).some(r=>r.date===key&&r.left))):[]}
 function debtReminderGroups(today){const due=debtRecords().filter(g=>debtBalance(g)>0&&validCalendarDate(g.debtDue));return {overdue:due.filter(g=>g.debtDue<today),today:due.filter(g=>g.debtDue===today),soon:due.filter(g=>g.debtDue>today&&g.debtDue<=habitShift(today,7))}}
 function debtValidLedger(start,entries){
  if(!Number.isSafeInteger(start)||start<0||start>financeLimit)return false;
@@ -1725,7 +1772,7 @@ function debtValidLedger(start,entries){
  let balance=start,charges=start;for(const e of [...entries].sort((a,b)=>a.date.localeCompare(b.date))){balance+=e.kind==='Charge'?e.cents:-e.cents;if(e.kind==='Charge')charges+=e.cents;if(balance<0||balance>financeLimit||!Number.isSafeInteger(charges))return false}return true
 }
 function debtNormalize(g){if(!Number.isSafeInteger(g.debtOpening))g.debtOpening=debtOpening(g);if(!Array.isArray(g.debtEntries))g.debtEntries=[]}
-function debtSync(g){g.values[1]=String(debtBalance(g)/100);g.done=debtClosed(g)}
+function debtSync(g){if(termValid(g))g.debtDue=debtNext(g)?.date||"";g.values[1]=String(debtBalance(g)/100);g.done=debtClosed(g)}
 function debtCommit(action,message){
  const old=JSON.stringify(db),idx=debtRecords().indexOf(debtSelected);
  try{action();save();debtMessage=message;render();return true}catch{db=JSON.parse(old);debtSelected=debtRecords()[idx]||null;debtEdit=null;debtDraft=null;debtTxEdit=null;debtTxDraft=null;debtMessage='Unable to save. Your previous debt data was kept.';render();return false}
@@ -1737,11 +1784,11 @@ function renderDebt(){
  if(debtSelected&&!records.includes(debtSelected)){debtSelected=null;debtTxEdit=null;debtTxDraft=null}
  const summary=card('My debt overview',true),boxes=el('div',null,'debt-summary'),paid=records.reduce((n,g)=>n+debtPaid(g),0);
  for(const [label,value] of [['Outstanding',peso(debtTotal())],['Payments recorded',peso(paid)],['Active debts',String(records.filter(g=>debtBalance(g)>0).length)],['Fully paid',String(records.filter(debtClosed).length)]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',value));boxes.append(box)}summary.append(boxes);
- summary.append(el('p','Manual tracker of recorded balances; verify actual amounts with your lender.','hint'));
+ summary.append(el('p','Check the estimated schedule against your lender’s statement.','hint'));
  const alerts=card('Payment reminders',true);
  for(const [key,label] of [['overdue','Overdue'],['today','Due today'],['soon','Due in the next 7 days']]){
   const rs=groups[key].slice().sort((a,b)=>a.debtDue.localeCompare(b.debtDue));if(!rs.length)continue;const block=el('section',null,'debt-reminder-group');block.append(el('strong',label,key==='overdue'?'debt-overdue':''));
-  for(const g of rs){const b=btn(g.values[0]+' · '+plannerDateLabel(g.debtDue),()=>debtOpen(g),'debt-reminder');b.setAttribute('aria-label','Open due debt '+g.values[0]);block.append(b)}alerts.append(block)
+  for(const g of rs){const b=btn(g.values[0]+' · '+(g.debtMonths?peso(debtNext(g)?.left||0)+' · ':'')+plannerDateLabel(g.debtDue),()=>debtOpen(g),'debt-reminder');b.setAttribute('aria-label','Open due debt '+g.values[0]);block.append(b)}alerts.append(block)
  }
  if(!groups.overdue.length&&!groups.today.length&&!groups.soon.length)alerts.append(el('p','No upcoming or overdue due dates.','task-empty'));
  const ledger=card('My debts',true),filters=el('div',null,'finance-filters');
@@ -1750,7 +1797,7 @@ function renderDebt(){
  for(const g of visible){const bal=debtBalance(g),start=debtOpening(g),full=start===null?0:start+debtCharges(g),paid=debtPaid(g),closed=debtClosed(g),entry=el('article',null,'debt-card'),head=el('div',null,'savings-goal-head'),copy=el('div');
   copy.append(el('strong',g.values[0]||'Untitled debt'),el('span',(g.debtType||'Other')+(g.debtLender?' · '+g.debtLender:''),'finance-entry-meta'));const status=closed?'Fully paid ♡':groups.overdue.includes(g)?'Overdue':groups.today.includes(g)?'Due today':'Active';head.append(copy,el('span',status,closed?'savings-reached':groups.overdue.includes(g)?'debt-overdue':'savings-status'));entry.append(head);
   entry.append(el('p',bal===null?'Previous amount needs correction':peso(bal)+' outstanding','debt-amount'));if(start!==null&&full>0){const progress=el('progress');progress.max=full;progress.value=Math.min(full,paid);progress.setAttribute('aria-label','Repayment progress '+g.values[0]);entry.append(progress,el('p',Math.round(100*paid/full)+'% repaid · '+peso(paid)+' of '+peso(full),'finance-entry-meta'))}
-  if(g.debtDue&&!closed)entry.append(el('p','Next due: '+plannerDateLabel(g.debtDue),'finance-entry-meta'));if(g.notes)entry.append(el('p',g.notes,'task-note'));
+  if(termValid(g))entry.append(debtPlanCard(g));else if(g.debtDue&&!closed)entry.append(el('p','Next due: '+plannerDateLabel(g.debtDue),'finance-entry-meta'));if(g.notes)entry.append(el('p',g.notes,'task-note'));
   const buttons=el('div',null,'task-row-actions'),open=btn('Open debt',()=>debtOpen(g),'primary'),edit=btn('Edit',()=>debtEditRecord(g)),del=btn('Delete',()=>{if(!confirm('Delete this debt and all its history?'))return;if(debtSelected===g){debtSelected=null;debtTxEdit=null;debtTxDraft=null}if(debtEdit===g){debtEdit=null;debtDraft=null}debtMessageAt='goal';debtCommit(()=>db['Debt Tracker']=debtRecords().filter(x=>x!==g),'Debt deleted.')});
   open.setAttribute('aria-label','Open debt '+g.values[0]);edit.setAttribute('aria-label','Edit debt '+g.values[0]);del.setAttribute('aria-label','Delete debt '+g.values[0]);buttons.append(open,edit,del);entry.append(buttons);ledger.append(entry)
  }
@@ -1759,9 +1806,16 @@ function renderDebt(){
  if(debtSelected){
   const g=debtSelected,c=card(g.values[0]+' · payment activity',true);c.id='debt-detail';c.append(el('p','Outstanding: '+(debtBalance(g)===null?'Needs correction':peso(debtBalance(g))),'finance-total'),btn('Close debt',()=>{debtSelected=null;debtTxEdit=null;debtTxDraft=null;render()}));
   if(debtOpening(g)!==null){
+   if(termValid(g))c.append(debtPlanCard(g,true));
    const f=el('form',null,'debt-transaction-form');if(!debtTxDraft)debtTxDraft={kind:debtTxEdit?.kind||'Payment',amount:debtTxEdit?String(debtTxEdit.cents/100):'',date:debtTxEdit?.date||today,note:debtTxEdit?.note||''};
    function txField(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=debtTxDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>debtTxDraft[k]=v.value;w.append(v);f.append(w);return v}
    const kind=txField('Debt activity type','kind','select',['Payment','Charge']),amount=txField('Debt activity amount (PHP)','amount','number'),date=txField('Debt activity date','date','date'),notes=txField('Debt activity note (optional)','note','textarea');amount.required=date.required=true;amount.min='0.01';amount.max='999999999.99';amount.step='0.01';date.max=today;notes.maxLength=300;notes.rows=2;
+   const next=debtNext(g);
+   if(next&&!debtTxEdit){
+    const fill=btn('Use next amount · '+peso(next.left),()=>{
+     kind.value='Payment';amount.value=(next.left/100).toFixed(2);kind.onchange();amount.oninput();amount.focus()
+    },'term-fill');fill.type='button';f.append(fill)
+   }
    const actions=el('div',null,'task-form-actions'),submit=el('button',debtTxEdit?'Save activity':'Record activity','primary');submit.type='submit';actions.append(submit);if(debtTxEdit){const cancel=btn('Cancel activity edit',()=>{debtTxEdit=null;debtTxDraft=null;debtMessage='';render()});cancel.type='button';actions.append(cancel)}f.append(actions);
    f.onsubmit=e=>{e.preventDefault();debtMessageAt='activity';Object.assign(debtTxDraft,{kind:kind.value,amount:amount.value,date:date.value,note:notes.value});const cents=financeParse(amount.value),key=date.value;if(!cents||!validCalendarDate(key)||key>today||!['Payment','Charge'].includes(kind.value)){debtMessage='Enter a positive amount and valid date through today.';render();return}
     const entry={kind:kind.value,cents,date:key,note:notes.value.trim().slice(0,300)},oldHistory=debtHistory(g),updated=debtTxEdit?oldHistory.map(x=>x===debtTxEdit?entry:x):[...oldHistory,entry];
@@ -1769,7 +1823,7 @@ function renderDebt(){
     const editing=!!debtTxEdit;debtTxEdit=null;debtTxDraft=null;debtCommit(()=>{debtNormalize(g);g.debtEntries=updated;debtSync(g)},editing?'Debt activity updated.':kind.value+' recorded.')
    };c.append(f,el('p','Charge means an actual additional amount owed, such as a confirmed fee. No interest is calculated automatically.','hint'));
   }else c.append(el('p','Edit the debt and correct its starting balance first.','hint'));
-  if(debtBalance(g)>0)c.append(btn('Update next due date',()=>debtEditRecord(g)));
+  if(debtBalance(g)>0)c.append(btn(g.debtMonths?'Edit installment plan':'Edit due date or add installments',()=>debtEditRecord(g)));
   c.append(el('h3','Activity history'),el('p','Starting balance: '+(debtOpening(g)===null?'Needs correction':peso(debtOpening(g)))+' (before recorded payments)','finance-entry-meta'));
   const history=[...debtHistory(g)].reverse().sort((a,b)=>b.date.localeCompare(a.date));
   for(const e of history){const row=el('article',null,'finance-entry'),top=el('div',null,'finance-entry-top'),copy=el('div',null,'finance-entry-copy');copy.append(el('strong',e.kind),el('span',plannerDateLabel(e.date),'finance-entry-meta'));if(e.note)copy.append(el('p',e.note,'task-note'));top.append(copy,el('strong',(e.kind==='Charge'?'+':'−')+peso(e.cents),e.kind==='Charge'?'negative':'positive'));row.append(top);
@@ -1777,15 +1831,47 @@ function renderDebt(){
   }if(!history.length)c.append(el('p','No recorded activity yet.','task-empty'))
  }
  const editor=card(debtEdit?'Edit debt':'Add debt',true),form=el('form',null,'debt-form');editor.id='debt-editor';
- if(!debtDraft)debtDraft={name:debtEdit?.values?.[0]||'',opening:debtEdit&&debtOpening(debtEdit)!==null?String(debtOpening(debtEdit)/100):'',due:debtEdit?.debtDue||'',lender:debtEdit?.debtLender||'',type:debtEdit?.debtType||'Other',notes:debtEdit?.notes||''};
+ if(!debtDraft)debtDraft={name:debtEdit?.values?.[0]||'',opening:debtEdit&&debtOpening(debtEdit)!==null?String(debtOpening(debtEdit)/100):'',months:String(debtEdit?.debtMonths||0),due:debtEdit?.debtFirstDue||debtEdit?.debtDue||'',lender:debtEdit?.debtLender||'',type:debtEdit?.debtType||'Other',notes:debtEdit?.notes||''};
  function field(label,k,type,opts){const w=el('label',null,'task-field'),v=el(opts?'select':type==='textarea'?'textarea':'input');w.append(el('span',label));if(opts)for(const x of opts)v.append(el('option',x));else if(type!=='textarea')v.type=type;v.value=debtDraft[k];v.setAttribute('aria-label',label);v.oninput=v.onchange=()=>debtDraft[k]=v.value;w.append(v);form.append(w);return v}
- const name=field('Debt name','name','text'),opening=field('Starting balance (PHP)','opening','number'),due=field('Next due date (optional)','due','date'),lender=field('Lender (optional)','lender','text'),type=field('Debt type','type','select',debtTypes),notes=field('Debt notes (optional)','notes','textarea');name.required=opening.required=true;name.maxLength=100;lender.maxLength=100;opening.min='0';opening.max='999999999.99';opening.step='0.01';notes.maxLength=600;notes.rows=2;
+ const name=field('Debt name','name','text'),opening=field('Starting balance (PHP)','opening','number'),term=field('Repayment term','months','select',[]),due=field('Next due date (optional)','due','date'),lender=field('Lender (optional)','lender','text'),type=field('Debt type','type','select',debtTypes),notes=field('Debt notes (optional)','notes','textarea');name.required=opening.required=true;name.maxLength=100;lender.maxLength=100;opening.min='0';opening.max='999999999.99';opening.step='0.01';notes.maxLength=600;notes.rows=2;
+ for(let n=0;n<=12;n++){
+  const option=el('option',n?n+' month'+(n===1?'':'s'):'Manual due date');option.value=String(n);term.append(option)
+ }
+ term.value=debtDraft.months;term.parentElement.firstChild.textContent='Repayment term (1–12 months)';
+ const preview=el('div',null,'term-preview');preview.setAttribute('aria-live','polite');form.append(preview);
+ function updatePlan(){
+  const n=Number(term.value),start=financeParse(opening.value);
+  const label=n?'First payment date':'Next due date (optional)';
+  due.parentElement.firstChild.textContent=label;due.setAttribute('aria-label',label);due.required=!!n;
+  preview.replaceChildren();preview.hidden=!n;
+  if(!n)return;
+  if(start===null||start<n){preview.append(el('span','Enter a starting balance of at least '+peso(n)+'.'));return}
+  const base=Math.floor(start/n),amount=base+(start%n?1:0);
+  preview.append(el('strong',peso(base)+(amount!==base?' – '+peso(amount):'')+' per month'),el('small','Before additional charges. No automatic interest.'));
+  const plan={debtOpening:start,debtFirstDue:due.value,debtMonths:n,debtEntries:debtEdit?debtHistory(debtEdit):[]};
+  if(!termValid(plan)){preview.append(el('span','Choose a valid first payment date.'));return}
+  preview.append(el('span','Final due date · '+plannerDateLabel(installmentDate(due.value,n-1))));
+  if(debtEdit&&debtHistory(debtEdit).length)preview.append(el('small','Recalculates from the starting balance and applies all recorded payments. Additional charges go on the last payment.'))
+ }
+ for(const v of [term,due,opening]){
+  const keep=v.oninput;
+  v.oninput=v.onchange=()=>{
+   if(v===term&&debtEdit?.debtMonths&&term.value!==debtDraft.months){
+    if(term.value==='0'&&due.value===debtEdit.debtFirstDue)due.value=debtDraft.due=debtEdit.debtDue||'';
+    else if(debtDraft.months==='0'&&due.value===debtEdit.debtDue)due.value=debtDraft.due=debtEdit.debtFirstDue
+   }
+   keep();updatePlan()
+  }
+ }
+ updatePlan();
  const actions=el('div',null,'task-form-actions'),submit=el('button',debtEdit?'Save debt':'Add debt','primary');submit.type='submit';actions.append(submit);if(debtEdit){const cancel=btn('Cancel debt edit',()=>{debtEdit=null;debtDraft=null;debtMessage='';render()});cancel.type='button';actions.append(cancel)}form.append(actions);
- form.onsubmit=e=>{e.preventDefault();debtMessageAt='goal';Object.assign(debtDraft,{name:name.value,opening:opening.value,due:due.value,lender:lender.value,type:type.value,notes:notes.value});const title=name.value.trim().slice(0,100),start=financeParse(opening.value),key=due.value;
+ form.onsubmit=e=>{e.preventDefault();debtMessageAt='goal';Object.assign(debtDraft,{months:term.value,name:name.value,opening:opening.value,due:due.value,lender:lender.value,type:type.value,notes:notes.value});const title=name.value.trim().slice(0,100),start=financeParse(opening.value),key=due.value;
   if(!title||start===null||(!debtEdit&&start===0)||key&&!validCalendarDate(key)||!debtValidLedger(start,debtEdit?debtHistory(debtEdit):[])){debtMessage='Enter a valid debt name, starting balance and optional due date. The recorded history must stay nonnegative.';render();return}
+  const months=Number(term.value);
+  if(months&&!termValid({debtOpening:start,debtMonths:months,debtFirstDue:key})){debtMessage='Choose a valid first payment date and allow at least one centavo per month.';render();return}
   const editing=debtEdit,record=editing||{values:[title,'0'],done:false,debtEntries:[]};debtEdit=null;debtDraft=null;debtSelected=record;debtTxEdit=null;debtTxDraft=null;
-  debtCommit(()=>{record.values[0]=title;record.debtOpening=start;record.debtDue=key;record.debtLender=lender.value.trim().slice(0,100);record.debtType=debtTypes.includes(type.value)?type.value:'Other';record.notes=notes.value.trim().slice(0,600);debtNormalize(record);debtSync(record);if(!editing)list('Debt Tracker').push(record)},editing?'Debt updated.':'Debt added.')
- };editor.append(form,el('p','Enter the amount currently owed at the start of tracking. Update the next due date manually after a payment if needed.','hint'));
+  debtCommit(()=>{record.values[0]=title;record.debtOpening=start;record.debtDue=key;if(months){record.debtMonths=months;record.debtFirstDue=key}else{delete record.debtMonths;delete record.debtFirstDue}record.debtLender=lender.value.trim().slice(0,100);record.debtType=debtTypes.includes(type.value)?type.value:'Other';record.notes=notes.value.trim().slice(0,600);debtNormalize(record);debtSync(record);if(!editing)list('Debt Tracker').push(record)},editing?'Debt updated.':'Debt added.')
+ };editor.append(form,el('p','Choose 1–12 months for equal installments or keep a manual due date. Use the balance before the payments listed here. No payments are sent.','hint'));
  if(debtMessage){const status=el('p',debtMessage,'task-status');status.setAttribute('role','status');(debtMessageAt==='activity'&&debtSelected?$('debt-detail')||editor:editor).append(status)}
 }
 
@@ -3343,7 +3429,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.7').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.7.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3367,7 +3453,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.7. These views share the original record editors and commit handlers.
+// V3.1.7.1. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));

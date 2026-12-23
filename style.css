@@ -2249,7 +2249,7 @@ body[data-page="Finance"] .finance-dashboard-panels .finance-budget-form{display
 body[data-page="Finance"] .finance-top{background:#d7e7f3ee;border-radius:0 0 15px 15px}
 body[data-page="Finance"] .finance-dashboard-panels .finance-opening summary{min-height:44px;display:list-item;padding:8px 0}
 
-/* 3.1.7 • My Day and Everyday Tools */
+/* 3.1.7.1 • My Day and Everyday Tools */
 .cozy .day-scene{gap:14px;padding:16px clamp(9px,3vw,28px) max(18px,env(safe-area-inset-bottom));background-size:cover;background-position:center bottom}
 .cozy .day-title{padding:7px 29px;border-radius:50px;font-size:clamp(21px,5vw,29px)}
 .cozy-columns,.cozy-directory,.cozy-stack{display:grid;gap:12px;width:100%;min-width:0;align-content:start;grid-template-columns:minmax(0,1fr)}
@@ -2314,7 +2314,7 @@ body:not(.home) .cozy .day-brand{overflow-wrap:anywhere;font-size:13px;padding:6
 .cozy .day-top,.cozy .tools-header{gap:4px}
 }
 
-/* V3.1.7 • Daily tools */
+/* V3.1.7.1 • Daily tools */
 body[data-tool=yes] .bloom .feature-banner,.bloom .bloom-stack{width:min(100%,720px);max-width:720px;min-width:0;grid-template-columns:minmax(0,1fr)}
 body[data-tool=yes] .bloom .feature-banner{grid-template-columns:40% minmax(0,1fr);padding:10px 14px;gap:12px}
 .bloom .feature-art-wrap{max-width:156px}
@@ -2374,7 +2374,7 @@ body[data-tool=yes] .bloom .feature-panels .task-filters button{font-size:12px}
 }
 
 
-/* 3.1.7 • My Organizer */
+/* 3.1.7.1 • My Organizer */
 body[data-tool=yes] .organizer .org-tabs,body[data-tool=yes] .organizer .org-stack{width:min(100%,760px);max-width:760px;min-width:0}
 .organizer .org-stack{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
 .organizer .org-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:5px;gap:3px}
@@ -2426,7 +2426,7 @@ body[data-tool=yes] .organizer .org-stack .org-add{width:100%;border-radius:26px
 @media(max-width:370px){body[data-tool=yes] .organizer .org-calendar-head{grid-template-columns:1fr}.organizer .org-calendar-head .feature-art-wrap{display:none}.organizer .calendar-entry .org-icon{display:none}}
 
 
-/* 3.1.7 · Journal and Spiritual Corner */
+/* 3.1.7.1 · Journal and Spiritual Corner */
 body[data-journal=yes] .leaf{max-width:760px;gap:14px;padding:16px clamp(10px,3vw,22px) max(24px,env(safe-area-inset-bottom));background:linear-gradient(var(--journal-light,transparent),var(--journal-light,transparent)),url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
 body[data-journal=yes]::before{background:url('assets/my-day-meadow.webp') center bottom/cover no-repeat}
 .leaf[data-phase="early morning"]{--journal-light:#5c59854d}
@@ -2484,7 +2484,7 @@ body[data-journal=yes] .leaf-modal[data-focus=yes] .journal-form>label:nth-child
 }
 
 
-/* 3.1.7 · My Wellness and My Garden */
+/* 3.1.7.1 · My Wellness and My Garden */
 body[data-page=Wellness] .care-stack{max-width:740px;width:100%;grid-template-columns:minmax(0,1fr);gap:13px}
 body[data-page=Wellness] .care-stack .wellness-form{display:grid;grid-template-columns:minmax(0,1fr)!important;gap:12px;margin:12px 0 0}
 .care .care-date{background:#fff0ce;border:2px solid #a96c37;border-radius:23px;padding:4px 8px;max-width:440px;margin:auto;align-items:center}
@@ -2558,3 +2558,19 @@ body[data-page=Wellness] .care .tools-header .day-brand{overflow-wrap:anywhere}
 .care .care-activities h2{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .care .care-count{white-space:nowrap}
 @media(max-width:420px){.care .care-nav-actions .tools-home{display:none}}
+
+/* Debt Tracker • monthly repayment plans */
+.term-card,.term-preview{display:grid;gap:7px;grid-column:1/-1;margin:10px 0;padding:13px;background:linear-gradient(135deg,#fff9de,#eef5ce);border:1px solid #bbab64;border-radius:16px;color:#4a361c;overflow-wrap:anywhere;min-width:0}
+.term-preview[hidden]{display:none!important}
+.term-preview strong,.term-next{font-size:clamp(16px,4vw,20px);font-weight:800;color:#45601e}
+.term-count,.term-line small{font-size:14px;font-weight:750}
+.term-table summary{cursor:pointer;font-weight:800;padding:9px 0}
+.term-line{border-top:1px solid #d5c992;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:10px 0;font-size:14px}
+.term-line strong{font-variant-numeric:tabular-nums}
+.term-line small{grid-column:1/-1;color:#745022}
+.term-line .term-paid{color:#43611a}
+.term-line .debt-overdue{color:#a33425}
+body[data-page="Debt Tracker"] .feature-panels .term-fill{grid-column:1/-1;background:linear-gradient(#f2f9bb,#d3e988);border-color:#92a553;color:#415118;border-radius:18px;min-height:44px}
+body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(6){grid-column:auto}
+body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1/-1}
+@media(max-width:380px){.term-line{grid-template-columns:minmax(0,1fr)}}
