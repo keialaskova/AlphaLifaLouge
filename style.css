@@ -2584,3 +2584,5 @@ body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1
 .daily-form input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
 .daily-form button,.daily-form input{min-height:44px}
 .app-release,.daily-heading{display:block;font-weight:800;color:#3d5e30;font-size:16px}.app-release{margin:6px 0 14px}
+.overall-daily{display:grid;gap:6px;grid-column:1/-1;min-width:0;overflow-wrap:anywhere;margin:10px 0 14px;background:linear-gradient(120deg,#f7fadf,#e6f3cf);border:1px solid #b1c688;border-radius:18px;padding:16px;color:#354c28;line-height:1.4}.overall-daily .overall-amount{font-size:clamp(22px,5vw,30px);color:#2c531d}.overall-daily small{font-size:14px}
+.overall-row{border-top:1px solid #b1c688;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.overall-row small{width:100%}

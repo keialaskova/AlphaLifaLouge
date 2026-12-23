@@ -1819,11 +1819,48 @@ function debtCommit(action,message){
 }
 function debtOpen(g){debtSelected=g;debtTxEdit=null;debtTxDraft=null;debtMessage='';render();$('debt-detail')?.scrollIntoView?.({block:'start'})}
 function debtEditRecord(g){debtEdit=g;debtDraft=null;debtMessage='';render();$('debt-editor')?.scrollIntoView?.({block:'start'})}
+function debtDailyTotals(records,today){
+ const parts=[];
+ let total=0,late=0,excluded=0;
+ for(const g of records){
+  if(debtClosed(g))continue;
+  if(!termValid(g)){excluded++;continue}
+  const rows=debtPlan(g).filter(r=>r.left>0);
+  const past=rows.reduce((n,r)=>n+(r.date<today?r.left:0),0);
+  const saved=debtReserve(g),arrears=Math.max(0,past-saved);
+  const next=rows.find(r=>r.date>=today);
+  const daily=next?dailyTarget(next,today,Math.max(0,saved-past)).daily:0;
+  total+=daily;late+=arrears;
+  parts.push({g,daily,arrears,next})
+ }
+ return {total,late,excluded,parts}
+}
+function debtDailyOverview(records,today){
+ const {total,late,excluded,parts}=debtDailyTotals(records,today);
+ const panel=el('section',null,'overall-daily');
+ panel.append(el('span','Overall daily savings','daily-heading'),el('strong',peso(total)+' per day','overall-amount'));
+ if(parts.length){
+  panel.append(el('small','Includes the next installment due today or later for each plan, after savings.'));
+  if(late)panel.append(el('strong',peso(late)+' overdue still needed separately','debt-overdue'));
+  const details=el('details',null,'term-table');
+  details.append(el('summary','Daily breakdown ('+parts.length+')'));
+  for(const {g,daily,arrears,next} of parts){
+   const row=el('div',null,'overall-row');
+   row.append(el('span',g.values[0]||'Untitled debt'),el('strong',peso(daily)+'/day'));
+   if(next)row.append(el('small','Due '+plannerDateLabel(next.date)));
+   if(arrears)row.append(el('small',peso(arrears)+' overdue shortfall','debt-overdue'));
+   details.append(row)
+  }
+  panel.append(details)
+ }else if(!excluded)panel.append(el('small','No active installment plans.'));
+ if(excluded)panel.append(el('small',excluded+' excluded · Choose a 1–12 month term and first payment date to include each debt.'));
+ return panel
+}
 function renderDebt(){
  const today=dateKey(),records=debtRecords(),groups=debtReminderGroups(today);
  if(debtSelected&&!records.includes(debtSelected)){debtSelected=null;debtTxEdit=null;debtTxDraft=null}
  const summary=card('My debt overview',true),boxes=el('div',null,'debt-summary'),paid=records.reduce((n,g)=>n+debtPaid(g),0);
- for(const [label,value] of [['Outstanding',peso(debtTotal())],['Payments recorded',peso(paid)],['Active debts',String(records.filter(g=>debtBalance(g)>0).length)],['Fully paid',String(records.filter(debtClosed).length)]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',value));boxes.append(box)}summary.append(boxes);
+ for(const [label,value] of [['Outstanding',peso(debtTotal())],['Payments recorded',peso(paid)],['Active debts',String(records.filter(g=>debtBalance(g)>0).length)],['Fully paid',String(records.filter(debtClosed).length)]]){const box=el('div',null,'finance-amount-box');box.append(el('span',label),el('strong',value));boxes.append(box)}summary.append(debtDailyOverview(records,today),boxes);
  summary.append(el('p','Check the estimated schedule against your lender’s statement.','hint'));
  const alerts=card('Payment reminders',true);
  for(const [key,label] of [['overdue','Overdue'],['today','Due today'],['soon','Due in the next 7 days']]){
@@ -3285,7 +3322,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(()=>{clockTick();if(widgets.agenda&&next.isConnected)updateNext()},30000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){renderEverydayTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
-  profile.append(el('strong','AlphaLifaLounge · V3.1.7.3','app-release'));
+  profile.append(el('strong','AlphaLifaLounge · V3.1.7.4','app-release'));
   const nameLabel=el('label','Nickname');nameLabel.htmlFor='nickname';
   const name=el('input');name.id='nickname';name.type='text';name.maxLength=24;name.placeholder='e.g. Sky';name.value=nickname();name.autocomplete='nickname';
   const modeLabel=el('label','Garden mode');modeLabel.htmlFor='garden-mode';
@@ -3471,7 +3508,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.7.3').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.7.4').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3495,7 +3532,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.7.3. These views share the original record editors and commit handlers.
+// V3.1.7.4. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));
