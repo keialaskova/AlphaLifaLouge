@@ -1743,7 +1743,7 @@ function dailyTarget(next,today,saved){
 }
 function dailyCard(g,next,today,full){
  const box=el('div',null,'daily-debt'),title=el('strong'),note=el('small');
- box.append(title,note);
+ box.append(el('span','Daily Savings Plan','daily-heading'),title,note);
  function show(saved){
   const {days,gap,daily}=dailyTarget(next,today,saved);
   title.textContent=!gap?'Fully set aside · payment still due':days<=0?'Overdue · '+peso(gap)+' still needed':days===1?'Set aside '+peso(gap)+' today':'Save '+peso(daily)+' per day';
@@ -3285,6 +3285,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(()=>{clockTick();if(widgets.agenda&&next.isConnected)updateNext()},30000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){renderEverydayTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
+  profile.append(el('strong','AlphaLifaLounge · V3.1.7.3','app-release'));
   const nameLabel=el('label','Nickname');nameLabel.htmlFor='nickname';
   const name=el('input');name.id='nickname';name.type='text';name.maxLength=24;name.placeholder='e.g. Sky';name.value=nickname();name.autocomplete='nickname';
   const modeLabel=el('label','Garden mode');modeLabel.htmlFor='garden-mode';
@@ -3470,7 +3471,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.1.7.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
+}else if(page==='About'){card('AlphaLifaLounge V3.1.7.3').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders')||page==='My Day'&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
 if(navigator.serviceWorker?.addEventListener)navigator.serviceWorker.addEventListener('message',e=>{if(e.data?.type==='alpha-open-reminders')openReminderCenter()});
 setInterval(()=>void reminderTick(),30000);document.addEventListener?.('visibilitychange',()=>{if(!document.hidden)void reminderTick()});void reminderTick();
@@ -3494,7 +3495,7 @@ function cozyIcon(tool){
  return wrap
 }
 
-// V3.1.7.2. These views share the original record editors and commit handlers.
+// V3.1.7.3. These views share the original record editors and commit handlers.
 function bloomIcon(title,kind){
  const icon=el('span',null,'bloom-icon');icon.setAttribute('aria-hidden','true');
  const match=[[/water.*plant|garden|plant/i,'🌱'],[/book|study|read|review|class/i,'📚'],[/water|drink/i,'💧'],[/walk|hike|trail/i,'⛰️'],[/stretch|yoga/i,'🧘'],[/bed|sleep/i,'🛏️'],[/run|workout|exercise/i,'👟'],[/journal|write/i,'📔'],[/money|sav(e|ing)/i,'🐷'],[/clean/i,'🧹']].find(([re])=>re.test(title));

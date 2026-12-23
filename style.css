@@ -2583,3 +2583,4 @@ body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1
 .daily-form label{flex:1 1 160px;min-width:0}
 .daily-form input{width:100%;min-width:0;box-sizing:border-box;font-size:16px}
 .daily-form button,.daily-form input{min-height:44px}
+.app-release,.daily-heading{display:block;font-weight:800;color:#3d5e30;font-size:16px}.app-release{margin:6px 0 14px}
