@@ -2586,3 +2586,17 @@ body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1
 .app-release,.daily-heading{display:block;font-weight:800;color:#3d5e30;font-size:16px}.app-release{margin:6px 0 14px}
 .overall-daily{display:grid;gap:6px;grid-column:1/-1;min-width:0;overflow-wrap:anywhere;margin:10px 0 14px;background:linear-gradient(120deg,#f7fadf,#e6f3cf);border:1px solid #b1c688;border-radius:18px;padding:16px;color:#354c28;line-height:1.4}.overall-daily .overall-amount{font-size:clamp(22px,5vw,30px);color:#2c531d}.overall-daily small{font-size:14px}
 .overall-row{border-top:1px solid #b1c688;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.overall-row small{width:100%}
+
+/* My Day controls */
+.cozy .day-phase .phase-count{display:block;font:700 12px/1.25 Arial,sans-serif;font-variant-numeric:tabular-nums;color:#62442a;margin-top:3px}
+.cozy .day-phase[aria-pressed=true] .phase-count{color:#384c16}
+.cozy .day-task-title{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.cozy .day-task-title h2{margin:0}
+.cozy .day-task-title .day-filter,.cozy .day-add .day-cancel{min-height:44px;line-height:1.2;font-size:14px;font-weight:700;color:#4e621d;padding:4px 10px;border:1px solid #c6b585;border-radius:15px;box-shadow:none}
+.cozy .day-add .day-cancel{grid-column:1/-1;justify-self:end;margin-bottom:4px}
+.cozy .day-all-done{text-align:center;color:#425a1c;font-weight:700;padding:6px}
+.cozy .day-checklist>[hidden],.cozy .day-all-done[hidden]{display:none!important}
+body:not(.home) .cozy .day-checklist .day-check,.cozy .day-attendance .attendance-row button,.cozy .day-routine .cozy-action{min-height:44px}
+.cozy .day-checklist .day-check input{width:21px;height:21px}
+.cozy .day-routine .day-task-edit{min-height:44px;min-width:44px}
+.cozy .day-task-entry{grid-template-columns:minmax(0,1fr) 44px}
