@@ -2587,7 +2587,7 @@ body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1
 .overall-daily{display:grid;gap:6px;grid-column:1/-1;min-width:0;overflow-wrap:anywhere;margin:10px 0 14px;background:linear-gradient(120deg,#f7fadf,#e6f3cf);border:1px solid #b1c688;border-radius:18px;padding:16px;color:#354c28;line-height:1.4}.overall-daily .overall-amount{font-size:clamp(22px,5vw,30px);color:#2c531d}.overall-daily small{font-size:14px}
 .overall-row{border-top:1px solid #b1c688;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.overall-row small{width:100%}
 
-/* V3.3.0 Cozy Garden */
+/* V3.3.0.1 Cozy Garden */
 body[data-page=Lounge]{--lv-paper:#fff9eb;--lv-edge:#d3ac73;--lv-ink:#4a2b17;--lv-green:#536e24;background:#cfe596!important;overflow:auto!important;height:auto!important;min-height:100dvh;color:var(--lv-ink);margin:0;padding:0!important}
 body[data-page=Lounge]::before{display:block!important;position:fixed;inset:0;content:"";background:var(--garden) center/cover no-repeat!important;z-index:0;pointer-events:none}
 body[data-page=Lounge] :is(header,#hero,.petals),body[data-page=Lounge]::after{display:none!important}
@@ -2746,7 +2746,7 @@ body[data-page=Lounge] .lv .lv-hero:focus-visible{outline:3px solid #536e24}
 .finance-form label:has(input[type=checkbox])[hidden]{display:none!important}
 .finance-form input[type=checkbox]{width:23px;min-height:23px;flex:none;accent-color:#607c24}
 
-/* 3.3.0 Garden assistant */
+/* 3.3.0.1 Garden assistant */
 .lv .ra-short .lv-card{background:linear-gradient(#f2f8ce,#e3efba);font-size:clamp(14px,3.7vw,17px);text-align:center;padding:9px 4px}
 .lv .ra-short .lv-card:last-child{background:linear-gradient(#fff7e3,#ffe0be)}
 .lv .ra-card{gap:10px}
@@ -2801,7 +2801,7 @@ dialog.pd-edit{background:linear-gradient(#fff8e6dd,#fffaee 135px),url(assets/my
 .lv .pd-compact .lv-icon{width:24px;height:24px}
 @media(max-width:370px){.pd-edit .lv-sheet-body{padding-inline:7px}.pd-row,.pd-size{font-size:14px}}
 
-/* V3.3.0 */
+/* V3.3.0.1 */
 .gc-banner:is(.dp-morning,.dp-afternoon,.dp-evening){background:center 53%/cover no-repeat;border-radius:24px;border:2px solid #ffefcb;padding:5px;box-shadow:0 2px 0 #82532355}
 .gc-banner.dp-morning{background-image:url(assets/morning.webp)}
 .gc-banner.dp-afternoon{background-image:url(assets/afternoon.webp)}
@@ -2914,7 +2914,7 @@ body[data-tool=yes] .organizer .org-stack .sc-entry{width:100%;border-radius:26p
 .ar-form label{display:grid;gap:4px}
 @media(max-width:390px){.lv .ar-filters{gap:1px;padding:3px}.lv .ar-filters button:last-child{flex:1.25}.lv button.ar-meter{font-size:14px}}
 
-/* V3.3.0 Cozy Garden */
+/* V3.3.0.1 Cozy Garden */
 .lv.ui-day,.lv.ui-tools{gap:9px}
 .ui-land,.lv .ui-greeting .ui-land{display:block;width:100%;aspect-ratio:512/119;background:url(garden-ui.webp) 0 9.7%/300% auto no-repeat;border-radius:17px;box-shadow:0 2px 0 #7e532850;padding:0}
 .ui-tools-art{background-position-x:100%;aspect-ratio:512/132}
@@ -2962,3 +2962,67 @@ body[data-tool=yes] .organizer .org-stack .sc-entry{width:100%;border-radius:26p
 body[data-lite=true] .petals,body[data-lite=true] .fireflies,body[data-lite=true] .butterfly,body[data-lite=true] .feature-motion-toggle{display:none!important}
 body[data-lite=true] *{animation:none!important;transition:none!important;backdrop-filter:none!important;filter:none!important}
 body[data-lite=true] .lv-card{box-shadow:none!important}
+
+/* V3.3.0.1 — keep scenery in the header and leave a quiet reading area */
+body.home:is([data-mode="Early Morning"],[data-mode="Evening"]) .home-story,
+body.home[data-mode="Early Morning"] .home-story,body.home[data-mode="Evening"] .home-story{
+ background-image:url(assets/moon-garden.webp)!important;background-size:cover!important;background-position:center 42%!important}
+body.home .signboard-header .home-season-badge,.character-season-badge{display:none!important}
+body.home .character-greeting strong{display:block!important;color:#62381f!important}
+body.home .story-walkers .character-greeting{background:#fffaec!important;border-color:#c08c55!important;border-radius:21px!important;color:#563420!important}
+body.home .character-greeting:after{border-top-color:#fffaec!important}
+body.home .signboard-link .signboard-icon{width:32px!important;height:32px!important;line-height:1}
+body.home .signboard-link{align-items:center!important}
+.lv-icon>.cozy-icon,.lv-icon>.cozy-icon svg{display:block;width:100%;height:100%;flex:none}
+body[data-page=Lounge]{--vista:url(assets/morning.webp);background:#fff7e6!important;scroll-padding-bottom:115px}
+body[data-page=Lounge][data-mode=Afternoon]{--vista:url(assets/afternoon.webp)}
+body[data-page=Lounge][data-mode="Early Morning"],body[data-page=Lounge][data-mode=Evening]{--vista:url(assets/moon-garden.webp)}
+body[data-page=Lounge]::before{background:linear-gradient(180deg,transparent 30px,#fff7e6 165px),var(--vista) center 19%/cover no-repeat!important}
+body[data-page=Lounge] .lv{background:none;padding-bottom:112px;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.lv .lv-top button.lv-small{padding:0;display:grid;place-items:center}
+.lv .lv-small .lv-icon{width:25px;height:25px}
+.lv .lv-dock{box-shadow:0 -2px 8px #6d432219;border-width:1px}
+.lv .lv-dock .lv-tab{white-space:nowrap;overflow-wrap:normal;align-items:center;justify-content:flex-end}
+.lv .lv-dock .lv-tab>span:last-child{white-space:nowrap;overflow-wrap:normal}
+.lv .lv-tab:nth-child(3) .lv-icon{line-height:1}
+.lv .ui-greeting .ui-land,.lv .gc-banner:not(.dp-morning):not(.dp-afternoon):not(.dp-evening){
+ display:flex;align-items:center;justify-content:space-evenly;background:var(--vista) center 33%/cover no-repeat;border-radius:18px;min-height:94px;aspect-ratio:auto;overflow:hidden}
+.lv .ui-greeting .ui-land img{height:clamp(94px,27vw,132px);width:65%;object-fit:contain}
+.lv .ui-greeting>div{padding:7px}
+.lv.ui-day .ra-short button{display:flex;align-items:center;justify-content:center;padding:6px 3px;gap:4px;font-size:clamp(13px,3.7vw,16px)}
+.lv.ui-day .ra-short .lv-icon{width:21px;height:21px}
+.lv.ui-day .lv-list h2 .lv-icon{width:28px;height:28px}
+.lv.ui-day .lv-list .lv-next{border:0;background:transparent;padding:4px 6px 4px 35px;min-height:44px}
+.lv.ui-day .ui-money summary{gap:6px;min-height:54px}
+.lv .xp-row progress{flex:1 1 0;min-width:0}
+.lv .xp-row strong{flex:none;white-space:nowrap;overflow-wrap:normal}
+.lv .gc-pair .lv-icon{width:40px;height:40px}
+.lv .gc-pair button.lv-card{gap:3px;padding:8px}
+.lv .gc-version{border:0;background:transparent;box-shadow:none;font-size:14px}
+.lv .gc-banner .lv-card{background:#fffaedee}
+.lv .gc-banner img{height:clamp(98px,29vw,156px)}
+.lv .lv-card,.lv-sheet .lv-card{box-shadow:0 2px 0 #81542c35}
+.lv-sheet .ui-quick .lv-icon{height:38px;width:38px}
+dialog.lv-sheet{max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
+.lv-sheet .ui-more{padding:8px 14px}
+@media(max-width:360px){.lv .ui-money summary{font-size:14px}.lv.ui-day .ra-short button{font-size:12px}.lv .gc-pair strong{font-size:14px}}
+@media(max-height:730px) and (orientation:portrait){body.home .story-walkers .character-greeting span{display:none!important}.lv .ui-greeting .ui-land img{height:85px}}
+.lv,.lv-sheet{font-family:ui-rounded,"Trebuchet MS",system-ui,Arial,sans-serif}
+.lv .lv-card.gc-version{box-shadow:none;padding:4px 8px}
+.lv .gc-day button.gc-line{padding-block:5px}
+.lv .gc-day button.gc-line strong{text-align:left}
+.lv .gc-pair button.lv-card{padding:6px}
+.lv .lv-tab .lv-icon,.lv .lv-small .lv-icon{overflow-wrap:normal}
+.lv .lv-top .lv-small[hidden]{display:none}
+.lv .lv-dock .lv-tab:not([aria-current]){background:transparent;border:none;box-shadow:none}
+.lv .lv-dock .lv-tab[aria-current]{border:none;box-shadow:none}
+.lv .ui-greeting div span{white-space:nowrap}
+.lv .xp-row{column-gap:9px}
+.lv .gc-banner .lv-card{overflow-wrap:anywhere}
+@supports not (aspect-ratio:1/1){
+ .lv .ar-art,.lv .gr-art,.lv .ui-tools-art{height:0}
+ .lv .ar-art{padding-top:36.13%}
+ .lv .gr-art{padding-top:39.06%}
+ .lv .ui-tools-art{padding-top:25.78%}
+}
+body[data-page=Lounge]::before{position:absolute;height:200px;bottom:auto;background:linear-gradient(180deg,transparent 28px,#fff7e6 168px),var(--vista) center 23%/cover no-repeat!important}
