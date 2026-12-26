@@ -2587,7 +2587,7 @@ body[data-page="Debt Tracker"] .debt-form>.task-field:nth-child(7){grid-column:1
 .overall-daily{display:grid;gap:6px;grid-column:1/-1;min-width:0;overflow-wrap:anywhere;margin:10px 0 14px;background:linear-gradient(120deg,#f7fadf,#e6f3cf);border:1px solid #b1c688;border-radius:18px;padding:16px;color:#354c28;line-height:1.4}.overall-daily .overall-amount{font-size:clamp(22px,5vw,30px);color:#2c531d}.overall-daily small{font-size:14px}
 .overall-row{border-top:1px solid #b1c688;padding:9px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}.overall-row small{width:100%}
 
-/* V3.3.0.1 Cozy Garden */
+/* V3.3.0.2 Cozy Garden */
 body[data-page=Lounge]{--lv-paper:#fff9eb;--lv-edge:#d3ac73;--lv-ink:#4a2b17;--lv-green:#536e24;background:#cfe596!important;overflow:auto!important;height:auto!important;min-height:100dvh;color:var(--lv-ink);margin:0;padding:0!important}
 body[data-page=Lounge]::before{display:block!important;position:fixed;inset:0;content:"";background:var(--garden) center/cover no-repeat!important;z-index:0;pointer-events:none}
 body[data-page=Lounge] :is(header,#hero,.petals),body[data-page=Lounge]::after{display:none!important}
@@ -2746,7 +2746,7 @@ body[data-page=Lounge] .lv .lv-hero:focus-visible{outline:3px solid #536e24}
 .finance-form label:has(input[type=checkbox])[hidden]{display:none!important}
 .finance-form input[type=checkbox]{width:23px;min-height:23px;flex:none;accent-color:#607c24}
 
-/* 3.3.0.1 Garden assistant */
+/* 3.3.0.2 Garden assistant */
 .lv .ra-short .lv-card{background:linear-gradient(#f2f8ce,#e3efba);font-size:clamp(14px,3.7vw,17px);text-align:center;padding:9px 4px}
 .lv .ra-short .lv-card:last-child{background:linear-gradient(#fff7e3,#ffe0be)}
 .lv .ra-card{gap:10px}
@@ -2801,7 +2801,7 @@ dialog.pd-edit{background:linear-gradient(#fff8e6dd,#fffaee 135px),url(assets/my
 .lv .pd-compact .lv-icon{width:24px;height:24px}
 @media(max-width:370px){.pd-edit .lv-sheet-body{padding-inline:7px}.pd-row,.pd-size{font-size:14px}}
 
-/* V3.3.0.1 */
+/* V3.3.0.2 */
 .gc-banner:is(.dp-morning,.dp-afternoon,.dp-evening){background:center 53%/cover no-repeat;border-radius:24px;border:2px solid #ffefcb;padding:5px;box-shadow:0 2px 0 #82532355}
 .gc-banner.dp-morning{background-image:url(assets/morning.webp)}
 .gc-banner.dp-afternoon{background-image:url(assets/afternoon.webp)}
@@ -2914,7 +2914,7 @@ body[data-tool=yes] .organizer .org-stack .sc-entry{width:100%;border-radius:26p
 .ar-form label{display:grid;gap:4px}
 @media(max-width:390px){.lv .ar-filters{gap:1px;padding:3px}.lv .ar-filters button:last-child{flex:1.25}.lv button.ar-meter{font-size:14px}}
 
-/* V3.3.0.1 Cozy Garden */
+/* V3.3.0.2 Cozy Garden */
 .lv.ui-day,.lv.ui-tools{gap:9px}
 .ui-land,.lv .ui-greeting .ui-land{display:block;width:100%;aspect-ratio:512/119;background:url(garden-ui.webp) 0 9.7%/300% auto no-repeat;border-radius:17px;box-shadow:0 2px 0 #7e532850;padding:0}
 .ui-tools-art{background-position-x:100%;aspect-ratio:512/132}
@@ -2963,10 +2963,10 @@ body[data-lite=true] .petals,body[data-lite=true] .fireflies,body[data-lite=true
 body[data-lite=true] *{animation:none!important;transition:none!important;backdrop-filter:none!important;filter:none!important}
 body[data-lite=true] .lv-card{box-shadow:none!important}
 
-/* V3.3.0.1 — keep scenery in the header and leave a quiet reading area */
+/* V3.3.0.2 — keep scenery in the header and leave a quiet reading area */
 body.home:is([data-mode="Early Morning"],[data-mode="Evening"]) .home-story,
 body.home[data-mode="Early Morning"] .home-story,body.home[data-mode="Evening"] .home-story{
- background-image:url(assets/moon-garden.webp)!important;background-size:cover!important;background-position:center 42%!important}
+ background-image:url(assets/phone-garden.jpg)!important;background-size:cover!important;background-position:center 42%!important}
 body.home .signboard-header .home-season-badge,.character-season-badge{display:none!important}
 body.home .character-greeting strong{display:block!important;color:#62381f!important}
 body.home .story-walkers .character-greeting{background:#fffaec!important;border-color:#c08c55!important;border-radius:21px!important;color:#563420!important}
@@ -2976,7 +2976,7 @@ body.home .signboard-link{align-items:center!important}
 .lv-icon>.cozy-icon,.lv-icon>.cozy-icon svg{display:block;width:100%;height:100%;flex:none}
 body[data-page=Lounge]{--vista:url(assets/morning.webp);background:#fff7e6!important;scroll-padding-bottom:115px}
 body[data-page=Lounge][data-mode=Afternoon]{--vista:url(assets/afternoon.webp)}
-body[data-page=Lounge][data-mode="Early Morning"],body[data-page=Lounge][data-mode=Evening]{--vista:url(assets/moon-garden.webp)}
+body[data-page=Lounge][data-mode="Early Morning"],body[data-page=Lounge][data-mode=Evening]{--vista:url(assets/phone-garden.jpg)}
 body[data-page=Lounge]::before{background:linear-gradient(180deg,transparent 30px,#fff7e6 165px),var(--vista) center 19%/cover no-repeat!important}
 body[data-page=Lounge] .lv{background:none;padding-bottom:112px;padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .lv .lv-top button.lv-small{padding:0;display:grid;place-items:center}
@@ -3026,3 +3026,74 @@ dialog.lv-sheet{max-height:90vh;max-height:90dvh;overscroll-behavior:contain}
  .lv .ui-tools-art{padding-top:25.78%}
 }
 body[data-page=Lounge]::before{position:absolute;height:200px;bottom:auto;background:linear-gradient(180deg,transparent 28px,#fff7e6 168px),var(--vista) center 23%/cover no-repeat!important}
+
+/* Original Garden · one uninterrupted landscape under each title */
+body[data-page=Lounge]{background:#fff9f4!important;--lv-ink:#542c2a;--lv-edge:#ebd6c8;--lv-paper:#fffefd}
+body[data-page=Lounge]::before{display:none!important}
+body.home[data-mode] .home-story{background-image:url(assets/phone-garden.jpg)!important;background-position:center top!important;background-size:cover!important}
+body[data-page=Lounge] .lv{--pose:clamp(143px,49vw,191px);position:relative;isolation:isolate;gap:10px;padding-inline:clamp(12px,4vw,18px);font:500 15px/1.3 "Trebuchet MS",Arial,sans-serif;color:#542c2a}
+.lv::before{content:'';position:absolute;top:0;left:0;right:0;z-index:-1;height:calc(100px + env(safe-area-inset-top,0px));background:linear-gradient(transparent 68%,#fff9f4),url(assets/phone-garden.jpg) center top/cover no-repeat;pointer-events:none}
+.lv[data-view="My Day"]::before,.lv[data-view="Everyday Tools"]::before,.lv[data-view=Profile]::before,.lv[data-view=Activity]::before,.lv[data-view=Reports]::before,.lv[data-view="Garden Rewards"]::before,.lv[data-view="Garden Style"]::before,.lv[data-view="My Progress"]::before,.lv[data-view="Smart Calendar"]::before,.lv[data-view="Finance"]::before,.lv[data-view="My Goals"]::before{height:calc(var(--pose) + 89px + env(safe-area-inset-top,0px))}
+.lv .lv-top h1.day-wood{font:bold clamp(18px,5.6vw,23px)/1.15 Georgia,serif!important;color:#622f2b;background:#ffebcb;border:2px solid #99532e;border-radius:13px;padding:7px 14px;box-shadow:0 3px #975333;text-shadow:none}
+.lv .lv-top h1:before,.lv .lv-top h1:after{display:none}
+.lv .lv-top button.lv-small{background:#fff9f1ed;color:#613322;border:1px solid #debda2;border-radius:15px;box-shadow:0 2px #9d684635}
+.lv>.original-pose,.lv .gr-preview,.lv .original-hero .gr-pair{display:block;width:var(--pose);height:var(--pose);justify-self:center;object-fit:contain;filter:drop-shadow(0 5px 4px #63342633)}
+.lv .lv-hero.original-hero{display:grid;justify-content:stretch;grid-template-columns:1fr;padding:0;gap:9px;background:none;box-shadow:none;border:0}
+.gr-pair,.lv .original-hero .gr-pair,.gr-choice .gr-pair,.grove .gr-idle{position:relative;display:block;aspect-ratio:1;background:none!important;box-shadow:none;border:0;border-radius:0;padding:0}
+.grove .garden-field .gr-idle{position:absolute;width:clamp(120px,36vw,205px)}
+.gr-pair img.original-pose,.lv .original-hero .gr-pair img.original-pose{width:100%;height:100%;max-height:none;object-fit:contain;display:block;filter:none}
+.gr-pair.gr-sun:before,.gr-pair.gr-sun:after,.gr-pair.gr-daisy:before,.gr-pair.gr-daisy:after{position:absolute;top:6%;left:7%;content:'👒';font:clamp(26px,11vw,48px)/1 sans-serif;transform:rotate(-12deg)}
+.gr-pair.gr-sun:after,.gr-pair.gr-daisy:after{left:62%;top:13%;transform:rotate(10deg)}
+.gr-pair.gr-daisy:before,.gr-pair.gr-daisy:after{content:'🌼🌼🌼';letter-spacing:-.4em;font-size:clamp(15px,5vw,24px);top:20%}
+.gr-pair.gr-daisy:after{top:27%}
+.gr-choice .gr-pair:before,.gr-choice .gr-pair:after{font-size:clamp(16px,6vw,26px)}
+.gr-choice .gr-pair.gr-daisy:before,.gr-choice .gr-pair.gr-daisy:after{font-size:clamp(9px,3vw,14px)}
+.lv .original-hero>div,.lv .original-intro{display:grid;justify-items:center;text-align:center;width:100%;gap:5px;margin-bottom:5px}
+.lv .original-hero strong,.lv .original-intro strong{font:bold 24px/1.15 Georgia,serif;color:#542c2a;letter-spacing:0;text-shadow:none}
+.lv .original-hero>div span,.lv .original-intro small,.lv button.gc-version{color:#90625b;font:normal 14px/1.3 Arial,sans-serif;background:none;box-shadow:none;padding:0}
+.lv .gc-banner.original-banner{background:none!important;border:none;box-shadow:none;padding:0;height:var(--pose)}
+.lv .gc-banner.original-banner img{height:100%;max-width:50%}
+.lv .lv-card,.lv button.lv-card{background:#fffefd;border:1px solid #ebd6c8;border-radius:17px;box-shadow:0 2px #f5e8db}
+.lv.ui-day .ra-short button:first-child,.lv .gc-pair button:first-child{background:#ffded9;color:#542c2a}
+.lv.ui-day .ra-short button:last-child,.lv .gc-pair button:last-child{background:#e4efcd;color:#495a23}
+.lv.ui-day .ra-short button,.lv .gc-pair button.lv-card{border:none;box-shadow:none;border-radius:15px;min-height:45px;font:bold 14px Arial,sans-serif}
+.lv.ui-day .lv-card.lv-list{position:relative;padding:12px 12px 10px 63px;gap:0;box-shadow:0 2px #f5e8db}
+.lv.ui-day .lv-list h2 .lv-icon{position:absolute;left:13px;top:15px;background:#ffe1dd;width:39px;height:39px;border-radius:12px;padding:7px}
+.lv.ui-day .lv-list[data-dashboard=tasks] h2 .lv-icon{background:#e1edcb}
+.lv.ui-day .lv-list h2{font-size:16px}
+.lv.ui-day .lv-list .lv-next,.lv.ui-day .lv-list button.lv-task{padding:3px 0;color:#865b52;font:normal 14px Arial,sans-serif;min-height:40px;border:none;background:none}
+.lv.ui-day .ui-money summary .lv-icon{width:39px;height:39px;padding:7px;background:#ffebbd;border-radius:12px}
+.lv.ui-day .ui-money summary{min-height:67px}
+.lv button.lv-tools,.lv button.original-rewards{display:block;text-align:center;width:100%;background:#dfedc3;color:#445a1d;padding:13px;border:1px solid #bdcf94;border-radius:17px;box-shadow:none;font-size:16px}
+.lv .ui-directory{padding:0;background:none;gap:10px}
+.lv .ui-directory h2{font:bold 13px Arial,sans-serif;text-transform:uppercase;color:#a35361;letter-spacing:1.5px}
+.lv .ui-directory .ui-pin{min-height:76px;background:#ffeed7;font:bold 13px Arial,sans-serif;border-radius:14px}
+.lv .ui-directory .ui-pin:nth-child(2){background:#ffdfdf}
+.lv .ui-directory .ui-pin:nth-child(3){background:#e5edca}
+.lv .ui-pin .cozy-icon{width:28px;height:28px}
+.lv .ui-categories summary{min-height:46px}
+.lv .ui-categories summary>span:first-child,.lv .gc-pair .lv-icon,.lv[data-view=Profile] .gc-day h2,.lv[data-view=Profile] .gc-line>span:first-child{display:none}
+.lv[data-view=Profile] .gc-line{grid-template-columns:1fr auto 12px;min-height:44px;padding:5px 0}
+.lv[data-view=Profile] .gc-line:first-of-type{border:none}
+.lv[data-view=Profile] .gc-day{padding:3px 14px}
+.lv .original-xp{background:none;box-shadow:none;border:none;padding:3px}
+.lv .original-xp progress{height:8px}
+.lv .original-xp .xp-row{font-size:13px}
+.lv .lv-dock{background:#fffefd;border:none;border-top:1px solid #ecd4c8;border-radius:0;box-shadow:none}
+.lv .lv-dock .lv-tab[aria-current]{color:#964456;background:#ffe4e4}
+.lv .lv-tab:nth-child(3) .lv-icon{background:#78974c}
+.lv .lv-tab:not(:nth-child(3)) .lv-icon{height:24px;width:24px}
+@media(max-width:360px){.lv.ui-day .ra-short button{font-size:12px}.lv .lv-top h1.day-wood{padding-inline:7px}.lv.ui-day .lv-card.lv-list{padding-left:54px}.lv.ui-day .lv-list h2 .lv-icon{left:8px}}
+.lv .gr-pair:before,.grove .gr-pair:before{z-index:1}
+.lv button.gc-version{background:none;border:none;box-shadow:none}
+.lv .lv-card.original-rewards,.lv button.lv-tools{font-weight:700}
+.lv[data-view=Profile] button.gc-line{background:none;border:0;border-top:1px solid #f2e3d7;box-shadow:none;text-align:left}
+.lv[data-view=Profile] button.gc-line:first-of-type{border:0}
+.lv[data-view=Profile] .original-xp{padding-block:0}
+.lv.ui-day .lv-card.lv-list.pd-compact{padding-block:6px}
+.lv.ui-day .lv-list.pd-compact h2 .lv-icon{top:9px}
+.lv.ui-day .lv-list[data-dashboard=tasks] label.lv-task{margin-left:-42px}
+.lv.ui-day .lv-list[data-dashboard=tasks] label.lv-task:first-of-type{margin-top:13px}
+.lv .lv-card[aria-pressed=true]{outline:2px solid #7c9954}
+.lv .lv-card[aria-checked=true]{background:#e4efcd}
+@media(min-width:640px){body[data-page=Lounge] .lv{max-width:590px}.lv::before{background-position:center top,center 18%;border-radius:0 0 22px 22px}}
