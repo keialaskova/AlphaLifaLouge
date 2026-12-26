@@ -515,3 +515,16 @@ body[data-page=Lounge] .lv::before{display:none}
 .lv .original-hero>div,.lv .original-intro,.lv button.gc-version{background:linear-gradient(90deg,transparent,#fff9f4cf 20% 80%,transparent)}
 .lv .original-xp,.lv .ui-directory>.lv-row,.lv .ui-directory>h2{background:linear-gradient(90deg,#fff9f4e6,#fff9f4ad,#fff9f4e6)}
 body[data-page=Lounge][data-mode=Morning]{--classic-light:#fff1b910}
+
+.lv.ui-tools{gap:9px;padding-inline:14px}
+.lv.ui-tools .ui-directory{background:#fff9ec;border-radius:19px;box-shadow:0 3px 0 #91541d52;border:1px solid #c28b48;color:#502f22;padding:4px 15px}
+.lv.ui-tools .ui-categories{background:none;padding:0;border:none;margin:0;box-shadow:none}
+.lv.ui-tools .ui-categories summary{min-height:60px;gap:0;font:bold 17px Arial;color:#4a2b18}
+.lv.ui-tools .ui-categories summary>span:first-child{display:block;width:30px;height:30px;font-size:24px;text-align:center;margin-right:10px}
+.lv.ui-tools summary small{display:block;font:normal 12.5px Arial;color:#795740;margin-top:3px}
+.lv.ui-tools details[open] summary small{display:none}
+.lv.ui-tools .ui-categories details+details{border-color:#ead7b7}
+.lv.ui-tools .ui-items{display:grid;grid-template-columns:1fr 1fr;padding:0 0 12px;gap:7px}
+.lv.ui-tools .ui-items button{font:bold 14px Arial;color:#455523;background:#edf3cf;border:1px solid #ced89d;border-radius:12px;min-height:44px;padding:4px;justify-content:center;text-align:center}
+.lv.ui-tools .ui-items button:last-child:nth-child(odd){grid-column:1/-1}
+.lv.ui-tools .ui-categories summary>span:last-child{width:22px;text-align:center;font:bold 26px Arial;color:#62792e}

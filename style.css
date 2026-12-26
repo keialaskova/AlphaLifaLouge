@@ -2600,3 +2600,22 @@ body:not(.home) .cozy .day-checklist .day-check,.cozy .day-attendance .attendanc
 .cozy .day-checklist .day-check input{width:21px;height:21px}
 .cozy .day-routine .day-task-edit{min-height:44px;min-width:44px}
 .cozy .day-task-entry{grid-template-columns:minmax(0,1fr) 44px}
+
+.cozy .day-check input{margin-right:10px!important}.cozy .day-clock{margin-left:8px!important}.cozy .day-top{margin-bottom:10px!important}.cozy .day-attendance .attendance-row{padding:0 7px}
+
+body:not(.home) .cozy .day-top .day-title{margin:0 auto;display:flex;align-items:center;justify-content:center;font:bold 22px Georgia;width:fit-content;padding:6px 20px;min-height:42px}
+.cozy .day-top .day-title:before,.cozy .day-top .day-title:after{display:none}
+body:not(.home) .cozy .cozy-next,.cozy .cozy-more summary.day-paper{display:flex;align-items:center;justify-content:space-between;min-height:46px;padding:8px 15px;font:bold 17px Georgia;color:#582d1a}
+.cozy .cozy-more summary.day-paper:after{content:'›'}
+.cozy .cozy-more summary::-webkit-details-marker{display:none}
+.cozy .day-attendance .attendance-row{display:flex;justify-content:space-between}
+.day-dashboard.cozy .cozy-stack{gap:9px}
+.cozy .cozy-next small{display:block;font:14px/1.4 Arial,sans-serif}
+.cozy .cozy-more[open] summary.day-paper:after{transform:rotate(90deg)}
+.cozy .cozy-more summary.day-paper{list-style:none}
+@media(max-width:360px){body:not(.home) .cozy .day-top .day-title{padding-inline:6px;font-size:18px}.cozy .attendance-row{flex-wrap:wrap}}
+@media(max-width:390px){
+ .cozy .attendance-row .day-attendance-history:nth-child(3){flex-basis:100%}
+ .cozy .day-attendance .attendance-row button:nth-last-child(3){flex:1}
+}
+@media(max-width:340px){.day-dashboard .cozy-info h2{font-size:16px}}
