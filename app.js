@@ -4018,7 +4018,7 @@ function gardenProfile(shell,gear,day,s,meter,ranks){
  for(const [icon,label,id] of [['🎨','Appearance','garden-theme'],['🔔','Reminders','gc-reminders'],['🔒','Privacy & app lock','gc-privacy'],['☁️','Backup & sync','gc-backup']]){
   const b=btn('',()=>settings(id),'gc-line');b.append(el('span',icon),el('strong',label),el('span',''),el('span','›'));menu.append(b)
  }
- if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.7.1',()=>settings('nickname'),'lv-card gc-version'))
+ if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.7.2',()=>settings('nickname'),'lv-card gc-version'))
 }
 // V3.3.0.9 — Wallet-backed payday planning. All amounts in centavos.
 let smartHidden=false,smartEdit=false,smartItem=null,smartNotice='';
@@ -4936,8 +4936,8 @@ function addCanopy(layer,night){
  <circle cx="82" cy="34" r="2.6"/><circle cx="192" cy="22" r="2.4"/><circle cx="239" cy="47" r="3"/>
  </g></g>
  <g stroke="#562d1a" stroke-width="3.6">
- <path d="M122 246Q140 224 148 235Q154 243 143 250Q132 256 122 246" fill="#60382d"/>
- <path d="M178 246Q160 224 152 235Q146 243 157 250Q168 256 178 246" fill="#e1a36e"/>
+ <path d="M122 246Q140 224 148 235Q154 243 143 250Q132 256 122 246" fill="#ffffff"/>
+ <path d="M178 246Q160 224 152 235Q146 243 157 250Q168 256 178 246" fill="#dfa888"/>
  </g></g></svg>`;
  layer.append(holder)
 }
@@ -4959,8 +4959,8 @@ function gardenWardrobe(story,art,img,speech,period){
  function eyeglasses(i){
   const rim=i?'#54a1df':'#ff797a',shape=i?'<rect x="-20" y="-15" width="40" height="30" rx="11"/>':'<circle r="17"/>';
   return `<g transform="translate(0 93)" fill="none">
-  <path d="M-67 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L67 1" stroke-width="7"/>
-  <path d="M-67 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L67 1" stroke="${rim}" stroke-width="3.6"/>
+  <path d="M-77 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L53 1" stroke-width="7"/>
+  <path d="M-77 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L53 1" stroke="${rim}" stroke-width="3.6"/>
   ${[-26,26].map(x=>`<g transform="translate(${x} 0)"><g stroke-width="7">${shape}</g><g fill="${paint('lens'+i)}" stroke="${rim}" stroke-width="4">${shape}</g>
   <path d="M-3 10L11-7" stroke="white" stroke-width="3.5" opacity=".2"/><path class="pair-glint" d="M-6-12Q-5-6 0-6Q-5-5-6 1Q-7-5-12-6Q-7-7-6-12" fill="white" stroke="none"/></g>`).join('')}</g>`
  }
@@ -4973,36 +4973,36 @@ function gardenWardrobe(story,art,img,speech,period){
  }
  function bear(i){
   const hood=scene==='cloud'||scene==='snow',pullover=hood||scene==='part'||scene==='mist';
-  const suit=night||pullover,coat=paint('coat'+i),fur=paint('fur'+i),paw=i?'#db9258':'#60382d',inner=i?-1:1;
-  const face='M-72 98C-74 54-43 23 0 23C44 23 72 57 72 99C72 136 44 146 0 146C-43 146-72 136-72 98Z';
-  const ears=[-1,1].map(d=>`<g transform="translate(${d*50} 44)"><circle r="18" fill="${i?fur:paw}"/>${i?'<circle r="10" fill="#ffda9f" stroke-width="2.6"/>':''}</g>`).join('');
+  const suit=night||pullover,coat=paint('coat'+i),fur=paint('fur'+i),paw=i?'#dfa888':'#ffffff',inner=i?-1:1;
+  const face=i?'M-73 94C-73 50-49 22-2 22C45 22 69 50 72 90C81 121 54 144 3 144C-51 146-78 132-73 94Z':'M-76 94C-76 49-45 21 1 21C44 21 72 49 73 94C87 123 56 142 7 144C-51 148-79 135-76 94Z';
+  const ears=[-1,1].map(d=>`<g transform="translate(${d*50} ${(hood?24:30)-d*4}) rotate(${d*29})"><ellipse rx="16.5" ry="15" fill="${i?fur:'#3b1b15'}"/>${i?'<ellipse rx="10" ry="9" fill="#593027" stroke="none"/>':''}</g>`).join('');
   const head=`<g class="pair-head">
-   ${hood?ears.replaceAll(" 44)"," 26)"):ears}
-   ${hood?'<path d="M-79 99C-79 46-48 12 0 12S79 49 79 99Q79 155 0 155Q-79 155-79 99" fill="'+coat+'"/>':''}
+   ${ears}
+   ${hood?'<path d="M-81 98C-81 45-49 11 0 11S80 48 80 99Q85 155 0 155Q-83 155-81 98" fill="'+coat+'"/>':''}
    <path d="${face}" fill="${fur}"/>
-   ${hood?'<path d="M-73 76Q-53 17 0 19Q51 19 73 76Q43 34 0 34Q-47 34-73 76Z" fill="'+coat+'" stroke-width="3"/>':''}
+   ${hood?'<path d="M-74 76Q-55 17 0 17Q55 17 73 76Q46 31 0 31Q-49 31-74 76Z" fill="'+coat+'" stroke-width="3"/>':''}
    ${night?cap(i):''}
-   <g class="pair-expression">
-    ${[-1,1].map(d=>`<g transform="translate(${d*44} 113)"><ellipse rx="14" ry="10.5" fill="${i?'#ffbf61':'#ffc3ba'}" stroke="none"/></g>`).join('')}
-    <g class="pair-eyes" stroke="none" fill="#321a16">${[-25,25].map(x=>`<ellipse cx="${x}" cy="94" rx="6.6" ry="7.6"/><circle cx="${x-2}" cy="91" r="1.9" fill="#fff"/>`).join('')}</g>
-    <path class="pair-smile" d="M-33 96Q-25 85-17 96M17 96Q25 85 33 96" fill="none" stroke-width="5"/>
-    <path class="pair-laugh" d="M-7 105Q-6 125 2 123Q9 121 7 105" fill="#ff8c89" stroke-width="3"/>
-    <path d="M-10 103Q-6 110 0 103Q6 110 10 103" fill="none" stroke-width="3.8"/>
+   <g class="pair-expression"><g transform="translate(${i?10:16} 7) rotate(-4 0 94)">
+    ${[-1,1].map(d=>`<circle cx="${d*43}" cy="111" r="14.6" fill="${i?'#f6c28e':'#ffccc6'}" stroke="none"/>`).join('')}
+    <g class="pair-eyes" stroke="none" fill="#412019">${[-25,25].map(x=>`<ellipse cx="${x}" cy="94" rx="${i?5.9:6.4}" ry="${i?6.1:7}"/>`).join('')}</g>
+    <path class="pair-smile" d="M-31 95Q-25 87-19 95M19 95Q25 87 31 95" fill="none" stroke-width="4"/>
+    <path class="pair-laugh" d="M-5 97Q-4 111 1 110Q7 110 5 97" fill="#ff8c89" stroke-width="2.7"/>
+    <path d="${i?'M-2 96Q0 98 2 96':'M-6 96Q-3 100 0 96Q3 100 6 96'}" fill="none" stroke-width="3.6"/>
     ${scene==='clear'?eyeglasses(i):''}
-   </g>
+   </g></g>
   </g>`;
   function arm(d){
    const holding=wet&&d===inner;
    return `<g transform="translate(${d*37} 157) scale(${d} 1)"><g class="pair-arm ${holding?'gripping':d===inner?'inside-arm':'outside-arm'}">
-    <ellipse cx="15" cy="31" rx="11" ry="12" fill="${paw}"/>
+    <ellipse visibility="${holding?"hidden":"visible"}" cx="15" cy="31" rx="11" ry="12" fill="${paw}"/>
     <path d="M-7-1Q8-13 19 4Q26 16 25 23Q16 32 2 31Q-10 18-7-1" fill="${coat}"/>
     <path d="M1 24Q14 23 24 16L27 24Q18 32 4 33Z" fill="${night?'#fff6df':coat}" stroke-width="2.8"/>
     ${night?print(i,8,9,.54):''}
    </g></g>`
   }
   function foot(d){
-   return `<g transform="translate(${d*23} 199)"><g class="pair-foot ${d<0?'foot-left':'foot-right'}">
-    <rect x="-19" y="-8" width="38" height="42" rx="16" fill="${paw}"/>
+   return `<g transform="translate(${d*19} 192)"><g class="pair-foot ${d<0?'foot-left':'foot-right'}">
+    <path d="M-19 0Q-22 33-5 35Q16 39 19 6Z" fill="${paw}"/><path d="M-15 30Q0 36 13 27Q6 40-10 34Z" fill="#522a22" stroke="none"/>
     ${night?'<path d="M-21-2H21V21Q0 26-21 21Z" fill="'+coat+'"/><path d="M-18 17Q0 21 18 17" stroke="#fff3dc" stroke-width="3"/>'+print(i,0,10,.65):''}
    </g></g>`
   }
@@ -5020,14 +5020,14 @@ function gardenWardrobe(story,art,img,speech,period){
     <path d="M0 191Q-17 177-6 178L0 181L6 178Q17 177 0 191" fill="#ffb5b9" stroke="none"/>
     <circle cx="-32" cy="164" r="4" fill="#ffdc68"/><circle cx="32" cy="164" r="4" fill="#ffdc68"/>`;
   const pack=!night&&!wet?`<g class="pair-bag"><rect x="-64" y="140" width="37" height="60" rx="16" fill="#a5633a"/><path d="M-64 166H-47V190H-63Q-69 177-64 166Z" fill="#824423"/></g>`:'';
-  return `<g transform="translate(${i?234:86} 0)" class="pair-bear ${i?'dudu':'bubu'}">
-   <ellipse cx="0" cy="234" rx="52" ry="6" fill="#5e331939" stroke="none"/>
+  return `<g transform="translate(${i?233:87} 0)" class="pair-bear ${i?'dudu':'bubu'}">
+   <ellipse cx="0" cy="229" rx="52" ry="6" fill="#5e331939" stroke="none"/>
    ${foot(-1)}${foot(1)}
    <g class="pair-torso">${pack}
-   <path d="M-32 128Q-54 159-46 202Q0 215 46 202Q54 159 32 128Z" fill="${coat}"/>
+   <g transform="translate(0 14) scale(.91 .90)"><path d="M-32 128Q-54 159-46 202Q0 215 46 202Q54 159 32 128Z" fill="${coat}"/>
    ${detail}
    ${pack?'<path class="pair-bag" d="M-40 143Q-26 148-28 172" stroke="#854729" stroke-width="9" fill="none"/>':''}
-   ${arm(-1)}${arm(1)}${head}
+   </g>${arm(-1)}${arm(1)}${head}
    </g></g>`
  }
  function draw(){
@@ -5040,17 +5040,17 @@ function gardenWardrobe(story,art,img,speech,period){
   story.classList.toggle('rain-companions',show&&wet);
   layer.hidden=!show;
   if(!show){drawn='';layer.replaceChildren();return}
-  layer.dataset.pose=file.includes('happy-reaction')?'cheer':file.includes('playful')?'wave':/sweet|affectionate/.test(file)?'cuddle':file.includes('relaxed')?'rest':'stroll';
+  layer.dataset.pose=file.includes('still.png')?'rest':file.includes('happy-reaction')?'cheer':file.includes('playful')?'wave':/sweet|affectionate/.test(file)?'cuddle':file.includes('relaxed')?'rest':/walk/.test(file)?'stroll':'rest';
   if(drawn===scene)return;
   drawn=scene;layer.dataset.look=scene;
   const colors=night?[['#ffbfc0','#ed858a'],['#b7bcf8','#7988d2']]:
    scene==='clear'||wet?[['#ffbab7','#ed807b'],['#a8dfff','#63a5d0']]:
    [['#e6cffb','#b68ad9'],['#cfeacd','#87bb98']];
   layer.innerHTML=`<svg class="pair-drawing" viewBox="0 0 320 246" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
-   ${gradient('fur0','#fffdf8','#ffede4')}${gradient('fur1','#efb57e','#cf814b')}
+   ${gradient('fur0','#ffffff','#fefcfc')}${gradient('fur1','#e5b392','#daa283')}
    ${gradient('coat0',...colors[0])}${gradient('coat1',...colors[1])}
    ${gradient('lens0','#854560','#35162f')}${gradient('lens1','#355c87','#101b37')}
-   </defs><g stroke="#47251e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+   </defs><g stroke="#401e18" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round">
    ${bear(1)}${bear(0)}</g></svg>`;
   if(wet)addCanopy(layer,night);
   room()
@@ -5530,7 +5530,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   },1000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){classicTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
-  profile.append(el('strong','AlphaLifaLounge · V3.3.7.1 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
+  profile.append(el('strong','AlphaLifaLounge · V3.3.7.2 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
   if(!classicGarden)profile.append(btn('My Growth',()=>go('My Progress')));
   const layoutControl=btn(classicGarden?'Switch to V3.3.0.2 layout':'Restore V3.1.7.4 layout',switchGardenLayout,'day-wood');
   layoutControl.type='button';profile.append(layoutControl);
@@ -5725,7 +5725,7 @@ if(classicGarden){
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);if(!classicGarden)grBadges(c,loungeProgress(),g);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.3.7.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
+}else if(page==='About'){card('AlphaLifaLounge V3.3.7.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
  try{const level=loungeProgress().level;if(level>(db.gardenGrowth?.peak||1))db.gardenGrowth={peak:level,style:grCurrent()}}catch{}
  focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders,dialog[open]')||page==='My Day'&&!document.querySelector('dialog[open]')&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}

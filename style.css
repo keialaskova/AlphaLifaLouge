@@ -2758,7 +2758,7 @@ body.home .sky-settings>button:last-child{background:#774225;color:white}
 .sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
 .sky-settings input[type=checkbox]{width:22px;height:22px}
 
-/* V3.3.7.1 — Daisy umbrella. Keep the original image interactive. */
+/* V3.3.7.2 — Daisy umbrella. Keep the original image interactive. */
 .home-story .rain-accessory{position:absolute;pointer-events:none;z-index:3;line-height:0;opacity:0;visibility:hidden;transition:opacity .26s ease,visibility 0s .26s;transform-origin:50% 87%}
 .home-story.rain-companions .rain-accessory{visibility:visible;opacity:1;transition-delay:0s}
 .rain-brolly{width:100%;height:100%;overflow:visible;display:block;transform-origin:50% 86.74%;filter:drop-shadow(0 2px 1px #54240235)}
@@ -2781,7 +2781,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 .rain-accessory.rain-still,.rain-accessory.rain-still *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .rain-accessory,.home-story .rain-accessory *{transition:none!important;animation:none!important}}
 
-/* V3.3.7.1 — The lenses move with the original image, including tap reactions. */
+/* V3.3.7.2 — The lenses move with the original image, including tap reactions. */
 .home-story .sun-glasses{position:absolute;inset:0;pointer-events:none;z-index:2;line-height:0}
 .sun-glasses[hidden]{display:none!important}
 .sun-glasses .sun-pair{position:absolute;display:block;pointer-events:none}
@@ -2792,7 +2792,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
  .sun-glasses .sun-pair+ .sun-pair .lens-light{animation-delay:-2s}
 }
 
-/* V3.3.7.1 — separate nightwear over the existing sprite. */
+/* V3.3.7.2 — separate nightwear over the existing sprite. */
 .home-story .night-outfit{position:absolute;inset:0;pointer-events:none;line-height:0;z-index:1}
 .night-outfit[hidden]{display:none!important}
 .night-outfit svg{position:absolute;display:block;overflow:visible;pointer-events:none}
@@ -2830,7 +2830,7 @@ body.home .cloud-companions .character-art-wrap{max-width:min(100%,var(--hood-li
  .walking .cloud-outfit:not(.cloud-still) .cloud-cords{transform-origin:0 6px;animation:cloud-cord-swing .72s ease-in-out infinite}
 }
 
-/* My Day • V3.3.7.1 */
+/* My Day • V3.3.7.2 */
 body[data-page="My Day"] .meadow-day .day-scene{padding:16px clamp(9px,2.8vw,26px) calc(var(--tabs-height) + 12px)!important;gap:9px;min-height:100dvh}
 body[data-page="My Day"] .meadow-day .day-top{display:flex;position:static!important;justify-content:center;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;min-height:0!important}
 body[data-page="My Day"] .meadow-day .day-top .day-title{position:relative;border:2px solid #996234;border-radius:22px 15px 21px 16px;padding:5px 32px!important;min-height:40px;font:bold 23px Georgia,serif;color:#592d15;background:linear-gradient(#fff1c8,#ffd993);box-shadow:inset 0 0 0 2px #fff4cf,0 3px #905530,0 5px 8px #7a391830;overflow:visible}
@@ -2919,7 +2919,7 @@ body.home .dressed-pair .story-walkers .character-greeting{margin-bottom:8px!imp
 .garden-pair .pair-pom{transform-origin:-84px 38px}
 .garden-pair .pair-smile,.garden-pair .pair-laugh,.garden-pair .pair-bag{display:none}
 .walking .garden-pair .pair-bag,.garden-pair[data-pose=stroll] .pair-bag{display:block}
-.walking .garden-pair .pair-expression,.garden-pair[data-pose=stroll] .pair-expression{transform:translate(13px,-2px) rotate(-3deg);transform-origin:0 100px}
+.walking .garden-pair .pair-expression,.garden-pair[data-pose=stroll] .pair-expression{transform:translate(0,-2px) rotate(-2deg);transform-origin:0 100px}
 .garden-pair .pair-arm.gripping{transform:rotate(-64deg)}
 .garden-pair .inside-arm{transform:rotate(-33deg)}
 .garden-pair .pair-eyes{transform-origin:0 94px}
@@ -2958,3 +2958,10 @@ body.home .dressed-pair .story-walkers .character-greeting{margin-bottom:8px!imp
 }
 .garden-pair.calm-pair *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .garden-pair *{animation:none!important;transition:none!important}}
+
+.garden-pair[data-pose=rest] .pair-head{animation:soft-nod 1.98s steps(3,end) infinite}
+.garden-pair[data-pose=rest] .outside-arm{animation:soft-paw 1.98s steps(3,end) infinite}
+@keyframes soft-nod{0%,100%{transform:rotate(-2deg)}50%{transform:translateY(3px) rotate(2deg)}}
+@keyframes soft-paw{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(8deg)}}
+.garden-pair.calm-pair *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.garden-pair *{animation:none!important}}
