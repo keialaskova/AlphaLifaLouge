@@ -1,4 +1,4 @@
-const CACHE = 'alpha-garden-v3-3-7-day';
+const CACHE = 'alpha-garden-v3-3-7-1-wear';
 const FILES = [
   'assets/characters/original-holding_hands-still.png',
   'assets/characters/original-sleeping_together-still.png',
@@ -6,7 +6,7 @@ const FILES = [
   'garden-ui.webp', 'reports-garden.png', 'reward-garden.png', 'companion-styles.png', 'smart-calendar.png', 'money-garden.png',
   'assets/my-journal/bible-still.png', 'assets/my-journal/bible.webp', 'assets/my-journal/journal-bg.webp', 'assets/my-journal/journal-still.png', 'assets/my-journal/journal.webp', 'assets/my-journal/memories-still.png', 'assets/my-journal/memories.webp', 'assets/my-journal/mood-still.png', 'assets/my-journal/mood.webp', 'assets/my-journal/notes-still.png', 'assets/my-journal/notes.webp',
   'assets/my-garden/bench.png', 'assets/my-garden/celebrate-still.png', 'assets/my-garden/celebrate.webp', 'assets/my-garden/daisy.png', 'assets/my-garden/empty.png', 'assets/my-garden/garden-bg.webp', 'assets/my-garden/idle-still.png', 'assets/my-garden/idle.webp', 'assets/my-garden/lantern.png', 'assets/my-garden/lavender.png', 'assets/my-garden/leafy.png', 'assets/my-garden/pink.png', 'assets/my-garden/plant-still.png', 'assets/my-garden/plant.webp', 'assets/my-garden/sprout.png', 'assets/my-garden/water-still.png', 'assets/my-garden/water.webp',
-  './', 'index.html', 'style.css?v=337day','modern-layout.css?v=337day', 'app.js?v=337day', 'manifest.json',
+  './', 'index.html', 'style.css?v=3371wear','modern-layout.css?v=3371wear', 'app.js?v=3371wear', 'manifest.json',
   'assets/tool-loops/tasks.webp', 'assets/tool-loops/habits.webp', 'assets/tool-loops/goals.webp', 'assets/tool-loops/planner.webp', 'assets/tool-loops/calendar.webp', 'assets/tool-loops/schedules.webp', 'assets/tool-loops/focus.webp', 'assets/tool-loops/finance.webp', 'assets/tool-loops/savings.webp', 'assets/tool-loops/debt-tracker.webp', 'assets/tool-loops/wellness.webp',
   'assets/tool-activity-illustrations.webp', 'assets/my-day-meadow.webp', 'assets/characters/reference-happy-reaction-still.png', 'assets/characters/reference-playful-together-still.png', 'assets/characters/reference-affectionate-pose-still.png',
   'assets/characters/my-day-picnic.webp', 'assets/characters/my-day-picnic-still.png',
@@ -39,7 +39,7 @@ const FILES = [
 // Always fetch the new shell together so the active version stays coherent.
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
-  const available=await caches.keys(),cache=await caches.open(CACHE),prior=['alpha-garden-v3-3-6-cloud','alpha-garden-v3-3-5-night','alpha-garden-v3-3-4-sun','alpha-garden-v3-3-3-rain','alpha-garden-v3-3-2-weather','alpha-garden-v3-3-1-2-title','alpha-garden-v3-3-1-1-title','alpha-garden-v3-3-1-home','alpha-garden-v3-3-0-9-nav','alpha-garden-v3-3-0-8-simple','alpha-garden-v3-3-0-7-day','alpha-garden-v3-3-0-6-day','alpha-garden-v3-3-0-5-garden','alpha-garden-v3-3-0-4-background','alpha-garden-v3-3-0-3-classic','alpha-garden-v3-3-0-2-cozy'].find(key=>available.includes(key));
+  const available=await caches.keys(),cache=await caches.open(CACHE),prior=['alpha-garden-v3-3-7-day','alpha-garden-v3-3-6-cloud','alpha-garden-v3-3-5-night','alpha-garden-v3-3-4-sun','alpha-garden-v3-3-3-rain','alpha-garden-v3-3-2-weather','alpha-garden-v3-3-1-2-title','alpha-garden-v3-3-1-1-title','alpha-garden-v3-3-1-home','alpha-garden-v3-3-0-9-nav','alpha-garden-v3-3-0-8-simple','alpha-garden-v3-3-0-7-day','alpha-garden-v3-3-0-6-day','alpha-garden-v3-3-0-5-garden','alpha-garden-v3-3-0-4-background','alpha-garden-v3-3-0-3-classic','alpha-garden-v3-3-0-2-cozy'].find(key=>available.includes(key));
   const old=(await caches.keys()).includes(prior)?await caches.open(prior):null;
   const art=FILES.filter(path=>path.startsWith('assets/')||path.endsWith('.png'));
   await cache.addAll(FILES.filter(path=>!art.includes(path)).map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'})));

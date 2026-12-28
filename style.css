@@ -2758,7 +2758,7 @@ body.home .sky-settings>button:last-child{background:#774225;color:white}
 .sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
 .sky-settings input[type=checkbox]{width:22px;height:22px}
 
-/* V3.3.7 — Daisy umbrella. Keep the original image interactive. */
+/* V3.3.7.1 — Daisy umbrella. Keep the original image interactive. */
 .home-story .rain-accessory{position:absolute;pointer-events:none;z-index:3;line-height:0;opacity:0;visibility:hidden;transition:opacity .26s ease,visibility 0s .26s;transform-origin:50% 87%}
 .home-story.rain-companions .rain-accessory{visibility:visible;opacity:1;transition-delay:0s}
 .rain-brolly{width:100%;height:100%;overflow:visible;display:block;transform-origin:50% 86.74%;filter:drop-shadow(0 2px 1px #54240235)}
@@ -2781,7 +2781,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 .rain-accessory.rain-still,.rain-accessory.rain-still *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .rain-accessory,.home-story .rain-accessory *{transition:none!important;animation:none!important}}
 
-/* V3.3.7 — The lenses move with the original image, including tap reactions. */
+/* V3.3.7.1 — The lenses move with the original image, including tap reactions. */
 .home-story .sun-glasses{position:absolute;inset:0;pointer-events:none;z-index:2;line-height:0}
 .sun-glasses[hidden]{display:none!important}
 .sun-glasses .sun-pair{position:absolute;display:block;pointer-events:none}
@@ -2792,7 +2792,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
  .sun-glasses .sun-pair+ .sun-pair .lens-light{animation-delay:-2s}
 }
 
-/* V3.3.7 — separate nightwear over the existing sprite. */
+/* V3.3.7.1 — separate nightwear over the existing sprite. */
 .home-story .night-outfit{position:absolute;inset:0;pointer-events:none;line-height:0;z-index:1}
 .night-outfit[hidden]{display:none!important}
 .night-outfit svg{position:absolute;display:block;overflow:visible;pointer-events:none}
@@ -2830,7 +2830,7 @@ body.home .cloud-companions .character-art-wrap{max-width:min(100%,var(--hood-li
  .walking .cloud-outfit:not(.cloud-still) .cloud-cords{transform-origin:0 6px;animation:cloud-cord-swing .72s ease-in-out infinite}
 }
 
-/* My Day • V3.3.7 */
+/* My Day • V3.3.7.1 */
 body[data-page="My Day"] .meadow-day .day-scene{padding:16px clamp(9px,2.8vw,26px) calc(var(--tabs-height) + 12px)!important;gap:9px;min-height:100dvh}
 body[data-page="My Day"] .meadow-day .day-top{display:flex;position:static!important;justify-content:center;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;min-height:0!important}
 body[data-page="My Day"] .meadow-day .day-top .day-title{position:relative;border:2px solid #996234;border-radius:22px 15px 21px 16px;padding:5px 32px!important;min-height:40px;font:bold 23px Georgia,serif;color:#592d15;background:linear-gradient(#fff1c8,#ffd993);box-shadow:inset 0 0 0 2px #fff4cf,0 3px #905530,0 5px 8px #7a391830;overflow:visible}
@@ -2899,3 +2899,62 @@ body[data-page="My Day"] .meadow-day .day-add[hidden]{display:none!important}
 @media(max-width:819px) and (max-height:829px){
  body[data-page="My Day"] .meadow-day .day-picnic-scene img{height:clamp(76px,calc(78dvh - 514px),128px)}
 }
+
+/* Weather outfits • linked sleeves, feet, faces and accessories */
+.home-story .garden-pair[hidden]{display:none!important}
+.home-story .garden-pair{position:relative;width:100%;line-height:0;pointer-events:none;filter:drop-shadow(0 3px 2px #51260c50)}
+.garden-pair:before{content:"";display:block;padding-top:var(--pair-rise)}
+.garden-pair svg.pair-drawing{display:block;width:100%;height:auto;overflow:visible}
+body.home .dressed-pair .character-art-wrap{max-width:min(100%,var(--pair-fit,100%))!important}
+body.home .dressed-pair .story-walkers img#story-walk-cycle{position:absolute!important;inset:0;opacity:0!important;width:100%!important;height:100%!important;max-height:none!important;z-index:5;animation:none!important;pointer-events:auto!important}
+.dressed-pair .character-art-wrap:focus-within{outline:2px solid #fff9c4;border-radius:24px}
+body.home .dressed-pair .story-walkers .character-greeting{margin-bottom:8px!important}
+.garden-pair .pair-cover{position:absolute;left:-10%;bottom:10.7%;width:120%;height:auto;overflow:visible;transform-origin:50% 87%}
+.garden-pair .pair-cover .rain-brolly{width:100%;height:auto;overflow:visible}
+.garden-pair .pair-cover.cool-night{width:127%;left:-13.5%}
+.garden-pair .pair-head{transform-origin:0 135px}
+.garden-pair .pair-torso{transform-origin:0 200px}
+.garden-pair .pair-foot,.garden-pair .pair-arm{transform-origin:0 0}
+.garden-pair .pair-strings{transform-origin:0 151px}
+.garden-pair .pair-pom{transform-origin:-84px 38px}
+.garden-pair .pair-smile,.garden-pair .pair-laugh,.garden-pair .pair-bag{display:none}
+.walking .garden-pair .pair-bag,.garden-pair[data-pose=stroll] .pair-bag{display:block}
+.walking .garden-pair .pair-expression,.garden-pair[data-pose=stroll] .pair-expression{transform:translate(13px,-2px) rotate(-3deg);transform-origin:0 100px}
+.garden-pair .pair-arm.gripping{transform:rotate(-64deg)}
+.garden-pair .inside-arm{transform:rotate(-33deg)}
+.garden-pair .pair-eyes{transform-origin:0 94px}
+.garden-pair .bubu{--lean:4deg}
+.garden-pair .dudu{--lean:-4deg}
+.garden-pair[data-pose=cuddle] .pair-head{transform:rotate(var(--lean))}
+.garden-pair:is([data-pose=cheer],[data-pose=wave]) :is(.pair-laugh,.pair-smile),.idle-react .garden-pair :is(.pair-laugh,.pair-smile){display:block}
+.garden-pair:is([data-pose=cheer],[data-pose=wave]) .pair-eyes,.idle-react .garden-pair .pair-eyes{display:none}
+.garden-pair:is([data-pose=cheer],[data-pose=wave]) .outside-arm,.idle-react .garden-pair .outside-arm{transform:rotate(-99deg)}
+.garden-pair:is([data-look=night],[data-look=night-rain]) .pair-pom{animation:wardrobe-pom 2s ease-in-out infinite}
+.garden-pair .pair-torso{animation:wardrobe-breathe 3.6s ease-in-out infinite}
+.garden-pair .pair-eyes{animation:wardrobe-blink 4.5s infinite}
+.garden-pair .dudu .pair-eyes{animation-delay:-1.4s}
+.garden-pair .pair-glint{animation:wardrobe-shine 3s ease-in-out infinite}
+.walking .garden-pair .pair-torso{animation:wardrobe-bob .4s ease-in-out infinite}
+.walking .garden-pair .pair-foot{animation:wardrobe-step .8s linear infinite}
+.walking .garden-pair .foot-right{animation-delay:-.4s}
+.walking .garden-pair .outside-arm,.walking .garden-pair .pair-strings{animation:wardrobe-swing .8s ease-in-out infinite}
+.garden-pair:is([data-pose=cheer],[data-pose=wave]) .outside-arm,.idle-react .garden-pair .outside-arm{animation:wardrobe-wave .65s ease-in-out infinite}
+.idle-react .garden-pair .pair-drawing{animation:wardrobe-hop .55s ease-in-out 2}
+.pair-rain .idle-react .garden-pair .pair-drawing{animation:none}
+@keyframes wardrobe-breathe{50%{transform:scale(1.004,1.014)}}
+@keyframes wardrobe-bob{50%{transform:translateY(-4px)}}
+@keyframes wardrobe-step{0%{transform:translate(-10px,0)}25%{transform:translate(0,-9px) rotate(-6deg)}50%{transform:translate(10px,0)}100%{transform:translate(-10px,0)}}
+@keyframes wardrobe-swing{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(19deg)}}
+@keyframes wardrobe-wave{0%,100%{transform:rotate(-84deg)}50%{transform:rotate(-110deg)}}
+@keyframes wardrobe-hop{50%{transform:translateY(-4%)}}
+@keyframes wardrobe-shine{50%{opacity:.55}}
+@keyframes wardrobe-pom{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes wardrobe-blink{0%,46%,51%,100%{transform:scaleY(1)}49%{transform:scaleY(.1)}}
+@media(min-width:601px),(orientation:landscape){
+ body.home .dressed-pair .story-walkers .character-greeting{max-width:min(30vw,310px)!important}
+}
+@media(orientation:landscape) and (max-height:550px){
+ body.home .dressed-pair .story-walkers .character-greeting span{display:none!important}
+}
+.garden-pair.calm-pair *{animation:none!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.home-story .garden-pair *{animation:none!important;transition:none!important}}

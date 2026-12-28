@@ -4018,7 +4018,7 @@ function gardenProfile(shell,gear,day,s,meter,ranks){
  for(const [icon,label,id] of [['🎨','Appearance','garden-theme'],['🔔','Reminders','gc-reminders'],['🔒','Privacy & app lock','gc-privacy'],['☁️','Backup & sync','gc-backup']]){
   const b=btn('',()=>settings(id),'gc-line');b.append(el('span',icon),el('strong',label),el('span',''),el('span','›'));menu.append(b)
  }
- if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.7',()=>settings('nickname'),'lv-card gc-version'))
+ if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.7.1',()=>settings('nickname'),'lv-card gc-version'))
 }
 // V3.3.0.9 — Wallet-backed payday planning. All amounts in centavos.
 let smartHidden=false,smartEdit=false,smartItem=null,smartNotice='';
@@ -4909,8 +4909,8 @@ let quickRoutine=false;
 // The scenery is an independent, transparent layer. Only preferences persist.
 // The umbrella uses the original sprite's coordinate space. The handle stays
 // anchored at the meeting point of the paws as the canopy opens and tilts.
-function gardenUmbrella(story,art,img,speech,reduced){
- const holder=el('div',null,'rain-accessory');
+function addCanopy(layer,night){
+ const holder=el('div',null,night?'pair-cover cool-night':'pair-cover');
  holder.setAttribute('aria-hidden','true');
  const flowers=[[46,75,.67],[94,52,.82],[150,44,1],[206,52,.82],[254,75,.67]].map(([x,y,s])=>
   '<g transform="translate('+x+' '+y+') scale('+s+')">'+Array.from({length:8},(_,i)=>'<ellipse cy="-10" rx="4.1" ry="7" fill="#fffdf6" stroke="#eab35d" stroke-width=".65" transform="rotate('+i*45+')"/>').join('')+'<circle r="5.5" fill="#ffae28" stroke="#d58a28"/></g>').join('');
@@ -4936,308 +4936,144 @@ function gardenUmbrella(story,art,img,speech,reduced){
  <circle cx="82" cy="34" r="2.6"/><circle cx="192" cy="22" r="2.4"/><circle cx="239" cy="47" r="3"/>
  </g></g>
  <g stroke="#562d1a" stroke-width="3.6">
- <path d="M122 246Q140 224 148 235Q154 243 143 250Q132 256 122 246" fill="#fff7ed"/>
+ <path d="M122 246Q140 224 148 235Q154 243 143 250Q132 256 122 246" fill="#60382d"/>
  <path d="M178 246Q160 224 152 235Q146 243 157 250Q168 256 178 246" fill="#e1a36e"/>
  </g></g></svg>`;
- art.append(holder);
- const still=()=>reduced.matches||db.reduceMotion||db.liteMode;
- let wet=false;
- function fit(){
-  if(!wet||!img.naturalWidth)return;
-  const w=img.clientWidth,h=img.clientHeight;
-  if(!w||!h)return;
-  const ratio=img.naturalWidth/img.naturalHeight,sw=Math.min(w,h*ratio),sh=sw/ratio;
-  const file=img.getAttribute('src').split('/').pop();
-  // Horizontal grip, vertical grip, relative canopy width, visible crown.
-  const [cx,cy,span,crown]=file.includes('happy-reaction')?[.535,.65,1.04,.12]:
-   file.includes('playful')?[.508,.64,1.13,.12]:
-   file.includes('affectionate')?[.50,.66,1.19,.19]:
-   file.includes('relaxed')?[.528,.70,1.19,.24]:
-   file.includes('sweet')?[.53,.66,1.21,.19]:
-   file.includes('walk-cycle')?[.525,.62,1.13,.09]:[.543,.64,1.29,0];
-  const size=sw*span,grip=(h-sh)/2+cy*sh;
-  const rise=(cy-crown)*sh+size*(story.classList.contains('cozy-night')?.14:.066);
-  const canopyHeight=size*.40;
-  const offset=grip-rise-canopyHeight;
-  holder.style.width=size+'px';
-  holder.style.height=(rise+canopyHeight)*279/242+'px';
-  holder.style.left=((w-sw)/2+cx*sw-size/2)+'px';
-  holder.style.top=offset+'px';
-  speech.style.setProperty('--umbrella-gap',Math.max(0,12-offset)+'px')
- }
- function set(raining){
-  wet=raining;
-  story.classList.toggle('rain-companions',wet);
-  holder.classList.toggle('rain-still',!!still());
-  if(wet){room();fit()}
-  else speech.style.removeProperty('--umbrella-gap');
-  img.setAttribute('aria-label',wet?'Say hello to Bubu and Dudu sharing an umbrella':'Say hello to Bubu and Dudu')
- }
- function room(){
-  if(!wet)return;
-  const phone=matchMedia('(max-width:600px) and (orientation:portrait)').matches;
-  const space=story.clientHeight*(phone?.51:.92)-speech.offsetHeight-34;
-  const limit=phone?story.clientWidth*.51:Math.min(story.clientWidth*.255,story.clientHeight*.51);
-  art.style.setProperty('--rain-fit',Math.max(65,Math.min(limit,space/(story.classList.contains('cozy-night')?1.48:1.35)))+'px')
- }
- const sizing=new ResizeObserver(room);sizing.observe(story);sizing.observe(speech);
- const observer=new ResizeObserver(fit);observer.observe(img);img.addEventListener('load',fit);
- return {set,dispose(){sizing.disconnect();observer.disconnect();img.removeEventListener('load',fit)}}
+ layer.append(holder)
 }
-
-// Accessory coordinates are relative to the full original sprite, including
-// transparent margins. Lens spacing and tilt are independent for each face.
-// Separate vector clothes. All positions are relative to the original frame.
-// Each fitting specifies cap centre, brim height and width, then shirt centre,
-// neckline, width and leg length. The covered bed scene has no visible body.
-function nightClothes(story,art,img,speech){
- story.classList.add('cozy-night');
- const fittings={
-  'phone-walk':[[82,13,145,94,133,88,69],[215,13,134,217,129,85,70]],
-  'bubu-dudu-walk-cycle':[[104,33,124,105,126,74,52],[211,32,115,212,121,72,55]],
-  'evening-idle-transparent':[[82,13,145,94,133,88,69],[215,13,134,217,129,85,70]],
-  'reference-affectionate-pose':[[86,59,136,92,141,92,46],[216,60,126,210,140,91,47]],
-  'reference-relaxed-idle':[[94,75,131,95,153,85,42],[226,72,127,224,149,84,44]],
-  'reference-sweet-moment':[[88,62,133,101,145,89,43],[219,58,129,210,143,88,46]],
-  'reference-playful-together':[[95,46,119,99,134,80,54],[211,46,120,207,134,80,54]],
-  'reference-happy-reaction':[[111,52,106,116,140,72,54],[213,47,106,205,138,73,56]],
-  'sleeping_together_original':[[91,94,110],[210,98,109]],
-  'goal_celebration':[[67,88,102,72,165,76,53],[254,92,92,254,163,69,49]],
-  'goal_encouragement':[[64,90,99,63,168,74,49],[257,102,87,258,179,62,38]],
-  'holding_books':[[91,54,125],[216,58,119]],
-  'strawberry_picking':[[100,75,101],[210,79,99]]
- };
- const outfit=el('div',null,'night-outfit');outfit.setAttribute('aria-hidden','true');outfit.hidden=true;art.append(outfit);
-
- if(db.reduceMotion||db.liteMode)outfit.classList.add('night-still');
- const cream='#fff3d9',ink='#603427';
- function motif(i,x,y,s){
-  return `<g transform="translate(${x} ${y}) scale(${s})" stroke="none">${i?'<path fill="#ffe38c" d="M2 -7A7 7 0 1 0 7 3A7 7 0 0 1 2 -7"/>':'<path fill="#fff5dc" d="M0 -7L2 -2L7 -2L3 1L4 6L0 3L-4 6L-3 1L-7 -2L-2 -2Z"/>'}</g>`
+// Dressed poses share a skeleton. Each sleeve, cuff and paw rotates as one
+// piece. Feet, backpacks and headwear are local to the same character.
+function gardenWardrobe(story,art,img,speech,period){
+ const night=['Evening','Early Morning'].includes(period);
+ const layer=el('div',null,'garden-pair');layer.setAttribute('aria-hidden','true');art.append(layer);
+ const limited=db.reduceMotion||db.liteMode;
+ if(limited)layer.classList.add('calm-pair');
+ layer.hidden=true;let scene='off',wet=false,drawn='';
+ function gradient(id,a,b){
+  return `<linearGradient id="wd-${id}" x2=".24" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`
  }
- function cap(i,[x,y,w]){
-  const scale=w/140;
-  return `<g transform="translate(${x} ${y}) scale(${i?-scale:scale} ${scale})">
-   <path d="M40 0Q-10 -62-66 -17Q-86 -1-91 41L-82 43Q-67 7-34 8Z" fill="url(#pajama${i})"/>
-   <path d="M-60 3Q-48 -16-33 -16" fill="none" stroke="#fff9" stroke-width="2"/>
-   ${motif(i,-22,-20,.85)}${motif(i,3,-12,.64)}${motif(i,-53,-14,.62)}${motif(i,-74,9,.66)}
-   <path fill="${cream}" d="M-46 11Q-52 4-44 0Q-43 -7-34 -6Q-29 -12-22 -9Q-16 -14-9 -10Q-2 -15 5 -10Q12 -13 17 -8Q25 -10 29 -5Q37 -5 38 3Q43 12 34 14Q-4 2-39 16Q-46 17-46 11Z"/>
-   <g class="night-tassel"><path d="M-86 37L-86 46"/><path fill="${cream}" d="M-98 52Q-101 46-94 43Q-92 37-85 40Q-78 37-75 45Q-69 50-75 56Q-77 62-84 61Q-90 65-94 59Q-101 59-98 52Z"/></g>
-  </g>`
+ const paint=id=>'url(#wd-'+id+')';
+ function print(i,x,y,k=1){
+  return `<g transform="translate(${x} ${y}) scale(${k})" stroke="none">${i?'<path fill="#ffe794" d="M1-7A7 7 0 1 0 7 2A7 7 0 0 1 1-7Z"/>':'<path fill="#fff5df" d="M0-7L2-2L7-2L3 1L4 6L0 3L-4 6L-3 1L-7-2L-2-2Z"/>'}</g>`
  }
- function suit(i,[,,,x,y,w,h],walking){
-  if(!w)return '';
-  const fill='url(#pajama'+i+')';
-  return `<g transform="translate(${x} ${y}) scale(${w/100} ${h/80})">
-   <g fill="${fill}">
-   ${[-1,1].map(dir=>`<g transform="scale(${dir} 1)"><g class="${walking?(dir<0?'night-step-l':'night-step-r'):''}">
-    <path d="M-2 42H46L44 77Q26 82 6 78L-1 61Z"/>
-    <path d="M6 72Q24 76 43 71" fill="none" stroke="${cream}" stroke-width="4"/>
-    ${motif(i,24,65,.78)}</g></g>`).join('')}
-   <path d="M-34 -3Q-48 -1-52 24L-39 30L-43 53Q0 63 43 53L39 30L52 24Q48 -1 34 -3Q0 5-34 -3Z"/>
-   <path d="M-48 21L-37 26M48 21L37 26M-40 49Q0 58 40 49" stroke="${cream}" stroke-width="3.5" fill="none"/>
-   <path fill="${cream}" d="M-34 -2Q-20 29 0 9Q20 29 34 -2Q0 7-34 -2Z"/>
-   <path d="M0 10V55" stroke="${cream}" stroke-width="3"/>
-   ${[21,33,45].map(c=>'<circle cy="'+c+'" r="3.3" stroke-width="1.7" fill="'+cream+'"/>').join('')}
-   ${motif(i,-24,32,1.06)}${motif(i,23,31,1.08)}
+ function eyeglasses(i){
+  const rim=i?'#54a1df':'#ff797a',shape=i?'<rect x="-20" y="-15" width="40" height="30" rx="11"/>':'<circle r="17"/>';
+  return `<g transform="translate(0 93)" fill="none">
+  <path d="M-67 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L67 1" stroke-width="7"/>
+  <path d="M-67 1L-40 -3M-10 -3Q0 -9 10 -3M40 -3L67 1" stroke="${rim}" stroke-width="3.6"/>
+  ${[-26,26].map(x=>`<g transform="translate(${x} 0)"><g stroke-width="7">${shape}</g><g fill="${paint('lens'+i)}" stroke="${rim}" stroke-width="4">${shape}</g>
+  <path d="M-3 10L11-7" stroke="white" stroke-width="3.5" opacity=".2"/><path class="pair-glint" d="M-6-12Q-5-6 0-6Q-5-5-6 1Q-7-5-12-6Q-7-7-6-12" fill="white" stroke="none"/></g>`).join('')}</g>`
+ }
+ function cap(i){
+  return `<g transform="translate(0 32) scale(${i?-1:1} 1)">
+   <path d="M39 3Q4-43-45-21Q-75-9-88 42L-79 44Q-63 9-32 17Z" fill="${paint('coat'+i)}"/>
+   ${print(i,-28,-14,.8)}${print(i,-57,3,.64)}${print(i,0,-9,.66)}
+   <path d="M-45 7Q-48-1-41-1Q-38-7-29-5Q-24-10-16-7Q-9-12-3-8Q5-12 12-7Q21-10 25-4Q34-6 36 0Q45 0 43 9Q42 17 33 15Q-5 6-36 18Q-45 20-45 7Z" fill="#fff6df"/>
+   <g class="pair-pom"><path d="M-84 38V47"/><path d="M-96 54Q-99 46-92 44Q-89 38-83 41Q-75 39-73 47Q-66 54-74 59Q-76 66-84 63Q-90 67-94 60Q-100 59-96 54Z" fill="#fffaeb"/></g></g>`
+ }
+ function bear(i){
+  const hood=scene==='cloud'||scene==='snow',pullover=hood||scene==='part'||scene==='mist';
+  const suit=night||pullover,coat=paint('coat'+i),fur=paint('fur'+i),paw=i?'#db9258':'#60382d',inner=i?-1:1;
+  const face='M-72 98C-74 54-43 23 0 23C44 23 72 57 72 99C72 136 44 146 0 146C-43 146-72 136-72 98Z';
+  const ears=[-1,1].map(d=>`<g transform="translate(${d*50} 44)"><circle r="18" fill="${i?fur:paw}"/>${i?'<circle r="10" fill="#ffda9f" stroke-width="2.6"/>':''}</g>`).join('');
+  const head=`<g class="pair-head">
+   ${hood?ears.replaceAll(" 44)"," 26)"):ears}
+   ${hood?'<path d="M-79 99C-79 46-48 12 0 12S79 49 79 99Q79 155 0 155Q-79 155-79 99" fill="'+coat+'"/>':''}
+   <path d="${face}" fill="${fur}"/>
+   ${hood?'<path d="M-73 76Q-53 17 0 19Q51 19 73 76Q43 34 0 34Q-47 34-73 76Z" fill="'+coat+'" stroke-width="3"/>':''}
+   ${night?cap(i):''}
+   <g class="pair-expression">
+    ${[-1,1].map(d=>`<g transform="translate(${d*44} 113)"><ellipse rx="14" ry="10.5" fill="${i?'#ffbf61':'#ffc3ba'}" stroke="none"/></g>`).join('')}
+    <g class="pair-eyes" stroke="none" fill="#321a16">${[-25,25].map(x=>`<ellipse cx="${x}" cy="94" rx="6.6" ry="7.6"/><circle cx="${x-2}" cy="91" r="1.9" fill="#fff"/>`).join('')}</g>
+    <path class="pair-smile" d="M-33 96Q-25 85-17 96M17 96Q25 85 33 96" fill="none" stroke-width="5"/>
+    <path class="pair-laugh" d="M-7 105Q-6 125 2 123Q9 121 7 105" fill="#ff8c89" stroke-width="3"/>
+    <path d="M-10 103Q-6 110 0 103Q6 110 10 103" fill="none" stroke-width="3.8"/>
+    ${scene==='clear'?eyeglasses(i):''}
+   </g>
+  </g>`;
+  function arm(d){
+   const holding=wet&&d===inner;
+   return `<g transform="translate(${d*37} 157) scale(${d} 1)"><g class="pair-arm ${holding?'gripping':d===inner?'inside-arm':'outside-arm'}">
+    <ellipse cx="15" cy="31" rx="11" ry="12" fill="${paw}"/>
+    <path d="M-7-1Q8-13 19 4Q26 16 25 23Q16 32 2 31Q-10 18-7-1" fill="${coat}"/>
+    <path d="M1 24Q14 23 24 16L27 24Q18 32 4 33Z" fill="${night?'#fff6df':coat}" stroke-width="2.8"/>
+    ${night?print(i,8,9,.54):''}
+   </g></g>`
+  }
+  function foot(d){
+   return `<g transform="translate(${d*23} 199)"><g class="pair-foot ${d<0?'foot-left':'foot-right'}">
+    <rect x="-19" y="-8" width="38" height="42" rx="16" fill="${paw}"/>
+    ${night?'<path d="M-21-2H21V21Q0 26-21 21Z" fill="'+coat+'"/><path d="M-18 17Q0 21 18 17" stroke="#fff3dc" stroke-width="3"/>'+print(i,0,10,.65):''}
+   </g></g>`
+  }
+  const detail=night?`<path d="M-34 141Q-19 175 0 151Q18 175 34 141Z" fill="#fff6e6" stroke-width="2.8"/>
+   <path d="M0 151V203M-41 197Q0 203 41 197" stroke="#fff4dc" stroke-width="3"/>
+   ${[165,178,190].map(y=>'<circle cy="'+y+'" r="3.4" fill="#fff7e9" stroke-width="2"/>').join('')}
+   ${print(i,-22,174)}${print(i,21,183)}${print(i,27,162,.65)}`:
+   pullover?`<path d="M-40 137Q-46 157-15 158L0 151L15 158Q46 157 40 137Z" fill="${coat}" stroke-width="3"/>
+    <path d="M-27 197V188L-17 178H17L27 188V197" fill="none" stroke-width="2.8"/>
+    <path d="M-43 196Q0 202 43 196" fill="none" stroke-width="2.5"/>
+    <g class="pair-strings"><path d="M-10 151L-13 170Q-10 174-7 171L-5 151M4 151L6 170Q9 174 12 170L9 151" fill="#fff7dc" stroke-width="2.4"/></g>
+    <path d="M20 173C13 172 14 163 20 163C21 155 33 155 34 164C42 163 41 174 34 173Z" fill="ivory" stroke-width="2.2"/>`:
+   `<path d="M-41 148H-27L-22 166H22L27 148H41L44 199Q0 212-44 199Z" fill="#7296bf" stroke-width="3"/>
+    <path d="M-15 175H15V191Q0 201-15 191Z" fill="#9db7d5" stroke-width="2.4"/>
+    <path d="M0 191Q-17 177-6 178L0 181L6 178Q17 177 0 191" fill="#ffb5b9" stroke="none"/>
+    <circle cx="-32" cy="164" r="4" fill="#ffdc68"/><circle cx="32" cy="164" r="4" fill="#ffdc68"/>`;
+  const pack=!night&&!wet?`<g class="pair-bag"><rect x="-64" y="140" width="37" height="60" rx="16" fill="#a5633a"/><path d="M-64 166H-47V190H-63Q-69 177-64 166Z" fill="#824423"/></g>`:'';
+  return `<g transform="translate(${i?234:86} 0)" class="pair-bear ${i?'dudu':'bubu'}">
+   <ellipse cx="0" cy="234" rx="52" ry="6" fill="#5e331939" stroke="none"/>
+   ${foot(-1)}${foot(1)}
+   <g class="pair-torso">${pack}
+   <path d="M-32 128Q-54 159-46 202Q0 215 46 202Q54 159 32 128Z" fill="${coat}"/>
+   ${detail}
+   ${pack?'<path class="pair-bag" d="M-40 143Q-26 148-28 172" stroke="#854729" stroke-width="9" fill="none"/>':''}
+   ${arm(-1)}${arm(1)}${head}
    </g></g>`
  }
- const defs=['#ffb5b6','#acbafa'].map((c,i)=>`<linearGradient id="pajama${i}" x2=".35" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="${i?'#7487ce':'#ec8087'}"/></linearGradient>`).join('');
- let last='',frame=0;
- function fit(){
-  const file=img.getAttribute('src').split('/').pop().replace(/(-still)?\.(gif|png|webp)$/,'');
-  const pose=fittings[file];
-  outfit.hidden=!pose||!img.naturalWidth;
-  if(outfit.hidden)return;
-  if(last!==file){
-   last=file;
-   const walking=file.includes('walk');
-   outfit.innerHTML=`<svg viewBox="0 0 300 225" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><defs>${defs}</defs><g stroke="${ink}" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.1">${pose.map((p,i)=>suit(i,p,walking)).join('')}${pose.map((p,i)=>cap(i,p)).join('')}</g></svg>`
-  }
-  const w=img.clientWidth,h=img.clientHeight,k=Math.min(w/img.naturalWidth,h/img.naturalHeight);
-  const sw=k*img.naturalWidth,sh=k*img.naturalHeight,svg=outfit.firstChild;
-  Object.assign(svg.style,{width:sw+'px',height:sh+'px',left:(w-sw)/2+'px',top:(h-sh)/2+'px'});
-  const top=Math.min(...pose.map(([x,y,width])=>y-width*.26));
-  speech.style.setProperty('--cap-gap',Math.max(0,14-sh*top/225)+'px')
- }
- function follow(){
-  if(!art.isConnected)return;
-  const style=getComputedStyle(img);
-  outfit.style.transformOrigin=style.transformOrigin;
-  outfit.style.transform=style.transform;
-  outfit.style.opacity=style.opacity;
-  frame=requestAnimationFrame(follow)
+ function draw(){
+  const file=img.getAttribute('src').split('/').pop();
+  // Special full-scene clips keep their own props, blankets and scenery.
+  const special=/^(goal_|holding_books|strawberry_picking|sleeping_together)/.test(file);
+  const show=scene!=='off'&&(!special||wet);
+  story.classList.toggle('dressed-pair',show);
+  story.classList.toggle('pair-rain',show&&wet);
+  story.classList.toggle('rain-companions',show&&wet);
+  layer.hidden=!show;
+  if(!show){drawn='';layer.replaceChildren();return}
+  layer.dataset.pose=file.includes('happy-reaction')?'cheer':file.includes('playful')?'wave':/sweet|affectionate/.test(file)?'cuddle':file.includes('relaxed')?'rest':'stroll';
+  if(drawn===scene)return;
+  drawn=scene;layer.dataset.look=scene;
+  const colors=night?[['#ffbfc0','#ed858a'],['#b7bcf8','#7988d2']]:
+   scene==='clear'||wet?[['#ffbab7','#ed807b'],['#a8dfff','#63a5d0']]:
+   [['#e6cffb','#b68ad9'],['#cfeacd','#87bb98']];
+  layer.innerHTML=`<svg class="pair-drawing" viewBox="0 0 320 246" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+   ${gradient('fur0','#fffdf8','#ffede4')}${gradient('fur1','#efb57e','#cf814b')}
+   ${gradient('coat0',...colors[0])}${gradient('coat1',...colors[1])}
+   ${gradient('lens0','#854560','#35162f')}${gradient('lens1','#355c87','#101b37')}
+   </defs><g stroke="#47251e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
+   ${bear(1)}${bear(0)}</g></svg>`;
+  if(wet)addCanopy(layer,night);
+  room()
  }
  function room(){
+  if(layer.hidden)return;
   const phone=matchMedia('(max-width:600px) and (orientation:portrait)').matches;
   const space=story.clientHeight*(phone?.51:.92)-speech.offsetHeight-32;
-  art.style.setProperty('--night-fit',Math.max(70,space/1.015)+'px')
+  const limit=phone?story.clientWidth*.51:Math.min(story.clientWidth*.26,story.clientHeight*.52);
+  art.style.setProperty('--pair-fit',Math.max(62,Math.min(limit,space/(wet?1.44:.81)))+'px');
+  art.style.setProperty('--pair-rise',wet?(night?'59%':'51%'):'0%')
  }
- const sizing=new ResizeObserver(room);sizing.observe(speech);sizing.observe(story);
- const observer=new ResizeObserver(fit);observer.observe(img);img.addEventListener('load',fit);
- frame=requestAnimationFrame(follow);
- return ()=>{cancelAnimationFrame(frame);sizing.disconnect();observer.disconnect();img.removeEventListener('load',fit)}
+ const observer=new ResizeObserver(room);observer.observe(story);observer.observe(speech);
+ const changes=new MutationObserver(draw);changes.observe(img,{attributes:true,attributeFilter:['src']});
+ function set(raining,sunny,kind){
+  wet=raining;
+  scene=night?(wet?'night-rain':'night'):wet?'rain':sunny?'clear':kind;
+  img.setAttribute('aria-label',wet?'Say hello to Bubu and Dudu sharing an umbrella':'Say hello to Bubu and Dudu');
+  draw()
+ }
+ if(night)set(false,false,'off');
+ return {set,dispose(){observer.disconnect();changes.disconnect()}}
 }
-
-// Daytime accessories use a 300 x 225 coordinate grid for the full sprite.
-// Each array describes the head bounds followed by the pullover bounds.
-function gardenHoodies(story,art,img,speech){
- const walking=[[96,7,144,133,94,88,65],[218,7,134,129,217,85,64]];
- const poses={
-  'phone-walk':walking,'morning-idle-transparent':walking,'afternoon-idle-transparent':walking,
-  'bubu-dudu-walk-cycle':[[106,28,126,125,106,74,51],[211,27,114,120,211,71,52]],
-  'reference-playful-together':[[95,40,123,134,100,83,51],[211,41,121,135,208,82,51]],
-  'reference-happy-reaction':[[112,44,111,140,114,74,53],[212,40,108,137,206,74,54]],
-  'reference-relaxed-idle':[[94,69,134,153,96,84,41],[226,64,128,149,224,85,43]],
-  'reference-sweet-moment':[[92,56,136,145,101,89,43],[217,53,132,144,210,88,45]]
- };
- const layer=el('div',null,'cloud-outfit');layer.setAttribute('aria-hidden','true');art.append(layer);
- layer.hidden=true;
- if(db.reduceMotion||db.liteMode)layer.classList.add('cloud-still');
- const defs=['#d7b8f5','#c2e3ba'].map((c,i)=>`<linearGradient id="hood${i}" x2=".15" y2="1"><stop stop-color="${c}"/><stop offset="1" stop-color="${i?'#82b997':'#b18dd6'}"/></linearGradient>`).join('');
- function top([x,y,w,neck,m,width,h],i){
-  return `<g transform="translate(${m} ${neck-3}) scale(${width/100} ${h/70})" fill="url(#hood${i})">
-   <path d="M-36 1Q-50 3-57 27L-43 35L-40 32L-45 62Q-4 72 45 62L40 32L43 35L57 27Q50 3 36 1Q0 9-36 1Z"/>
-   <path d="M-53 22L-41 29M53 22L41 29M-43 55Q0 63 43 55" fill="none" stroke-width="2.5"/>
-   <path d="M-27 56L-27 48L-16 36H16L27 48V56" stroke-width="2.5"/>
-   <g class="cloud-cords" fill="#fff5df" stroke-width="2.3">
-    <path d="M-11 6L-14 25Q-11 30-9 26L-6 6M5 6L7 25Q10 30 12 25L10 6"/>
-   </g>
-   <path d="M21 29C14 28 14 18 21 18C23 11 34 12 35 19C43 20 41 30 35 29Z" fill="#fffaf0" stroke-width="2.3"/>
-   ${up?'':'<path d="M-42 -2Q-46 13-15 16L0 8L16 16Q46 13 42 -2Q0 9-42 -2Z"/>'}
-  </g>`
- }
- function hood([x,y,w,neck],i){
-  return `<g transform="translate(${x} ${y}) scale(${w/140} ${(neck-y)/110})">
-   <path fill="url(#hood${i})" fill-rule="evenodd" d="M0 -10C-48 -10-77 23-77 70Q-77 117 0 117Q77 117 77 70C77 23 48 -10 0 -10Z
-    M0 8C-37 8-62 37-62 71Q-62 105 0 105Q62 105 62 71C62 37 37 8 0 8Z"/>
-   <path d="M-36 5Q-14 -7 14 -3" stroke="#fffc" stroke-width="2" fill="none"/>
-   ${[-1,1].map(side=>`<g transform="scale(${side} 1)">
-    <path d="M36 -1C53 -20 75 0 61 23Q53 8 36 -1" fill="${i?'#dda276':'#49291f'}"/>
-    ${i?'<path d="M43 3Q63 -6 57 16Z" fill="#ffd095" stroke-width="2"/>':''}
-   </g>`).join('')}
-  </g>`
- }
- let enabled=false,up=false,frame=0,last='';
- function fit(){
-  if(!enabled)return;
-  const file=img.getAttribute('src').split('/').pop().replace(/(-still)?\.(gif|png|webp)$/,'');
-  const pose=poses[file];layer.hidden=!pose||!img.naturalWidth;
-  if(layer.hidden)return;
-  if(last!==file){
-   last=file;
-   // Keep the rear hood outside the front face where cheeks meet.
-   const [px,py,pw,pn]=pose[0];
-   const mask='<clipPath id="hood-clearance"><path clip-rule="evenodd" d="M-600-500H600V500H-600Z M0 -5C-40 -5-69 26-69 70Q-69 111 0 111Q69 111 69 70C69 26 40 -5 0 -5Z" transform="translate('+px+' '+py+') scale('+pw/140+' '+(pn-py)/110+')"/></clipPath>';
-   layer.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 225" preserveAspectRatio="none"><defs>${defs}${mask}</defs><g stroke="#502b20" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4">${pose.map(top).join('')}${up?'<g clip-path="url(#hood-clearance)">'+hood(pose[1],1)+'</g>'+hood(pose[0],0):''}</g></svg>`
-  }
-  const w=img.clientWidth,h=img.clientHeight,k=Math.min(w/img.naturalWidth,h/img.naturalHeight);
-  const sw=k*img.naturalWidth,sh=k*img.naturalHeight;
-  Object.assign(layer.firstChild.style,{width:sw+'px',height:sh+'px',left:(w-sw)/2+'px',top:(h-sh)/2+'px'});
-  speech.style.setProperty('--hood-gap',Math.max(0,16+(12-pose[0][1])*sh/225)+'px')
- }
- function follow(){
-  if(!enabled||!art.isConnected)return;
-  const view=getComputedStyle(img);
-  layer.style.transformOrigin=view.transformOrigin;layer.style.transform=view.transform;layer.style.opacity=view.opacity;
-  frame=requestAnimationFrame(follow)
- }
- function room(){
-  const phone=matchMedia('(max-width:600px) and (orientation:portrait)').matches;
-  art.style.setProperty('--hood-limit',Math.max(70,(story.clientHeight*(phone?.51:.92)-speech.offsetHeight-36)/1.02)+'px')
- }
- const observer=new ResizeObserver(fit),sizing=new ResizeObserver(room);
- function set(kind){
-  const show=kind==='cloud'||kind==='part';
-  up=kind==='cloud';last='';
-  story.classList.toggle('cloud-companions',show);layer.dataset.hood=up?'up':'down';
-  if(show&&!enabled){
-   enabled=true;observer.observe(img);sizing.observe(story);sizing.observe(speech);img.addEventListener('load',fit);
-   frame=requestAnimationFrame(follow)
-  }
-  if(show){room();fit()}
-  else if(enabled){
-   enabled=false;layer.hidden=true;observer.disconnect();sizing.disconnect();img.removeEventListener('load',fit);cancelAnimationFrame(frame)
-  }
- }
- return {set,dispose:()=>set('off')}
-}
-
-function gardenShades(art,img){
- const layer=el('div',null,'sun-glasses');
- layer.setAttribute('aria-hidden','true');
- const positions={
-  'phone-walk':[[114,75,50,-5],[234,72,47,-3]],
-  'bubu-dudu-walk-cycle':[[122,80,43,-5],[225,77,41,-3]],
-  'morning-idle-transparent':[[114,76,50,-5],[234,72,47,-3]],
-  'afternoon-idle-transparent':[[114,76,50,-5],[234,72,47,-3]],
-  'reference-affectionate-pose':[[112,113,51,-5],[225,107,50,5]],
-  'reference-relaxed-idle':[[111,123,47,-5],[241,119,45,-5]],
-  'reference-sweet-moment':[[100,109,56,-5],[212,109,56,7]],
-  'reference-playful-together':[[100,94,45,-9],[206,94,45,9]],
-  'reference-happy-reaction':[[121,100,41,-9],[207,96,40,10]],
-  'goal_celebration':[[85,132,39,-5],[244,131,39,6]],
-  'goal_encouragement':[[77,133,39,-5],[245,149,38,9]],
-  'holding_books':[[111,110,41,-6],[202,112,42,7]],
-  'strawberry_picking':[[115,120,40,-5],[200,122,40,8]]
- };
- function glasses(round){
-  const id=round?'coral':'ocean',edge=round?'#962f32':'#183f72',rim=round?'#ff7667':'#458ee2',shine=round?'#ffcfac':'#aedfff';
-  const lens=round?'<circle r="21"/>':'<rect x="-23" y="-18" width="46" height="36" rx="12"/>';
-  const node=el('span',null,'sun-pair');
-  node.innerHTML=`<svg viewBox="-70 -27 140 54" xmlns="http://www.w3.org/2000/svg">
-  <defs><linearGradient id="${id}-glass" x2=".75" y2="1"><stop stop-color="${round?'#8b495d':'#35527e'}"/><stop offset=".6" stop-color="${round?'#38172e':'#0f1e3d'}"/><stop offset="1" stop-color="${round?'#613044':'#243e64'}"/></linearGradient></defs>
-  <g stroke-linecap="round" fill="none">
-  ${[edge,rim,shine].map((c,i)=>'<path d="M-'+(round?70:55)+' 5Q-54 0-43 0M-11 -3Q0-8 11 -3M43 0Q54 0 '+(round?55:70)+' 5" stroke="'+c+'" stroke-width="'+[7,4.5,1.2][i]+'"/>').join('')}
-  ${[-29,29].map(x=>`<g transform="translate(${x} 0)">
-   <g stroke="${edge}" stroke-width="6">${lens}</g>
-   <g stroke="${rim}" stroke-width="3.8" fill="url(#${id}-glass)">${lens}</g>
-   <path d="M-13 -14Q-8 ${round?-21:-17} 8 ${round?-18:-16}" stroke="${shine}" stroke-width="2"/>
-   <path d="M-5 12L12 -10" stroke="#ffffff" stroke-width="4" opacity=".19"/>
-   <path class="lens-light" fill="#fff9e9" d="M-7-14Q-6-8-1-7Q-6-6-7 0Q-8-6-13-7Q-8-8-7-14"/>
-  </g>`).join('')}
-  </g></svg>`;
-  layer.append(node);return node
- }
- const pairs=[glasses(true),glasses(false)];art.append(layer);
- let active=false,frame=0;
- function fit(){
-  if(!active)return;
-  const file=img.getAttribute('src').split('/').pop().replace(/(-still)?\.(gif|png|webp)$/,'');
-  const pose=positions[file];
-  layer.hidden=!pose||!img.naturalWidth;
-  if(layer.hidden)return;
-  const w=img.clientWidth,h=img.clientHeight,scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
-  const sw=img.naturalWidth*scale,sh=img.naturalHeight*scale;
-  pose.forEach(([x,y,gap,angle],i)=>{
-   const style=pairs[i].style;
-   style.left=((w-sw)/2+x*sw/300)+'px';
-   style.top=((h-sh)/2+(y-7)*sh/225)+'px';
-   style.width=(gap*sw/300*140/58)+'px';
-   style.transform='translate(-50%,-50%) rotate('+angle+'deg)'
-  })
- }
- function follow(){
-  if(!active||!art.isConnected)return;
-  const view=getComputedStyle(img);
-  layer.style.transformOrigin=view.transformOrigin;
-  layer.style.transform=view.transform;
-  layer.style.opacity=view.opacity;
-  frame=requestAnimationFrame(follow)
- }
- const observer=new ResizeObserver(fit);
- function set(on){
-  if(active===on)return;
-  active=on;
-  if(on){
-   observer.observe(img);img.addEventListener('load',fit);fit();frame=requestAnimationFrame(follow)
-  }else{
-   layer.hidden=true;observer.disconnect();img.removeEventListener('load',fit);cancelAnimationFrame(frame)
-  }
- }
- layer.hidden=true;
- return {set,dispose(){set(false)}}
-}
-
 function gardenSky(story,period,onWeather){
  const choices={off:['🌱','Off'],clear:period==='Evening'||period==='Early Morning'?['🌙','Clear night']:['☀️','Sunny'],part:['🌤️','Partly cloudy'],cloud:['☁️','Cloudy'],light:['🌦️','Light rain'],rain:['🌧️','Rain'],heavy:['🌧️','Heavy rain'],storm:['⛈️','Storm'],mist:['🌫️','Fog'],snow:['❄️','Snow']};
  function condition(c){
@@ -5540,21 +5376,8 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
 
   const sign=el('section',null,'garden-signpost');
   sign.setAttribute('aria-label','Home dashboard');
-  let isRaining=false;
-  const removeNightwear=['Evening','Early Morning'].includes(m)?nightClothes(story,walkerArt,walkerImg,speech):()=>{};
-  const umbrella=gardenUmbrella(story,walkerArt,walkerImg,speech,matchMedia('(prefers-reduced-motion: reduce)'));
-  function rainyPose(file){
-   return isRaining&&['sleeping_together_original.gif','goal_celebration.gif','goal_encouragement.gif','holding_books.gif','strawberry_picking.gif'].includes(file)?'reference-playful-together.gif':file
-  }
-  const shades=gardenShades(walkerArt,walkerImg);
-  const hoodies=gardenHoodies(story,walkerArt,walkerImg,speech);
-  function onWeather(wet,sunny,scene){
-   isRaining=wet;
-   const file=walkerImg.getAttribute('src').split('/').pop();
-   if(rainyPose(file)!==file)walkerImg.src='./assets/characters/'+rainyPose(file);
-   umbrella.set(wet);shades.set(sunny);hoodies.set(scene)
-  }
-  const skyWeather=gardenSky(story,m,onWeather),updateDashboard=homeDashboard(sign,skyWeather);
+  const wardrobe=gardenWardrobe(story,walkerArt,walkerImg,speech,m);
+  const skyWeather=gardenSky(story,m,wardrobe.set),updateDashboard=homeDashboard(sign,skyWeather);
   const settings=btn('⚙',()=>go('Settings'),'signboard-settings');
   const reminders=btn('🔔',()=>openReminders(),'signboard-settings signboard-bell');
   reminders.type='button';reminders.setAttribute('aria-label','Today’s reminders');reminders.title='Today’s reminders';
@@ -5618,7 +5441,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
     walkerImg.style.opacity='0';
     window.homeIdleSwapTimer=window.setTimeout(()=>{
       if(!walkers.isConnected)return;
-      walkerImg.src='./assets/characters/'+rainyPose(filename);
+      walkerImg.src='./assets/characters/'+filename;
       requestAnimationFrame(()=>{walkerImg.style.opacity='1';});
     },180);
   }
@@ -5673,7 +5496,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
     walkerArt.style.setProperty('width',(z*100)+'%','important');walkerImg.style.setProperty('width','100%','important');
     if(t<1)requestAnimationFrame(step);
   }
-  walkerImg.tabIndex=0;walkerImg.setAttribute('role','button');if(!isRaining)walkerImg.setAttribute('aria-label','Say hello to Bubu and Dudu');
+  walkerImg.tabIndex=0;walkerImg.setAttribute('role','button');if(!walkerImg.hasAttribute('aria-label'))walkerImg.setAttribute('aria-label','Say hello to Bubu and Dudu');
   function react(){
     if(!walkers.classList.contains('idle-active')||reduced.matches)return;
     if(idleTimer)clearTimeout(idleTimer);
@@ -5696,7 +5519,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
     }
   };
   phone.addEventListener?.('change',onPhoneChange);
-  homeCleanup=()=>{hoodies.dispose();removeNightwear();shades.dispose();umbrella.dispose();skyWeather.dispose();phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
+  homeCleanup=()=>{wardrobe.dispose();skyWeather.dispose();phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
   let lastMinute=Math.floor(Date.now()/60000);
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(()=>{
    const minute=Math.floor(Date.now()/60000);
@@ -5707,7 +5530,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   },1000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){classicTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
-  profile.append(el('strong','AlphaLifaLounge · V3.3.7 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
+  profile.append(el('strong','AlphaLifaLounge · V3.3.7.1 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
   if(!classicGarden)profile.append(btn('My Growth',()=>go('My Progress')));
   const layoutControl=btn(classicGarden?'Switch to V3.3.0.2 layout':'Restore V3.1.7.4 layout',switchGardenLayout,'day-wood');
   layoutControl.type='button';profile.append(layoutControl);
@@ -5902,7 +5725,7 @@ if(classicGarden){
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);if(!classicGarden)grBadges(c,loungeProgress(),g);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.3.7').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
+}else if(page==='About'){card('AlphaLifaLounge V3.3.7.1').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
  try{const level=loungeProgress().level;if(level>(db.gardenGrowth?.peak||1))db.gardenGrowth={peak:level,style:grCurrent()}}catch{}
  focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders,dialog[open]')||page==='My Day'&&!document.querySelector('dialog[open]')&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}
