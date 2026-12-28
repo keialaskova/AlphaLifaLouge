@@ -2619,3 +2619,109 @@ body:not(.home) .cozy .cozy-next,.cozy .cozy-more summary.day-paper{display:flex
  .cozy .day-attendance .attendance-row button:nth-last-child(3){flex:1}
 }
 @media(max-width:340px){.day-dashboard .cozy-info h2{font-size:16px}}
+
+body:not(.home) .cozy .day-top{display:grid;grid-template-columns:46px 1fr 46px}
+body:not(.home) .cozy .day-top .day-title{grid-column:2}
+body .ui-tools .lv-top:after{content:"";width:44px}
+body .ui-tools .lv-top{justify-content:space-between}
+body .cleanbar{display:grid;grid-template-columns:repeat(5,1fr);background:#fff8e7;border:1.5px solid #b38549;border-radius:22px 22px 0 0;position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,560px);box-sizing:border-box;padding:6px 5px 8px;box-shadow:0 -3px 12px #76401124;z-index:200}
+body .cleanbar button{border:none;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;font:bold 13px/18px Arial;color:#55341e;box-shadow:none;padding:5px 0 2px;height:57px;border-radius:16px}
+body .cleanbar button.selected{background:#e0edb5;color:#41581a}
+body .cleanbar button>span:first-child{display:block;width:27px;height:27px;margin-bottom:4px}
+body .cleanbar svg,body .cleanbar .cozy-icon{width:100%;height:100%;display:block}
+body .cleanbar button:nth-child(3)>span:first-child{flex:none;box-sizing:border-box;background:linear-gradient(#97b94e,#6a912f);color:white;font:normal 37px/42px Arial;border-radius:50%;width:48px;height:48px;box-shadow:0 2px 5px #50331344;border:3px solid #fff9eb}
+body .cleanbar button:nth-child(3)>span:first-child{width:66px;height:48px;background:#ffe6a4 url(assets/icons/app-512.png) 50% 41%/184% auto no-repeat;border-radius:49%;margin-bottom:4px;border:3px solid #fff9e9;box-shadow:0 0 0 1.5px #ad7742,0 3px 6px #693b2d44}
+body.with-dock .cleanbar{padding-bottom:calc(8px + env(safe-area-inset-bottom));grid-column:1/-1}
+body.with-dock .cleanbar button{min-width:0;min-height:0;margin:0;gap:0;text-shadow:none;line-height:18px}
+body.with-dock #content:after{content:'';display:block;height:calc(94px + env(safe-area-inset-bottom));grid-column:1/-1}
+body.with-dock .day-scene{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+body.with-dock[data-page=Lounge] #content:after,body.with-dock[data-page="My Day"] #content:after{display:none}
+body.with-dock .lv{padding-bottom:calc(102px + env(safe-area-inset-bottom))}
+body dialog.nav-quick{position:fixed;inset:auto 0 0;box-sizing:border-box;margin:0 auto;width:min(100%,580px);max-width:100%;padding:0;background:#fff9ec;color:#502f1c;max-height:88vh;overflow:auto;border:2px solid #bb8954;border-radius:24px 24px 0 0}
+body dialog.nav-quick::backdrop{background:#311d1466}
+.nav-quick .lv-sheet-body{display:grid;padding:16px 16px calc(25px + env(safe-area-inset-bottom));gap:10px}
+.nav-quick .lv-sheet-body:before{display:none}
+.nav-quick .lv-row{display:flex;justify-content:space-between;align-items:center}
+.nav-quick .lv-row h2{margin:0;font:bold 23px Georgia}
+.nav-quick .lv-row button{width:auto;min-width:44px;min-height:44px}
+.nav-quick button{background:#fff5da;color:#502f1c;border:1px solid #d7b983;border-radius:14px;padding:7px;min-height:46px;font:bold 15px Arial}
+.nav-quick .ui-quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+body .nav-quick .ui-quick button.lv-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:bold 15px Arial;color:#502f1c;border:1px solid #d7b983;border-radius:17px;min-height:85px;padding:7px;background:#ebf3d0}
+body .nav-quick .ui-quick button:nth-child(2){background:#e4f0fc}
+body .nav-quick .ui-quick button:nth-child(3){background:#ffe7d5}
+body .nav-quick .ui-quick button:nth-child(4){background:#fff1cb}
+body .nav-quick .ui-quick button:nth-child(5){background:#e3f2d8}
+body .nav-quick .ui-quick button:nth-child(6){background:#f1e6fc}
+.nav-quick .ui-quick button .cozy-icon,.nav-quick .ui-quick svg{display:block;width:34px;height:34px}
+body.with-dock .tools-home,body.with-dock .care-nav-actions,body.with-dock[data-page="Finance"] .finance-bottom-nav{display:none!important}
+body.with-dock .tools-header:after,body.with-dock .internal-header:after{content:"";width:54px}
+body.with-dock .cleanbar button:nth-child(3)>span:first-child{max-width:100%}
+body.with-dock .cleanbar button{touch-action:manipulation}
+body.with-dock .cleanbar button:focus-visible{outline:3px solid #6a8235;outline-offset:-2px}
+.cozy .classic-directory{padding:5px 14px;border-radius:18px;background:#fff9ec;border:1px solid #cb9d6a;margin:12px 0}
+.classic-directory summary{display:flex;align-items:center;min-height:60px;gap:10px;cursor:pointer}
+.classic-directory summary>span:first-child{width:30px;height:30px}
+.classic-directory summary>span:last-child{margin-left:auto;font-size:22px}
+.classic-directory details[open] summary>span:last-child{transform:rotate(90deg)}
+.classic-directory small{display:block;font-size:13px}
+.classic-directory details+details{border-top:1px solid #ead7b7}
+.classic-directory .ui-items{display:grid;grid-template-columns:1fr 1fr;gap:7px;padding-bottom:12px}
+.classic-directory .ui-items button{min-height:44px;background:#edf3cf;border-radius:12px;font:bold 14px Arial;color:#455523}
+.classic-directory .ui-items button:nth-child(odd):last-child{grid-column:1/-1}
+.classic-directory summary{list-style:none}.classic-directory summary::-webkit-details-marker{display:none}
+
+/* V3.3.1 Home and shared navigation */
+:root{--tabs-height:calc(clamp(62px,9dvh,79px) + env(safe-area-inset-bottom,0px))}
+body.with-dock #garden-tabs{inset:auto 0 0;transform:none;width:100%;height:var(--tabs-height);border:0;border-top:2px solid #bd853f;border-radius:0;background:linear-gradient(#fff9e6,#ffeab9);padding:3px max(3px,calc((100vw - 790px)/2)) calc(3px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;z-index:500}
+body.with-dock #garden-tabs button{justify-content:center;align-items:center;height:100%;padding:0;min-width:0;white-space:nowrap;font:bold clamp(10px,2.95vw,16px)/1.25 Georgia,serif;color:#502912;border-radius:14px}
+body.with-dock #garden-tabs button.selected{background:linear-gradient(#ffe599,#ffda7a);box-shadow:inset 0 0 0 1px #edbe61}
+body.with-dock #garden-tabs button>span:first-child{width:clamp(29px,4.6dvh,42px);height:clamp(29px,4.6dvh,42px);margin:0 0 2px;position:relative}
+body.with-dock #garden-tabs button:nth-child(3)>span:first-child{width:clamp(44px,7dvh,62px);border-width:1px}
+#garden-tabs button:nth-child(3)>span:first-child:after{content:'+';position:absolute;bottom:-2px;right:-2px;border-radius:50%;width:15px;height:15px;background:#ffdc80;border:1px solid #865325;font:bold 16px/15px Arial}
+body.home.with-dock #content:after{display:none}
+body.home.with-dock #content .home-story{min-height:0!important;height:calc(100dvh - var(--tabs-height))!important}
+body.home.with-dock .garden-signpost{container-type:inline-size;box-sizing:border-box;gap:5px!important;pointer-events:auto!important}
+body.home.with-dock .signboard-bell{left:-10px!important;right:auto!important}
+.dash-top,.dash-agenda{border-radius:13px;border:1.5px solid #a46531;background:linear-gradient(#fff9e9,#ffe6b7);color:#51290e;box-shadow:inset 0 0 0 2px #fff5d9,0 2px #81422266;text-align:center;font:bold clamp(14px,5cqw,21px)/1.12 Georgia,serif;display:grid;align-items:center;box-sizing:border-box}
+.dash-top{grid-template-columns:65% 35%;padding:5px 4px}
+.dash-top>div:first-child{display:grid;gap:3px;font-size:clamp(11px,4cqw,17px)}
+.dash-top>div:first-child strong{font-size:min(11.5cqw,5.2dvh)}
+.dash-meteo{border-left:1px solid #d7ae7b;line-height:1}
+.dash-meteo a{font:10px/1 Arial;color:#754625}
+body.home .garden-signpost button:is(.dash-weather,.dash-title,.dash-event){display:flex;align-items:center;justify-content:center;min-height:0;width:100%;margin:0;border:0;background:none;box-shadow:none;color:inherit;font:inherit;text-shadow:none;padding:0;border-radius:8px}
+body.home .garden-signpost button.dash-weather{flex-wrap:wrap;gap:2px;font-size:clamp(13px,4.8cqw,20px);min-height:33px}
+.dash-weather small{width:100%;font-size:clamp(10px,3.5cqw,15px)}
+.dash-agenda{padding:2px 4%;min-width:0;grid-template-columns:minmax(0,1fr)}
+body.home .garden-signpost button.dash-title{height:clamp(30px,4.6dvh,44px)}
+body.home .garden-signpost button.dash-event{display:grid;grid-template-columns:10% 34% 56%;height:clamp(29px,5.4dvh,50px);font-size:clamp(12px,4.35cqw,19px);border-top:1px solid #d8ac75;border-radius:0}
+.dash-event span:last-child{text-align:left;border-left:1px solid #d8ac75;padding-left:7%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dash-empty{display:block;font-size:.85em;padding:1em 0}
+body.home .garden-signpost button:is(.dash-weather,.dash-title,.dash-event):hover{background:#ffce7350}
+body.with-dock .nav-quick{bottom:var(--tabs-height);max-height:calc(98dvh - var(--tabs-height))}
+@media(max-width:600px) and (orientation:portrait){
+ body.home.with-dock .garden-signpost{bottom:3%!important;width:min(91%,420px)!important;padding:10px!important}
+}
+@media(min-width:601px),(orientation:landscape){
+ body.home.with-dock .garden-signpost{display:flex!important;flex-direction:column!important;left:auto!important;right:3%!important;top:auto!important;bottom:12%!important;transform:none!important;width:clamp(268px,31vw,480px)!important;height:auto!important;min-height:0!important}
+}
+@media(max-height:720px){
+ body.home.with-dock .garden-signpost{bottom:3%!important;padding:5px!important;gap:3px!important}
+ body.home .garden-signpost button.dash-event,body.home .garden-signpost button.dash-title{height:clamp(24px,4.45dvh,32px)}
+ .dash-top{padding:2px}
+}
+body.home.with-dock .garden-signpost .signboard-settings{top:-30px!important;transform:none!important}
+body.home.with-dock .garden-signpost .signboard-settings:not(.signboard-bell){right:-10px!important}
+@media(min-height:650px){
+ .dash-event span:last-child{white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:min(4.2cqw,1.85dvh)}
+}
+@media(max-height:650px){
+ body.home.with-dock .garden-signpost .signboard-settings{top:-37px!important}
+}
+@media(max-height:480px) and (orientation:landscape){
+ body.home.with-dock .garden-signpost{width:min(41%,310px)!important}
+ .dash-top>div:first-child strong{font-size:21px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ body.home.with-dock .garden-signpost{right:2%!important;width:clamp(228px,36vw,295px)!important}
+ body.home.with-dock .garden-signpost .signboard-bell{left:12%!important}
+}
