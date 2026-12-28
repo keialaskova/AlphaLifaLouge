@@ -2758,7 +2758,7 @@ body.home .sky-settings>button:last-child{background:#774225;color:white}
 .sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
 .sky-settings input[type=checkbox]{width:22px;height:22px}
 
-/* V3.3.4 — Daisy umbrella. Keep the original image interactive. */
+/* V3.3.5 — Daisy umbrella. Keep the original image interactive. */
 .home-story .rain-accessory{position:absolute;pointer-events:none;z-index:3;line-height:0;opacity:0;visibility:hidden;transition:opacity .26s ease,visibility 0s .26s;transform-origin:50% 87%}
 .home-story.rain-companions .rain-accessory{visibility:visible;opacity:1;transition-delay:0s}
 .rain-brolly{width:100%;height:100%;overflow:visible;display:block;transform-origin:50% 86.74%;filter:drop-shadow(0 2px 1px #54240235)}
@@ -2781,7 +2781,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 .rain-accessory.rain-still,.rain-accessory.rain-still *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .rain-accessory,.home-story .rain-accessory *{transition:none!important;animation:none!important}}
 
-/* V3.3.4 — The lenses move with the original image, including tap reactions. */
+/* V3.3.5 — The lenses move with the original image, including tap reactions. */
 .home-story .sun-glasses{position:absolute;inset:0;pointer-events:none;z-index:2;line-height:0}
 .sun-glasses[hidden]{display:none!important}
 .sun-glasses .sun-pair{position:absolute;display:block;pointer-events:none}
@@ -2790,4 +2790,25 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 @media(prefers-reduced-motion:no-preference){
  .sun-glasses .lens-light{transform-box:fill-box;transform-origin:center;animation:garden-glint 4.8s ease-in-out infinite}
  .sun-glasses .sun-pair+ .sun-pair .lens-light{animation-delay:-2s}
+}
+
+/* V3.3.5 — separate nightwear over the existing sprite. */
+.home-story .night-outfit{position:absolute;inset:0;pointer-events:none;line-height:0;z-index:1}
+.night-outfit[hidden]{display:none!important}
+.night-outfit svg{position:absolute;display:block;overflow:visible;pointer-events:none}
+body.home .cozy-night:not(.rain-companions) .story-walkers .character-greeting{margin-bottom:var(--cap-gap,10px)!important}
+@keyframes night-pom{0%,100%{transform:rotate(-9deg)}50%{transform:rotate(10deg)}}
+@keyframes night-stride{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(prefers-reduced-motion:no-preference){
+ .night-outfit:not(.night-still) .night-tassel{transform-origin:-86px 37px;animation:night-pom 2.6s ease-in-out infinite}
+ .walking .night-outfit .night-tassel{animation-duration:.68s}
+ .night-outfit:not(.night-still) .night-step-l,.night-outfit:not(.night-still) .night-step-r{animation:night-stride .68s ease-in-out infinite}
+ .night-outfit .night-step-r{animation-delay:-.34s!important}
+}
+body.home .cozy-night:not(.rain-companions) .character-art-wrap{max-width:min(100%,var(--night-fit,100%))!important}
+@media(min-width:601px),(orientation:landscape){
+ body.home .cozy-night .story-walkers .character-greeting{max-width:min(30vw,310px)!important}
+}
+@media(orientation:landscape) and (max-height:550px){
+ body.home .cozy-night .story-walkers .character-greeting span{display:none!important}
 }
