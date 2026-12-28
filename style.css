@@ -2758,7 +2758,7 @@ body.home .sky-settings>button:last-child{background:#774225;color:white}
 .sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
 .sky-settings input[type=checkbox]{width:22px;height:22px}
 
-/* V3.3.6 — Daisy umbrella. Keep the original image interactive. */
+/* V3.3.7 — Daisy umbrella. Keep the original image interactive. */
 .home-story .rain-accessory{position:absolute;pointer-events:none;z-index:3;line-height:0;opacity:0;visibility:hidden;transition:opacity .26s ease,visibility 0s .26s;transform-origin:50% 87%}
 .home-story.rain-companions .rain-accessory{visibility:visible;opacity:1;transition-delay:0s}
 .rain-brolly{width:100%;height:100%;overflow:visible;display:block;transform-origin:50% 86.74%;filter:drop-shadow(0 2px 1px #54240235)}
@@ -2781,7 +2781,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 .rain-accessory.rain-still,.rain-accessory.rain-still *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .rain-accessory,.home-story .rain-accessory *{transition:none!important;animation:none!important}}
 
-/* V3.3.6 — The lenses move with the original image, including tap reactions. */
+/* V3.3.7 — The lenses move with the original image, including tap reactions. */
 .home-story .sun-glasses{position:absolute;inset:0;pointer-events:none;z-index:2;line-height:0}
 .sun-glasses[hidden]{display:none!important}
 .sun-glasses .sun-pair{position:absolute;display:block;pointer-events:none}
@@ -2792,7 +2792,7 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
  .sun-glasses .sun-pair+ .sun-pair .lens-light{animation-delay:-2s}
 }
 
-/* V3.3.6 — separate nightwear over the existing sprite. */
+/* V3.3.7 — separate nightwear over the existing sprite. */
 .home-story .night-outfit{position:absolute;inset:0;pointer-events:none;line-height:0;z-index:1}
 .night-outfit[hidden]{display:none!important}
 .night-outfit svg{position:absolute;display:block;overflow:visible;pointer-events:none}
@@ -2828,4 +2828,74 @@ body.home .cloud-companions .character-art-wrap{max-width:min(100%,var(--hood-li
 @keyframes cloud-cord-swing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
 @media(prefers-reduced-motion:no-preference){
  .walking .cloud-outfit:not(.cloud-still) .cloud-cords{transform-origin:0 6px;animation:cloud-cord-swing .72s ease-in-out infinite}
+}
+
+/* My Day • V3.3.7 */
+body[data-page="My Day"] .meadow-day .day-scene{padding:16px clamp(9px,2.8vw,26px) calc(var(--tabs-height) + 12px)!important;gap:9px;min-height:100dvh}
+body[data-page="My Day"] .meadow-day .day-top{display:flex;position:static!important;justify-content:center;margin:0!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;min-height:0!important}
+body[data-page="My Day"] .meadow-day .day-top .day-title{position:relative;border:2px solid #996234;border-radius:22px 15px 21px 16px;padding:5px 32px!important;min-height:40px;font:bold 23px Georgia,serif;color:#592d15;background:linear-gradient(#fff1c8,#ffd993);box-shadow:inset 0 0 0 2px #fff4cf,0 3px #905530,0 5px 8px #7a391830;overflow:visible}
+body[data-page="My Day"] .meadow-day .day-title:is(.day-wood):before,body[data-page="My Day"] .meadow-day .day-title:is(.day-wood):after{content:"";display:block;position:absolute;top:-23px;bottom:auto;left:20px;width:4px;height:26px;background:repeating-linear-gradient(45deg,#98603b 0 2px,#d69b55 2px 4px);border:1px solid #925326;border-radius:4px;transform:none}
+body[data-page="My Day"] .meadow-day .day-title:is(.day-wood):after{right:20px;left:auto}
+body[data-page="My Day"] .meadow-day :is(.cozy-columns,.cozy-stack){gap:8px}
+body[data-page="My Day"] .meadow-day .day-paper{background:linear-gradient(110deg,#fffbef,#fff4e2);border:1.5px solid #c89258;border-radius:17px;box-shadow:inset 0 0 0 2px #fff9e9,0 2px 3px #753b2033}
+body[data-page="My Day"] .meadow-day .cozy-hero{display:grid;grid-template-columns:minmax(0,1fr) 38%;padding:0 10px;gap:2px;background:radial-gradient(ellipse at 34% 50%,#fff9e9dc,transparent 72%);box-shadow:none;border:0}
+.meadow-day .cozy-info{border:0;padding:0;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px 7px;color:#512c17;text-shadow:0 1px 3px #fff,0 0 10px #fffbef}
+.meadow-day .cozy-info strong{grid-column:1/-1;font:bold clamp(19px,5.6vw,28px)/1.13 Georgia,serif}
+.meadow-day .cozy-info progress{grid-row:2;grid-column:1;min-width:0;height:14px;background:#fff3d4}
+.meadow-day .cozy-info b{grid-row:2;grid-column:2;font-size:13px}
+.meadow-day .cozy-hero .day-art img{height:clamp(72px,10.8dvh,124px);width:100%;object-fit:contain}
+.meadow-day .day-phases{gap:4px;border:1px solid #b78040;background:#fff9ec;border-radius:18px}
+.meadow-day .day-phases button.day-phase{font-size:clamp(11px,3.5vw,16px);min-height:48px;border-radius:14px;line-height:1.2}
+.meadow-day .day-phases .day-morning{background:#ecf4ce}
+.meadow-day .day-phases .day-afternoon{background:#ffe2c4}
+.meadow-day .day-phases .day-evening{background:#efdef9}
+.meadow-day .day-phases .day-phase[aria-pressed=true]{box-shadow:inset 0 0 0 2px #92613380}
+.meadow-day .day-phases .day-morning[aria-pressed=true]{background:linear-gradient(#e9f9ae,#c6e075)}
+.meadow-day .day-phases .day-afternoon[aria-pressed=true]{background:linear-gradient(#ffe5ba,#ffc078)}
+.meadow-day .day-phases .day-evening[aria-pressed=true]{background:linear-gradient(#efdef9,#d4afea)}
+body[data-page="My Day"] .meadow-day .day-routine{padding:7px 14px 6px;gap:0}
+.meadow-day .day-task-title h2{flex:1;font:bold clamp(16px,4.9vw,22px)/1.2 Georgia,serif}
+.meadow-day .day-task-title .meadow-add{font:26px/1 Arial;color:#753c1c;border-radius:50%;width:40px;height:40px;padding:0;border:1px solid #ca9255;box-shadow:none;background:#fff5df}
+.meadow-day .day-task-title .day-filter{background:transparent;border:0;font-size:12px;padding:4px}
+body[data-page="My Day"] .meadow-day .day-checklist .day-check{font-size:clamp(14px,3.9vw,17px);min-height:44px;gap:10px;padding:4px 0;cursor:pointer}
+body[data-page="My Day"] .meadow-day .day-check input{margin:0!important;flex:none;width:23px;height:23px;accent-color:#70951e}
+.meadow-day .day-check span{overflow-wrap:anywhere}
+.meadow-day .day-checklist .day-check input:checked+span{color:#806552;text-decoration:line-through}
+.meadow-day .routine-symbol{font:normal 21px/1.2 system-ui;margin-left:auto}
+.meadow-day .day-add{margin:8px 0;scroll-margin-block:12px calc(var(--tabs-height) + 14px)}
+.meadow-day .day-add[hidden]{display:none!important}
+body[data-page="My Day"] .meadow-day :is(.cozy-next,.cozy-more summary){justify-content:flex-start;gap:10px;min-height:45px;padding:6px 14px;font:bold 17px Georgia,serif}
+.meadow-day .cozy-next:before{content:'📅'}
+.meadow-day .cozy-more summary:before{content:'🎯'}
+.meadow-day .cozy-next b,.meadow-day .cozy-more summary:after{margin-left:auto;color:#6a812c;font-size:23px}
+.meadow-day .cozy-next[aria-expanded=true] b{transform:rotate(90deg)}
+body[data-page="My Day"] .meadow-day .day-attendance{padding:0;background:none;border:0;box-shadow:none}
+body[data-page="My Day"] .meadow-day .attendance-row{display:flex;gap:7px;padding:0}
+body[data-page="My Day"] .meadow-day .attendance-row button{flex:1 1 30%;min-height:46px;font:bold clamp(14px,3.9vw,17px) Georgia,serif;border-radius:15px;border:1px solid #99673c;background:#fff6e2;color:#532e1a;padding:5px 3px;box-shadow:inset 0 0 0 2px #fff9e2,0 2px 4px #72423942}
+body[data-page="My Day"] .meadow-day .attendance-row button:not(.day-attendance-history):enabled{background:linear-gradient(#7b9b36,#52741d);color:white}
+.meadow-day .attendance-row button:disabled{opacity:1}
+.meadow-day .day-attendance-history:before{content:"↶ ";font-size:18px}
+.meadow-day .day-picnic-scene img{height:clamp(120px,17dvh,210px)}
+.meadow-day .day-picnic-scene{margin:0 auto}
+.meadow-day :is(.day-sync-agenda,.day-checkin-history,.cozy-more){scroll-margin-bottom:calc(var(--tabs-height) + 15px)}
+@media(min-width:820px){.meadow-day .cozy-columns>.cozy-stack+ .cozy-stack{margin-top:12px}}
+body[data-page="My Day"] .meadow-day .day-picnic-scene{min-height:0}
+body[data-page="My Day"] .meadow-day .day-picnic-scene img{height:clamp(92px,calc(78dvh - 551px),216px)}
+body[data-page="My Day"] .meadow-day .day-task-title .meadow-add{min-width:44px;min-height:44px}
+body[data-page="My Day"] .meadow-day .day-checkin-history{padding:10px;border-radius:15px;background:#fff8e8}
+body[data-page="My Day"] .meadow-day .attendance-row button.primary:enabled:before{content:"◷  ";font:20px/1 Georgia;vertical-align:middle}
+body[data-page="My Day"] .meadow-day .day-add-button{background:#65802a;color:white;border-radius:12px}
+body[data-page="My Day"] .meadow-day .day-add[hidden]{display:none!important}
+@media(max-width:819px) and (max-height:829px){
+ body[data-page="My Day"] .meadow-day .day-scene{padding:11px 9px calc(var(--tabs-height) + 7px)!important;gap:6px}
+ body[data-page="My Day"] .meadow-day :is(.cozy-columns,.cozy-stack){gap:6px}
+ body[data-page="My Day"] .meadow-day .cozy-hero img{height:70px}
+ body[data-page="My Day"] .meadow-day .day-routine{padding:2px 12px 3px}
+ body[data-page="My Day"] .meadow-day .day-phases button.day-phase{min-height:44px}
+}
+@media(min-width:820px){
+ body[data-page="My Day"] .meadow-day .day-picnic-scene img{height:clamp(155px,26dvh,290px)}
+}
+@media(max-width:819px) and (max-height:829px){
+ body[data-page="My Day"] .meadow-day .day-picnic-scene img{height:clamp(76px,calc(78dvh - 514px),128px)}
 }
