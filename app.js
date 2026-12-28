@@ -4015,7 +4015,7 @@ function gardenProfile(shell,gear,day,s,meter,ranks){
  for(const [icon,label,id] of [['🎨','Appearance','garden-theme'],['🔔','Reminders','gc-reminders'],['🔒','Privacy & app lock','gc-privacy'],['☁️','Backup & sync','gc-backup']]){
   const b=btn('',()=>settings(id),'gc-line');b.append(el('span',icon),el('strong',label),el('span',''),el('span','›'));menu.append(b)
  }
- if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.1.2',()=>settings('nickname'),'lv-card gc-version'))
+ if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.2',()=>settings('nickname'),'lv-card gc-version'))
 }
 // V3.3.0.9 — Wallet-backed payday planning. All amounts in centavos.
 let smartHidden=false,smartEdit=false,smartItem=null,smartNotice='';
@@ -4903,43 +4903,213 @@ function renderLounge(){
  else gardenReports(shell,gear,day)
 }
 let quickRoutine=false;
-function dashboardWeather(){
- const button=btn('',request,'dash-weather');
- let busy=false;
- function show(icon,value,label){
-  button.replaceChildren(el('span',icon),el('strong',value),el('small',label));
+// The scenery is an independent, transparent layer. Only preferences persist.
+function gardenSky(story,period){
+ const choices={off:['🌱','Off'],clear:period==='Evening'||period==='Early Morning'?['🌙','Clear night']:['☀️','Sunny'],part:['🌤️','Partly cloudy'],cloud:['☁️','Cloudy'],light:['🌦️','Light rain'],rain:['🌧️','Rain'],heavy:['🌧️','Heavy rain'],storm:['⛈️','Storm'],mist:['🌫️','Fog'],snow:['❄️','Snow']};
+ function condition(c){
+  if(c===0)return 'clear';
+  if(c<=2)return 'part';
+  if(c===3)return 'cloud';
+  if(c<=48)return 'mist';
+  if(c>=95)return 'storm';
+  if(c>=71&&c<=77||c===85||c===86)return 'snow';
+  if([65,67,82].includes(c))return 'heavy';
+  return c<=57||[61,66,80].includes(c)?'light':'rain'
+ }
+ const key='alpha.weather.v1',prefs={mode:'off',strength:75,eco:false,sound:false};
+ try{
+  const old=JSON.parse(localStorage.getItem(key));
+  if(old&&(Object.hasOwn(choices,old.mode)||old.mode==='auto')){
+   prefs.mode=old.mode;prefs.eco=!!old.eco;prefs.sound=!!old.sound;
+   if(Number.isFinite(old.strength))prefs.strength=Math.max(10,Math.min(100,old.strength))
+  }
+ }catch{}
+ const layer=el('div',null,'garden-weather'),sky=el('canvas'),ctx=sky.getContext('2d');
+ layer.setAttribute('aria-hidden','true');layer.append(sky);story.append(layer);
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)'),night=['Evening','Early Morning'].includes(period);
+ const button=btn('',settings,'dash-weather');
+ button.setAttribute('aria-haspopup','dialog');button.title='Weather settings';
+ const seeds=Array.from({length:1100},()=>[Math.random(),Math.random(),Math.random(),Math.random()]);
+ let kind='off',wet=false,disposed=false,frame=0,tick=0,audio=null,dialog=null,status=null;
+ let requestID=0,pending=false,abort=null,error='',retry=0;
+ const visible=()=>!document.hidden&&(!privacyHasPin()||privacyUnlocked);
+ function paint(ms){
+  if(!ctx)return;
+  const w=sky.width,h=sky.height,t=ms/1000;
+  ctx.clearRect(0,0,w,h);
+  if(kind==='off'||!w||!h)return;
+  const strength=prefs.strength/100;
+  const rate={light:.48,rain:1,heavy:1.65,storm:1.8}[kind]||1;
+  function glow(x,y,r,color){
+   const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');
+   ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
+  }
+  if(wet||['cloud','part','mist','snow'].includes(kind)){
+   const fog=kind==='mist',dusk=night?'#1b214d':period==='Morning'?'#695e78':'#224065';
+   const veil=ctx.createLinearGradient(0,0,0,h);
+   veil.addColorStop(0,dusk+'ef');veil.addColorStop(.48,dusk+'88');veil.addColorStop(1,dusk+'50');
+   ctx.globalAlpha=strength*(kind==='part'?.25:kind==='light'?.65:kind==='storm'?1.2:1);
+   ctx.fillStyle=veil;ctx.fillRect(0,0,w,h);
+   ctx.globalAlpha=strength*(fog?.85:night?.15:.32);
+   ctx.save();ctx.scale(1,.38);
+   for(let i=0;i<12;i++){
+    const [x,y,z]=seeds[i],r=w*(.22+.35*z);
+    glow(((x+t*.008)%1*2-.5)*w,y*h*(fog?2:1),r,'#f1f5ff')
+   }
+   ctx.restore();
+   if(wet&&night){ctx.globalAlpha=.63*strength;glow(w*.105,h*.29,w*.25,'#ffac40');glow(w*.17,h*.49,w*.15,'#ffc963')}
+  }
+  if(wet){
+   ctx.strokeStyle='#e4f5ff';ctx.lineCap='round';
+   const n=Math.min(1050,Math.round(w*h/1250*rate*strength*(prefs.eco?.6:1)));
+   for(let i=0;i<n;i++){
+    const [x,y,z,a]=seeds[i],speed=(470+z*520)*Math.sqrt(rate),yy=(y*(h+50)+t*speed)%(h+50)-25;
+    const slope=.12+.08*rate,len=(7+z*15)*Math.sqrt(rate),xx=((x*(w+60)-yy*slope+w+60)%(w+60))-20;
+    ctx.lineWidth=.5+z;ctx.globalAlpha=(.26+.57*a)*strength;
+    ctx.beginPath();ctx.moveTo(xx,yy);ctx.lineTo(xx-len*slope,yy+len);ctx.stroke()
+   }
+   for(let i=0;i<Math.min(70,w/19*rate);i++){
+    const [x,y,z,a]=seeds[i],p=(t*(1.1+z)+a)%1;
+    const px=x*w,py=h*(w<=600&&h>w?.43+y*.16:.64+y*.34);
+    ctx.globalAlpha=(1-p)*strength*.9;ctx.lineWidth=1;
+    ctx.beginPath();ctx.ellipse(px,py,2+p*17,1+p*3,0,0,Math.PI*2);ctx.stroke();
+    if(p<.42){ctx.beginPath();ctx.moveTo(px-10*p,py-6);ctx.lineTo(px,py);ctx.lineTo(px+12*p,py-5);ctx.stroke()}
+   }
+   if(kind==='storm'&&!prefs.eco&&!reduced.matches){
+    ctx.globalAlpha=.28*strength*Math.pow(Math.max(0,Math.cos(t*.52)),42);ctx.fillStyle='#dee5ff';ctx.fillRect(0,0,w,h*.55)
+   }
+  }else if(kind==='snow'||kind==='clear'&&night){
+   const snow=kind==='snow';
+   for(let i=0;i<(snow?140:64)*strength;i++){
+    const [x,y,z,a]=seeds[i];
+    ctx.globalAlpha=.55+.4*Math.sin(t*2+a*8);
+    ctx.fillStyle=snow?'white':y>.7?'#ffef82':'#fffde5';
+    ctx.beginPath();ctx.arc(x*w+Math.sin(t+a*7)*9,snow?(y*h+t*(25+z*40))%h:y*h*.55,1+z*1.7,0,2*Math.PI);ctx.fill()
+   }
+  }else if(kind==='clear'){
+   ctx.globalAlpha=strength*.65;glow(.83*w,.13*h,.65*w,'#fff6a0');
+   for(let i=0;i<5;i++){
+    ctx.globalAlpha=.09*strength;ctx.fillStyle='#fffad2';ctx.beginPath();ctx.moveTo(w*.87,0);
+    const x=w*(i*.19+.03*Math.sin(t*.33));ctx.lineTo(x,h*.7);ctx.lineTo(x+w*.07,h*.7);ctx.fill()
+   }
+  }
+  ctx.globalAlpha=1
+ }
+ function animate(now){
+  if(disposed||!visible()||kind==='off')return;
+  if(now-tick>=(prefs.eco?100:32)){tick=now;paint(now)}
+  if(!reduced.matches)frame=requestAnimationFrame(animate)
+ }
+ function resize(){
+  cancelAnimationFrame(frame);
+  sky.width=layer.clientWidth;sky.height=layer.clientHeight;
+  if(kind!=='off'&&visible()){tick=performance.now();paint(tick);if(!reduced.matches)frame=requestAnimationFrame(animate)}
+ }
+ const observer=new ResizeObserver(resize);observer.observe(layer);
+ function sound(){
+  if(!wet||!prefs.sound||!visible()||disposed){
+   if(audio){audio.close().catch(()=>{});audio=null}return
+  }
+  try{
+   if(!audio){
+    audio=new AudioContext();
+    const data=audio.createBuffer(1,audio.sampleRate*4,audio.sampleRate),samples=data.getChannelData(0);
+    let smooth=0;
+    for(let i=0;i<samples.length;i++){smooth=.87*smooth+.13*(2*Math.random()-1);samples[i]=smooth}
+    const source=audio.createBufferSource();source.buffer=data;source.loop=true;
+    audio.level=audio.createGain();source.connect(audio.level).connect(audio.destination);source.start()
+   }
+   audio.level.gain.setTargetAtTime(prefs.strength*.0015*(kind==='light'?.55:1),audio.currentTime,.1);
+   if(audio.state==='suspended')audio.resume().catch(()=>{})
+  }catch{prefs.sound=false}
  }
  function display(){
-  if(busy)return;
-  const w=window.gardenWeather;
-  if(!w)return show('🌤️','Weather','Tap to enable');
-  show(w.icon,w.temp+'°C',Date.now()-w.time>3600000?'Tap to refresh':w.label)
+  const auto=prefs.mode==='auto',w=auto?window.gardenWeather:null;
+  const next=auto?w?.kind||'off':prefs.mode;
+  if(next!==kind){kind=next;wet=['light','rain','heavy','storm'].includes(kind);resize()}
+  const [icon,label]=choices[kind],stale=w&&Date.now()-w.time>=1800000;
+  const value=w?w.temp+'°C':auto||kind==='off'?'Weather':label;
+  const detail=auto?pending?'Updating…':error?(w?'Last reading':error):stale?'Last reading':label:kind==='off'?'Tap to set':'Manual';
+  button.replaceChildren(el('span',icon),el('strong',value),el('small',detail));
+  button.setAttribute('aria-label','Weather settings, '+value+', '+detail);
+  if(status)status.textContent=auto?(pending?'Checking local weather…':error||'')+(w?' '+label+' · '+w.temp+'°C · '+new Date(w.time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):''):kind==='off'?'Weather effects are off.':'Manual scene · '+label;
+  sound()
  }
- function failed(msg){busy=false;show('🌥️',msg,'Tap to retry')}
- function request(){
-  if(busy)return;
+ function stop(){
+  requestID++;pending=false;abort?.abort();abort=null;error='';retry=0
+ }
+ function refresh(force=false){
+  if(disposed||prefs.mode!=='auto'||pending||!visible())return;
+  if(!force&&(Date.now()<retry||Date.now()-(window.gardenWeather?.time||0)<900000))return;
+  const id=++requestID;
+  function failed(message){if(id!==requestID)return;pending=false;error=message;retry=Date.now()+900000;display()}
   if(!navigator.onLine)return failed('Offline');
   if(!navigator.geolocation)return failed('Unavailable');
-  if(!window.gardenWeather&&!confirm('Show local weather? Your approximate location will be sent to Open-Meteo for this forecast.'))return;
-  busy=true;show('🌤️','Weather','Loading…');
+  pending=true;display();
   navigator.geolocation.getCurrentPosition(async pos=>{
-   const {latitude,longitude}=pos.coords;
-   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
+   if(id!==requestID)return;
+   const {latitude,longitude}=pos.coords,controller=new AbortController();
+   abort=controller;
+   const timer=setTimeout(()=>controller.abort(),12000);
    try{
-    const response=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+latitude.toFixed(2)+'&longitude='+longitude.toFixed(2)+'&current=temperature_2m,weather_code,is_day',{signal:controller.signal,referrerPolicy:'no-referrer'});
+    const response=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+latitude.toFixed(2)+'&longitude='+longitude.toFixed(2)+'&current=temperature_2m,weather_code',{signal:controller.signal,referrerPolicy:'no-referrer'});
     if(!response.ok)throw Error();
-    const {temperature_2m:t,weather_code:c,is_day:day}=(await response.json()).current;
+    const {temperature_2m:t,weather_code:c}=(await response.json()).current;
     if(!Number.isFinite(t)||!Number.isFinite(c))throw Error();
-    const [icon,label]=c===0?[day?'☀️':'🌙','Clear']:c<3?['🌤️','Partly cloudy']:c===3?['☁️','Cloudy']:c<50?['🌫️','Fog']:c>=95?['⛈️','Storms']:c>=71&&c<=77||c>=85?['❄️','Snow']:['🌧️','Rain'];
-    window.gardenWeather={icon,label,temp:Math.round(t),time:Date.now()};
-    busy=false;display()
+    if(id!==requestID)return;
+    window.gardenWeather={kind:condition(c),temp:Math.round(t),time:Date.now()};
+    pending=false;retry=0;error='';display()
    }catch{failed('Unavailable')}finally{clearTimeout(timer)}
   },e=>failed(e.code===1?'Location off':'Unavailable'),{maximumAge:600000,timeout:12000})
  }
- display();return {button,display}
+ function settings(){
+  if(dialog?.open)return;
+  dialog=el('dialog',null,'sky-settings');dialog.setAttribute('aria-label','Weather settings');
+  const header=el('div'),close=btn('×',()=>dialog.close());close.setAttribute('aria-label','Close weather settings');
+  header.append(el('strong','Garden weather'),close);
+  status=el('p');status.setAttribute('role','status');
+  const live=btn('Use local weather',()=>{
+   if(prefs.mode!=='auto'&&!confirm('Allow automatic weather? While Home is visible, the app sends your approximate coordinates to Open-Meteo every 15 minutes. Choose a manual scene or Off to stop.'))return;
+   change('auto');refresh(true)
+  });
+  const options=el('div',null,'sky-options');
+  for(const [id,[icon,name]] of Object.entries(choices)){
+   const item=btn(icon+' '+name,()=>change(id));item.dataset.kind=id;options.append(item)
+  }
+  function savePrefs(){try{localStorage.setItem(key,JSON.stringify(prefs))}catch{}}
+  function change(id){
+   stop();prefs.mode=id;if(id!=='auto')delete window.gardenWeather;
+   savePrefs();mark();display()
+  }
+  function mark(){
+   live.textContent=prefs.mode==='auto'?'Refresh local weather':'Use local weather';
+   live.setAttribute('aria-pressed',String(prefs.mode==='auto'));
+   for(const item of options.children)item.setAttribute('aria-pressed',String(item.dataset.kind===prefs.mode))
+  }
+  const intensity=el('input'),label=el('label','Intensity');intensity.type='range';intensity.min=10;intensity.max=100;intensity.value=prefs.strength;
+  intensity.oninput=()=>{prefs.strength=+intensity.value;savePrefs();resize();sound()};label.append(intensity);
+  function toggle(name,field){
+   const check=el('input'),line=el('label',name);check.type='checkbox';check.checked=prefs[field];line.append(check);
+   check.onchange=()=>{prefs[field]=check.checked;savePrefs();resize();sound()};return line
+  }
+  const done=btn('Done',()=>{sound();dialog.close()});
+  dialog.append(header,live,el('small','Updates every 15 minutes on Home using your approximate location. Manual scenes work offline.'),status,options,label,toggle('Rain sounds','sound'),toggle('Battery saver','eco'),done);
+  dialog.onclose=()=>{dialog.remove();dialog=null;status=null};
+  dialog.onclick=e=>{if(e.target===dialog&&e.clientY<dialog.getBoundingClientRect().top)dialog.close()};
+  story.append(dialog);mark();display();dialog.showModal()
+ }
+ function wake(){resize();display();refresh()}
+ function online(){retry=0;refresh()}
+ document.addEventListener('visibilitychange',wake);window.addEventListener('online',online);reduced.addEventListener?.('change',resize);
+ display();refresh();
+ const timer=setInterval(()=>{if(visible()&&prefs.mode==='auto'){refresh();display()}},30000);
+ return {button,display,dispose(){
+  disposed=true;stop();sound();dialog?.close();clearInterval(timer);cancelAnimationFrame(frame);observer.disconnect();
+  document.removeEventListener('visibilitychange',wake);window.removeEventListener('online',online);reduced.removeEventListener?.('change',resize)
+ }}
 }
-function homeDashboard(sign){
- const top=el('div',null,'dash-top'),clock=el('div'),time=el('strong'),date=el('span'),weather=dashboardWeather();
+function homeDashboard(sign,weather){
+ const top=el('div',null,'dash-top'),clock=el('div'),time=el('strong'),date=el('span');
  const credit=el('a','Open-Meteo');credit.href='https://open-meteo.com/';credit.target='_blank';credit.rel='noopener noreferrer';
  const meteo=el('div',null,'dash-meteo');meteo.append(weather.button,credit);
  clock.append(time,date);top.append(clock,meteo);
@@ -5036,7 +5206,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
 
   const sign=el('section',null,'garden-signpost');
   sign.setAttribute('aria-label','Home dashboard');
-  const updateDashboard=homeDashboard(sign);
+  const skyWeather=gardenSky(story,m),updateDashboard=homeDashboard(sign,skyWeather);
   const settings=btn('⚙',()=>go('Settings'),'signboard-settings');
   const reminders=btn('🔔',()=>openReminders(),'signboard-settings signboard-bell');
   reminders.type='button';reminders.setAttribute('aria-label','Today’s reminders');reminders.title='Today’s reminders';
@@ -5178,7 +5348,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
     }
   };
   phone.addEventListener?.('change',onPhoneChange);
-  homeCleanup=()=>{phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
+  homeCleanup=()=>{skyWeather.dispose();phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
   let lastMinute=Math.floor(Date.now()/60000);
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(()=>{
    const minute=Math.floor(Date.now()/60000);
@@ -5189,7 +5359,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   },1000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){classicTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
-  profile.append(el('strong','AlphaLifaLounge · V3.3.1.2 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
+  profile.append(el('strong','AlphaLifaLounge · V3.3.2 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
   if(!classicGarden)profile.append(btn('My Growth',()=>go('My Progress')));
   const layoutControl=btn(classicGarden?'Switch to V3.3.0.2 layout':'Restore V3.1.7.4 layout',switchGardenLayout,'day-wood');
   layoutControl.type='button';profile.append(layoutControl);
@@ -5384,7 +5554,7 @@ if(classicGarden){
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);if(!classicGarden)grBadges(c,loungeProgress(),g);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.3.1.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
+}else if(page==='About'){card('AlphaLifaLounge V3.3.2').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
  try{const level=loungeProgress().level;if(level>(db.gardenGrowth?.peak||1))db.gardenGrowth={peak:level,style:grCurrent()}}catch{}
  focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders,dialog[open]')||page==='My Day'&&!document.querySelector('dialog[open]')&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}

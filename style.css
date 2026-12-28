@@ -2725,3 +2725,35 @@ body.home.with-dock .garden-signpost .signboard-settings:not(.signboard-bell){ri
  body.home.with-dock .garden-signpost{right:2%!important;width:clamp(228px,36vw,295px)!important}
  body.home.with-dock .garden-signpost .signboard-bell{left:12%!important}
 }
+
+/* V3.3.1.1 — Signboard nameplate */
+body.home .garden-signpost .dash-brand{
+ display:block;flex:none;text-align:center;white-space:nowrap;
+ color:#542b12;font:bold clamp(14px,6.2cqw,26px)/1.32 Georgia,serif;
+ padding:2px 0;border:1px solid #955129;border-radius:12px;
+ background:linear-gradient(#fff3ce,#f8cd88);box-shadow:inset 0 0 0 2px #ffecca;
+}
+body.home.with-dock .garden-signpost button.signboard-settings{top:-9px!important}
+body.home.with-dock .garden-signpost button.signboard-bell{left:-10px!important}
+@media(max-height:480px) and (orientation:landscape){
+ body.home .garden-signpost .dash-brand{font-size:5.7cqw}
+ body.home.with-dock .garden-signpost button.signboard-settings{top:-17px!important}
+}
+
+/* Home weather sits between the time wash and the original walkers. */
+.home-story .garden-weather{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+.garden-weather canvas{display:block;width:100%;height:100%}
+body.home dialog.sky-settings{position:fixed;inset:0;margin:auto;width:min(390px,94vw);box-sizing:border-box;max-height:calc(97dvh - var(--tabs-height));bottom:var(--tabs-height);padding:16px;overflow:auto;overscroll-behavior:contain;border:2px solid #ab723b;border-radius:22px;background:#fff9ec;color:#502d19;font:15px/1.3 system-ui;text-align:left;box-shadow:0 12px 35px #32160044}
+.sky-settings::backdrop{background:#24100a55}
+body.home .sky-settings[open]{display:grid;gap:10px}
+.sky-settings>div:first-child,.sky-settings label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sky-settings strong{font:700 23px Georgia,serif}
+.sky-settings p{margin:0;text-align:center;font-weight:600;color:#675529}
+.sky-settings .sky-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+body.home .sky-settings button{margin:0;padding:7px 4px;border-radius:12px;border:1px solid #d4a875;background:#fff0d5;font:bold 14px/1.2 system-ui;color:#54301b;min-height:42px;box-shadow:none;width:100%}
+body.home .sky-settings>div:first-child button{width:42px;font-size:24px}
+body.home .sky-settings button[aria-pressed=true]{background:#e0edbd;border-color:#6b843f;color:#34491a;box-shadow:inset 0 0 0 1px #6b843f}
+body.home .sky-settings>button:last-child{background:#774225;color:white}
+.sky-settings label{min-height:33px}
+.sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
+.sky-settings input[type=checkbox]{width:22px;height:22px}
