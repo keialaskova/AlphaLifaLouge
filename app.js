@@ -4015,7 +4015,7 @@ function gardenProfile(shell,gear,day,s,meter,ranks){
  for(const [icon,label,id] of [['🎨','Appearance','garden-theme'],['🔔','Reminders','gc-reminders'],['🔒','Privacy & app lock','gc-privacy'],['☁️','Backup & sync','gc-backup']]){
   const b=btn('',()=>settings(id),'gc-line');b.append(el('span',icon),el('strong',label),el('span',''),el('span','›'));menu.append(b)
  }
- if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.3',()=>settings('nickname'),'lv-card gc-version'))
+ if(!classicGarden)shell.append(btn('Personalized dashboard ›',()=>go('My Day','dashboard'),'lv-card'));shell.append(menu,btn('AlphaLifaLounge V3.3.4',()=>settings('nickname'),'lv-card gc-version'))
 }
 // V3.3.0.9 — Wallet-backed payday planning. All amounts in centavos.
 let smartHidden=false,smartEdit=false,smartItem=null,smartNotice='';
@@ -4982,7 +4982,85 @@ function gardenUmbrella(story,art,img,speech,reduced){
  return {set,dispose(){sizing.disconnect();observer.disconnect();img.removeEventListener('load',fit)}}
 }
 
-function gardenSky(story,period,onRain){
+// Accessory coordinates are relative to the full original sprite, including
+// transparent margins. Lens spacing and tilt are independent for each face.
+function gardenShades(art,img){
+ const layer=el('div',null,'sun-glasses');
+ layer.setAttribute('aria-hidden','true');
+ const positions={
+  'phone-walk':[[114,75,50,-5],[234,72,47,-3]],
+  'bubu-dudu-walk-cycle':[[122,80,43,-5],[225,77,41,-3]],
+  'morning-idle-transparent':[[114,76,50,-5],[234,72,47,-3]],
+  'afternoon-idle-transparent':[[114,76,50,-5],[234,72,47,-3]],
+  'reference-affectionate-pose':[[112,113,51,-5],[225,107,50,5]],
+  'reference-relaxed-idle':[[111,123,47,-5],[241,119,45,-5]],
+  'reference-sweet-moment':[[100,109,56,-5],[212,109,56,7]],
+  'reference-playful-together':[[100,94,45,-9],[206,94,45,9]],
+  'reference-happy-reaction':[[121,100,41,-9],[207,96,40,10]],
+  'goal_celebration':[[85,132,39,-5],[244,131,39,6]],
+  'goal_encouragement':[[77,133,39,-5],[245,149,38,9]],
+  'holding_books':[[111,110,41,-6],[202,112,42,7]],
+  'strawberry_picking':[[115,120,40,-5],[200,122,40,8]]
+ };
+ function glasses(round){
+  const id=round?'coral':'ocean',edge=round?'#962f32':'#183f72',rim=round?'#ff7667':'#458ee2',shine=round?'#ffcfac':'#aedfff';
+  const lens=round?'<circle r="21"/>':'<rect x="-23" y="-18" width="46" height="36" rx="12"/>';
+  const node=el('span',null,'sun-pair');
+  node.innerHTML=`<svg viewBox="-70 -27 140 54" xmlns="http://www.w3.org/2000/svg">
+  <defs><linearGradient id="${id}-glass" x2=".75" y2="1"><stop stop-color="${round?'#8b495d':'#35527e'}"/><stop offset=".6" stop-color="${round?'#38172e':'#0f1e3d'}"/><stop offset="1" stop-color="${round?'#613044':'#243e64'}"/></linearGradient></defs>
+  <g stroke-linecap="round" fill="none">
+  ${[edge,rim,shine].map((c,i)=>'<path d="M-'+(round?70:55)+' 5Q-54 0-43 0M-11 -3Q0-8 11 -3M43 0Q54 0 '+(round?55:70)+' 5" stroke="'+c+'" stroke-width="'+[7,4.5,1.2][i]+'"/>').join('')}
+  ${[-29,29].map(x=>`<g transform="translate(${x} 0)">
+   <g stroke="${edge}" stroke-width="6">${lens}</g>
+   <g stroke="${rim}" stroke-width="3.8" fill="url(#${id}-glass)">${lens}</g>
+   <path d="M-13 -14Q-8 ${round?-21:-17} 8 ${round?-18:-16}" stroke="${shine}" stroke-width="2"/>
+   <path d="M-5 12L12 -10" stroke="#ffffff" stroke-width="4" opacity=".19"/>
+   <path class="lens-light" fill="#fff9e9" d="M-7-14Q-6-8-1-7Q-6-6-7 0Q-8-6-13-7Q-8-8-7-14"/>
+  </g>`).join('')}
+  </g></svg>`;
+  layer.append(node);return node
+ }
+ const pairs=[glasses(true),glasses(false)];art.append(layer);
+ let active=false,frame=0;
+ function fit(){
+  if(!active)return;
+  const file=img.getAttribute('src').split('/').pop().replace(/(-still)?\.(gif|png|webp)$/,'');
+  const pose=positions[file];
+  layer.hidden=!pose||!img.naturalWidth;
+  if(layer.hidden)return;
+  const w=img.clientWidth,h=img.clientHeight,scale=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+  const sw=img.naturalWidth*scale,sh=img.naturalHeight*scale;
+  pose.forEach(([x,y,gap,angle],i)=>{
+   const style=pairs[i].style;
+   style.left=((w-sw)/2+x*sw/300)+'px';
+   style.top=((h-sh)/2+(y-7)*sh/225)+'px';
+   style.width=(gap*sw/300*140/58)+'px';
+   style.transform='translate(-50%,-50%) rotate('+angle+'deg)'
+  })
+ }
+ function follow(){
+  if(!active||!art.isConnected)return;
+  const view=getComputedStyle(img);
+  layer.style.transformOrigin=view.transformOrigin;
+  layer.style.transform=view.transform;
+  layer.style.opacity=view.opacity;
+  frame=requestAnimationFrame(follow)
+ }
+ const observer=new ResizeObserver(fit);
+ function set(on){
+  if(active===on)return;
+  active=on;
+  if(on){
+   observer.observe(img);img.addEventListener('load',fit);fit();frame=requestAnimationFrame(follow)
+  }else{
+   layer.hidden=true;observer.disconnect();img.removeEventListener('load',fit);cancelAnimationFrame(frame)
+  }
+ }
+ layer.hidden=true;
+ return {set,dispose(){set(false)}}
+}
+
+function gardenSky(story,period,onWeather){
  const choices={off:['🌱','Off'],clear:period==='Evening'||period==='Early Morning'?['🌙','Clear night']:['☀️','Sunny'],part:['🌤️','Partly cloudy'],cloud:['☁️','Cloudy'],light:['🌦️','Light rain'],rain:['🌧️','Rain'],heavy:['🌧️','Heavy rain'],storm:['⛈️','Storm'],mist:['🌫️','Fog'],snow:['❄️','Snow']};
  function condition(c){
   if(c===0)return 'clear';
@@ -5104,7 +5182,7 @@ function gardenSky(story,period,onRain){
  function display(){
   const auto=prefs.mode==='auto',w=auto?window.gardenWeather:null;
   const next=auto?w?.kind||'off':prefs.mode;
-  if(next!==kind){kind=next;wet=['light','rain','heavy','storm'].includes(kind);onRain(wet);resize()}
+  if(next!==kind){kind=next;wet=['light','rain','heavy','storm'].includes(kind);onWeather(wet,kind==='clear'&&!night);resize()}
   const [icon,label]=choices[kind],stale=w&&Date.now()-w.time>=1800000;
   const value=w?w.temp+'°C':auto||kind==='off'?'Weather':label;
   const detail=auto?pending?'Updating…':error?(w?'Last reading':error):stale?'Last reading':label:kind==='off'?'Tap to set':'Manual';
@@ -5289,13 +5367,14 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   function rainyPose(file){
    return isRaining&&['sleeping_together_original.gif','goal_celebration.gif','goal_encouragement.gif','holding_books.gif','strawberry_picking.gif'].includes(file)?'reference-playful-together.gif':file
   }
-  function onRain(wet){
+  const shades=gardenShades(walkerArt,walkerImg);
+  function onWeather(wet,sunny){
    isRaining=wet;
    const file=walkerImg.getAttribute('src').split('/').pop();
    if(rainyPose(file)!==file)walkerImg.src='./assets/characters/'+rainyPose(file);
-   umbrella.set(wet)
+   umbrella.set(wet);shades.set(sunny)
   }
-  const skyWeather=gardenSky(story,m,onRain),updateDashboard=homeDashboard(sign,skyWeather);
+  const skyWeather=gardenSky(story,m,onWeather),updateDashboard=homeDashboard(sign,skyWeather);
   const settings=btn('⚙',()=>go('Settings'),'signboard-settings');
   const reminders=btn('🔔',()=>openReminders(),'signboard-settings signboard-bell');
   reminders.type='button';reminders.setAttribute('aria-label','Today’s reminders');reminders.title='Today’s reminders';
@@ -5437,7 +5516,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
     }
   };
   phone.addEventListener?.('change',onPhoneChange);
-  homeCleanup=()=>{umbrella.dispose();skyWeather.dispose();phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
+  homeCleanup=()=>{shades.dispose();umbrella.dispose();skyWeather.dispose();phone.removeEventListener?.('change',onPhoneChange);clearTimeout(idleTimer);clearTimeout(reactionTimer);clearTimeout(settleTimer);window.clearTimeout(window.homeIdleSwapTimer);};
   let lastMinute=Math.floor(Date.now()/60000);
   window.clearInterval(window.homeClockTimer);window.homeClockTimer=window.setInterval(()=>{
    const minute=Math.floor(Date.now()/60000);
@@ -5448,7 +5527,7 @@ if(!isEverydayTool&&page!=='Home'&&page!=='Everyday Tools'&&!tabs.includes(page)
   },1000);
 }else if(page==='My Garden'||page==='Garden'){renderGarden(m)}else if(page==='My Day'){renderMyDay(m)}else if(page==='Everyday Tools'){classicTools(m)}else if(groups[page]){if(page==='Journal')add('Journal',[['Title','text'],['Your reflection','textarea']]);groups[page].forEach(p=>{let c=card(p);let descriptions={Habits:'Build good habits, little by little.',Goals:'Dream it. Plan it. Achieve it.',Wellness:'Make time for yourself.',Finance:'Care for your finances.',Savings:'Grow your savings.',Bible:'Read and reflect.',Tasks:'Small tasks, big changes.',Calendar:'Keep track of special days.',Schedules:'Find your daily rhythm.',Focus:'A quiet moment to concentrate.',Notes:'Capture your ideas.',Mood:'Check in with yourself.',Memories:'Cherish little moments.',Settings:'Make this garden yours.'};c.append(el('p',descriptions[p]||'Explore '+p.toLowerCase()+' ›','hint'));linkCard(c,p)})}else if(page==='Tasks'){renderTasks()}else if(page==='Habits'){renderHabits()}else if(page==='Goals'){renderGoals()}else if(page==='Planner'){renderPlanner()}else if(page==='Calendar'){renderCalendar()}else if(page==='Schedules'){renderSchedules()}else if(page==='Focus'){renderFocus()}else if(page==='Finance'){renderFinance()}else if(page==='Savings'){renderSavings()}else if(page==='Debt Tracker'){renderDebt()}else if(page==='Wellness'){renderWellness()}else if(page==='Reminders'){renderReminders()}else if(page==='Settings'){
   const profile=card('Your profile',true),f=el('form',null,'profile-form');
-  profile.append(el('strong','AlphaLifaLounge · V3.3.3 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
+  profile.append(el('strong','AlphaLifaLounge · V3.3.4 · '+(classicGarden?'Classic V3.1.7.4':'Garden V3.3.0.2'),'app-release'));
   if(!classicGarden)profile.append(btn('My Growth',()=>go('My Progress')));
   const layoutControl=btn(classicGarden?'Switch to V3.3.0.2 layout':'Restore V3.1.7.4 layout',switchGardenLayout,'day-wood');
   layoutControl.type='button';profile.append(layoutControl);
@@ -5643,7 +5722,7 @@ if(classicGarden){
   c.append(resetBox);
 }else if(page==='Reports'){renderInsightsReports()}else if(page==='Achievements'){gardenSyncRewards();const g=gardenState(),blooms=gardenLifetime(g),collected=gardenHarvested(g);try{save()}catch{}const c=card('Garden achievements',true);if(!classicGarden)grBadges(c,loungeProgress(),g);
  for(const [label,value,target] of [['First seed earned',g.earned,1],['First flower bloomed',blooms,1],['First flower collected',collected,1],['Decorate the garden',g.unlocked.length,2],['All three flower varieties bloomed',Object.keys(gardenFlowers).filter(id=>g.harvested[id]>0||g.plots.some(p=>p&&p.type===id&&p.stage===3)).length,3],['Ten lifetime blooms',blooms,10]]){const r=el('div',null,'garden-inventory-row');r.append(el('span',(value>=target?'✓ ':'○ ')+label),el('strong',Math.min(value,target)+' / '+target));c.append(r)}
-}else if(page==='About'){card('AlphaLifaLounge V3.3.3').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
+}else if(page==='About'){card('AlphaLifaLounge V3.3.4').append(el('p','Learn. Live. Plan. Grow. Your little living garden.'))}else{const c=card('Page unavailable',true);c.append(btn('Return Home',()=>go('Home'),'primary'))}if(isEverydayTool)decorateToolPage(page,m)}$('brand').onclick=()=>go('Home');$('brand').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go('Home')}};$('mascot').onclick=()=>setCharacter($('mascot'),'goal_celebration');grReady=true;
  try{const level=loungeProgress().level;if(level>(db.gardenGrowth?.peak||1))db.gardenGrowth={peak:level,style:grCurrent()}}catch{}
  focusFinish();focusEnsureInterval();render();setInterval(()=>{if(mode==='Auto'&&document.body.dataset.mode!==timeMode()&&(page==='Home'&&!document.querySelector?.('.home-reminders,dialog[open]')||page==='My Day'&&!document.querySelector('dialog[open]')&&!dayEditing&&!dayDraft&&!document.querySelector?.('.day-reminders')&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)))render()},30000);if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(console.warn);
 if(location.hash==='#reminders'){try{history.replaceState(null,'',location.pathname+location.search)}catch{}openReminderCenter()}

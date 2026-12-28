@@ -2758,7 +2758,7 @@ body.home .sky-settings>button:last-child{background:#774225;color:white}
 .sky-settings input{accent-color:#737f38;width:55%;margin:0;padding:0}
 .sky-settings input[type=checkbox]{width:22px;height:22px}
 
-/* V3.3.3 — Daisy umbrella. Keep the original image interactive. */
+/* V3.3.4 — Daisy umbrella. Keep the original image interactive. */
 .home-story .rain-accessory{position:absolute;pointer-events:none;z-index:3;line-height:0;opacity:0;visibility:hidden;transition:opacity .26s ease,visibility 0s .26s;transform-origin:50% 87%}
 .home-story.rain-companions .rain-accessory{visibility:visible;opacity:1;transition-delay:0s}
 .rain-brolly{width:100%;height:100%;overflow:visible;display:block;transform-origin:50% 86.74%;filter:drop-shadow(0 2px 1px #54240235)}
@@ -2780,3 +2780,14 @@ body.home .rain-companions .character-art-wrap{max-width:min(100%,var(--rain-fit
 @keyframes daisy-drip{0%,20%{opacity:0;transform:translateY(-6px)}38%{opacity:.95;transform:translateY(0)}72%,100%{opacity:0;transform:translateY(62px)}}
 .rain-accessory.rain-still,.rain-accessory.rain-still *{transition:none!important;animation:none!important}
 @media(prefers-reduced-motion:reduce){.home-story .rain-accessory,.home-story .rain-accessory *{transition:none!important;animation:none!important}}
+
+/* V3.3.4 — The lenses move with the original image, including tap reactions. */
+.home-story .sun-glasses{position:absolute;inset:0;pointer-events:none;z-index:2;line-height:0}
+.sun-glasses[hidden]{display:none!important}
+.sun-glasses .sun-pair{position:absolute;display:block;pointer-events:none}
+.sun-pair svg{display:block;width:100%;height:auto;overflow:visible}
+@keyframes garden-glint{0%,72%,100%{opacity:.78;transform:scale(.82)}82%{opacity:1;transform:scale(1.2)}}
+@media(prefers-reduced-motion:no-preference){
+ .sun-glasses .lens-light{transform-box:fill-box;transform-origin:center;animation:garden-glint 4.8s ease-in-out infinite}
+ .sun-glasses .sun-pair+ .sun-pair .lens-light{animation-delay:-2s}
+}
